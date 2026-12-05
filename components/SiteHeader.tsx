@@ -1,0 +1,73 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ReceiptGlyph } from "./ui/ReceiptCard";
+
+/* ── Site header ─────────────────────────────────────────────────────
+   Quiet glass bar. The product speaks; chrome stays out of the way.   */
+
+const links = [
+  { href: "/wall", label: "The Wall" },
+  { href: "/negotiate", label: "The Arena" },
+];
+
+export default function SiteHeader() {
+  const path = usePathname();
+  return (
+    <header className="fixed inset-x-0 top-0 z-40">
+      <div
+        className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(5,5,5,0.72), rgba(5,5,5,0.28) 80%, transparent)",
+          backdropFilter: "blur(14px)",
+          WebkitBackdropFilter: "blur(14px)",
+        }}
+      >
+        <Link href="/" className="group flex items-center gap-3">
+          <span className="grid h-9 w-9 place-items-center rounded-xl text-violet-neon transition-all duration-500 group-hover:text-gold-soft"
+            style={{
+              background: "linear-gradient(150deg, rgba(124,92,255,0.22), rgba(255,255,255,0.04))",
+              boxShadow: "inset 0 0 0 1px rgba(167,139,250,0.4), 0 8px 24px -10px rgba(124,92,255,0.6)",
+            }}
+          >
+            <ReceiptGlyph className="h-4.5 w-4.5" />
+          </span>
+          <span className="font-display text-[17px] font-semibold tracking-tight text-white/95">
+            Receipts
+          </span>
+        </Link>
+
+        <nav className="flex items-center gap-1 sm:gap-2">
+          {links.map((l) => {
+            const active = path === l.href;
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={`rounded-full px-4 py-2 font-mono text-[10px] tracking-[0.24em] uppercase transition-all duration-400 ${
+                  active
+                    ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
+                    : "text-white/50 hover:bg-white/[0.05] hover:text-white/85"
+                }`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
+          <Link
+            href="/create"
+            className="ml-2 hidden rounded-full px-5 py-2 font-mono text-[10px] tracking-[0.24em] uppercase text-white transition-all duration-400 sm:block"
+            style={{
+              background: "linear-gradient(160deg, #8f6dff, #7c5cff 55%, #6040e8)",
+              boxShadow: "0 0 0 1px rgba(167,139,250,0.4), 0 8px 26px -8px rgba(124,92,255,0.6)",
+            }}
+          >
+            Create a Receipt
+          </Link>
+        </nav>
+      </div>
+    </header>
+  );
+}

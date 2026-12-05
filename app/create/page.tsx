@@ -1,0 +1,247 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import GlassCard from "@/components/ui/GlassCard";
+import GlowButton from "@/components/ui/GlowButton";
+import ResolutionStamp from "@/components/ui/ResolutionStamp";
+import { EASE } from "@/lib/motion";
+import { DEMO } from "@/lib/data";
+
+/* ── ARGUMENT CREATION ───────────────────────────────────────────────
+   Not a form. A challenge, forged. The truth engine reads the
+   argument, drafts the rules, mints the market, summons both sides.   */
+
+type Stage = "idle" | "reading" | "forged";
+
+const EXAMPLES = [
+  "Solana will flip Ethereum this year",
+  "Bitcoin hits $150k before 2027",
+  "Our goalkeeper saves this penalty",
+];
+
+export default function CreatePage() {
+  const [input, setInput] = useState("");
+  const [stage, setStage] = useState<Stage>("idle");
+
+  const forge = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (stage !== "idle") return;
+    setStage("reading");
+    window.setTimeout(() => setStage("forged"), 1500);
+  };
+
+  const topic = input.trim() || DEMO.argument.replace(/\.$/, "");
+
+  return (
+    <div className="mx-auto max-w-3xl px-5 pb-16 pt-28 sm:px-8 sm:pt-36">
+      <motion.p
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, ease: EASE }}
+        className="label-micro"
+      >
+        Step 01 — The Argument
+      </motion.p>
+      <motion.h1
+        initial={{ opacity: 0, y: 22, filter: "blur(8px)" }}
+        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+        transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
+        className="mt-4 font-display text-[clamp(1.8rem,5vw,2.9rem)] font-semibold tracking-[-0.02em] text-white"
+      >
+        What are you arguing about?
+      </motion.h1>
+
+      {/* ── The forge ── */}
+      <motion.div
+        initial={{ opacity: 0, y: 30, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.85, delay: 0.2, ease: EASE }}
+        className="mt-10"
+      >
+        <GlassCard variant="edge" className="relative overflow-hidden p-6 sm:p-9">
+          {/* engine orb */}
+          <div className="flex items-center gap-4">
+            <motion.span
+              animate={
+                stage === "reading"
+                  ? { scale: [1, 1.15, 1], opacity: [0.85, 1, 0.85] }
+                  : { scale: 1, opacity: 1 }
+              }
+              transition={
+                stage === "reading"
+                  ? { duration: 1.2, repeat: Infinity, ease: "easeInOut" }
+                  : { duration: 0.6, ease: EASE }
+              }
+              className="relative grid h-11 w-11 place-items-center rounded-full"
+              style={{
+                background: "radial-gradient(circle at 32% 28%, #c9baff, #7c5cff 52%, #4d33c8)",
+                boxShadow:
+                  "0 0 0 1px rgba(167,139,250,0.5), 0 0 30px 4px rgba(124,92,255,0.45)",
+              }}
+            >
+              <span className="h-2.5 w-2.5 rounded-full bg-white/90 shadow-[0_0_10px_2px_rgba(255,255,255,0.8)]" />
+            </motion.span>
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">
+                TRUTH ENGINE
+              </p>
+              <p className="font-display text-[14px] font-medium text-white/85">
+                {stage === "idle"
+                  ? "Listening."
+                  : stage === "reading"
+                  ? "Reading the argument…"
+                  : "Market forged."}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={forge} className="mt-7">
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              disabled={stage !== "idle"}
+              rows={3}
+              placeholder={DEMO.argument}
+              className="w-full resize-none rounded-2xl bg-white/[0.04] px-5 py-4 font-display text-[18px] leading-relaxed tracking-tight text-white placeholder:text-white/30 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] transition-all duration-500 focus:bg-white/[0.06] focus:shadow-[inset_0_0_0_1px_rgba(167,139,250,0.55)] focus:outline-none disabled:opacity-70 sm:text-[20px]"
+            />
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap gap-2">
+                {EXAMPLES.map((x) => (
+                  <button
+                    key={x}
+                    type="button"
+                    onClick={() => setInput(x)}
+                    disabled={stage !== "idle"}
+                    className="rounded-full bg-white/[0.045] px-3.5 py-1.5 font-mono text-[10px] tracking-wider text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white/85 disabled:opacity-50"
+                  >
+                    {x}
+                  </button>
+                ))}
+              </div>
+              <GlowButton type="submit" onClick={() => forge()} disabled={stage !== "idle"}>
+                {stage === "idle" ? "Send it to the engine" : "Forging…"}
+              </GlowButton>
+            </div>
+          </form>
+
+          {/* ── Engine sequence ── */}
+          <AnimatePresence>
+            {stage !== "idle" && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="mt-8"
+              >
+                <div className="rule-dashed pt-7">
+                  <ol className="space-y-4 font-mono text-[12px]">
+                    <SequenceRow
+                      show={stage !== "idle"}
+                      delay={0.15}
+                      check
+                    >
+                      Argument detected.
+                    </SequenceRow>
+                    <SequenceRow show={stage !== "idle"} delay={0.7}>
+                      Parsing claim · sourcing resolution rules
+                    </SequenceRow>
+                  </ol>
+
+                  {/* resolution rule */}
+                  <AnimatePresence>
+                    {stage === "forged" && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 18, filter: "blur(6px)" }}
+                        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.7, ease: EASE }}
+                        className="mt-6 rounded-2xl bg-white/[0.035] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+                      >
+                        <p className="label-micro">Resolution Rules · Generated</p>
+                        <p className="mt-3 text-[13.5px] leading-relaxed text-white/70">
+                          {DEMO.resolutionRule}
+                        </p>
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+                          <span className="font-mono text-[11px] tracking-wider text-white/50">
+                            Market minted ·{" "}
+                            <span className="text-violet-neon">RECEIPT Nº {DEMO.no}</span>
+                          </span>
+                          <ResolutionStamp text="MARKET LIVE" tone="violet" delay={0.9} />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <AnimatePresence>
+                    {stage === "forged" && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.7, delay: 1.25, ease: EASE }}
+                        className="mt-7 flex flex-wrap items-center justify-between gap-4"
+                      >
+                        <p className="font-display text-[15px] font-medium text-white/85">
+                          Both sides summoned to the arena.
+                        </p>
+                        <GlowButton href="/negotiate" variant="gold">
+                          Enter the negotiation
+                          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
+                            <path d="M3 8h9m0 0-3.4-3.4M12 8l-3.4 3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </GlowButton>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </GlassCard>
+
+        <p className="mt-6 text-center font-mono text-[10px] tracking-[0.26em] text-white/30">
+          OR BROWSE{" "}
+          <Link href="/wall" className="text-violet-neon/80 transition-colors hover:text-violet-neon">
+            THE WALL
+          </Link>{" "}
+          — THE INTERNET'S MEMORY
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
+function SequenceRow({
+  children,
+  show,
+  delay,
+  check = false,
+}: {
+  children: React.ReactNode;
+  show: boolean;
+  delay: number;
+  check?: boolean;
+}) {
+  return (
+    <motion.li
+      initial={{ opacity: 0, x: -10 }}
+      animate={show ? { opacity: 1, x: 0 } : {}}
+      transition={{ duration: 0.5, delay, ease: EASE }}
+      className="flex items-center gap-3 text-white/65"
+    >
+      <span
+        className={`grid h-4 w-4 place-items-center rounded-full ${
+          check
+            ? "bg-violet-electric/25 text-violet-neon"
+            : "bg-white/[0.07] text-white/50"
+        }`}
+      >
+        <svg viewBox="0 0 10 10" className="h-2 w-2" fill="none" aria-hidden>
+          <path d="M1.5 5.2 4 7.5 8.5 2.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      {children}
+    </motion.li>
+  );
+}

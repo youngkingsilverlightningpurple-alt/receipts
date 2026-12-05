@@ -1,0 +1,281 @@
+@import "tailwindcss";
+
+@theme {
+  /* ── Receipts · OLED Design Tokens ─────────────────────────────── */
+  --color-obsidian: #050505;
+  --color-carbon: #0b0b0e;
+  --color-graphite: #15151b;
+  --color-violet-electric: #7c5cff;
+  --color-violet-neon: #a78bfa;
+  --color-gold-soft: #efc98a;
+  --color-gold-bright: #f7dcab;
+  --color-danger-soft: #ff6b6b;
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", monospace;
+
+  --animate-float: float 9s ease-in-out infinite;
+  --animate-float-slow: float 14s ease-in-out infinite;
+  --animate-float-later: float 11s ease-in-out 1.2s infinite;
+  --animate-pulse-violet: pulseViolet 2.8s ease-in-out infinite;
+  --animate-pulse-gold: pulseGold 2.8s ease-in-out infinite;
+  --animate-bg-in: bgIn 1.6s ease-out forwards;
+  --animate-spin-slower: spin 16s linear infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-12px); }
+  }
+  @keyframes pulseViolet {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(124, 92, 255, 0.0), 0 0 0 1px rgba(124, 92, 255, 0.35) inset; }
+    50% { box-shadow: 0 0 26px 4px rgba(124, 92, 255, 0.16), 0 0 0 1px rgba(167, 139, 250, 0.55) inset; }
+  }
+  @keyframes pulseGold {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 201, 138, 0.0), 0 0 0 1px rgba(239, 201, 138, 0.4) inset; }
+    50% { box-shadow: 0 0 30px 5px rgba(239, 201, 138, 0.18), 0 0 0 1px rgba(247, 220, 171, 0.6) inset; }
+  }
+  @keyframes bgIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+body {
+  background: #050505;
+  color: #f5f5f7;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(124, 92, 255, 0.35);
+  color: #ffffff;
+}
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: #050505; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  border: 2px solid #050505;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(124, 92, 255, 0.4); }
+
+:focus-visible {
+  outline: 1.5px solid rgba(167, 139, 250, 0.7);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ── Component primitives ─────────────────────────────────────────── */
+@layer components {
+  /* Floating glass surface */
+  .glass {
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.055) 0%,
+      rgba(255, 255, 255, 0.016) 52%,
+      rgba(255, 255, 255, 0.034) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow:
+      0 30px 70px -28px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  .glass-deep {
+    background: linear-gradient(
+      165deg,
+      rgba(21, 21, 27, 0.72) 0%,
+      rgba(11, 11, 14, 0.82) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+    box-shadow:
+      0 40px 90px -30px rgba(0, 0, 0, 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* Hairline gradient border for premium panels */
+  .edge-glow {
+    position: relative;
+  }
+  .edge-glow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      150deg,
+      rgba(167, 139, 250, 0.35),
+      rgba(255, 255, 255, 0.06) 30%,
+      rgba(255, 255, 255, 0.02) 70%,
+      rgba(124, 92, 255, 0.18)
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Micro labels — mono, spaced, quiet */
+  .label-micro {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.42);
+  }
+
+  /* Financial precision numerals */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* Film grain — barely there, makes OLED black feel physical */
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.032;
+    mix-blend-mode: overlay;
+  }
+
+  /* Dashed document divider */
+  .rule-dashed {
+    border-top: 1px dashed rgba(255, 255, 255, 0.16);
+  }
+
+  /* Receipt scalloped bottom edge — punched holes, like torn paper */
+  .receipt-cut {
+    -webkit-mask-image: radial-gradient(
+      circle 7px at 14px calc(100% - 1px),
+      transparent 5.8px,
+      black 6.4px
+    );
+    -webkit-mask-size: 28px 100%;
+    -webkit-mask-repeat: repeat-x;
+    -webkit-mask-position: bottom;
+    mask-image: radial-gradient(
+      circle 7px at 14px calc(100% - 1px),
+      transparent 5.8px,
+      black 6.4px
+    );
+    mask-size: 28px 100%;
+    mask-repeat: repeat-x;
+    mask-position: bottom;
+  }
+
+  /* Shimmer sweep for hero buttons */
+  .btn-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-shine::after {
+    content: "";
+    position: absolute;
+    top: -60%;
+    bottom: -60%;
+    left: -30%;
+    width: 34%;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      rgba(255, 255, 255, 0.16),
+      transparent
+    );
+    transform: skewX(-18deg);
+    transition: left 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .btn-shine:hover::after {
+    left: 110%;
+  }
+}
+
+/* ── Probability slider ───────────────────────────────────────────── */
+input[type="range"].prob-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: ew-resize;
+}
+input[type="range"].prob-slider::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(124, 92, 255, 0.15),
+    rgba(124, 92, 255, 0.5) var(--fill, 50%),
+    rgba(255, 255, 255, 0.08) var(--fill, 50%)
+  );
+}
+input[type="range"].prob-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -11.5px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #c9baff, #7c5cff 55%, #5a3fe0);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    0 0 0 6px rgba(124, 92, 255, 0.12),
+    0 0 26px 2px rgba(124, 92, 255, 0.45);
+  transition: box-shadow 0.3s ease;
+}
+input[type="range"].prob-slider:active::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 9px rgba(124, 92, 255, 0.16),
+    0 0 34px 4px rgba(124, 92, 255, 0.6);
+}
+input[type="range"].prob-slider::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+input[type="range"].prob-slider::-moz-range-progress {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(124, 92, 255, 0.55);
+}
+input[type="range"].prob-slider::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #c9baff, #7c5cff 55%, #5a3fe0);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 0 6px rgba(124, 92, 255, 0.12), 0 0 26px 2px rgba(124, 92, 255, 0.45);
+}
+
+/* ── Verdict chamber brightening ──────────────────────────────────── */
+.brighten {
+  background: radial-gradient(
+    60% 50% at 50% 42%,
+    rgba(247, 220, 171, 0.16),
+    rgba(255, 255, 255, 0.05) 45%,
+    transparent 75%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
