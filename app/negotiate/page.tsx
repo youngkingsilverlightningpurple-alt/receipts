@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import GlassCard from "@/components/ui/GlassCard";
 import GlowButton from "@/components/ui/GlowButton";
@@ -10,28 +9,70 @@ import ProbabilitySlider from "@/components/ui/ProbabilitySlider";
 import ConvergenceBurst from "@/components/ui/ConvergenceBurst";
 import { EASE } from "@/lib/motion";
 import { DEMO } from "@/lib/data";
+import { useMarket } from "@/lib/engine/store";
+import { AGREEMENT_THRESHOLD, MAX_COUNTERS } from "@/lib/engine/negotiation";
 
 /* ── NEGOTIATION ARENA ───────────────────────────────────────────────
    THE WOW MOMENT. Two people locking reality. Numbers glide, the
-   gap breathes, and when the sides meet — LOCKED.                      */
+   gap breathes, and when the sides meet — LOCKED.
 
-const AGREEMENT_THRESHOLD = 8;
+   Phase 2: every drag release is a real offer in the engine ledger.
+   Two counter offers each — then the seeded fallback appears, so the
+   demo cannot die from an awkward negotiation.                       */
 
 export default function NegotiatePage() {
-  const [a, setA] = useState(DEMO.a.openOdds);
-  const [b, setB] = useState(DEMO.b.openOdds);
-  const [locked, setLocked] = useState(false);
+  const { market, hydrated, derived, actions } = useMarket();
+  const [dragA, setDragA] = useState<number | null>(null);
+  const [dragB, setDragB] = useState<number | null>(null);
 
+  const m = market;
+  const locked = !!m && m.status !== "CREATED" && m.status !== "NEGOTIATING" && m.status !== "DRAFT";
+  const negotiating = !!m && m.status === "NEGOTIATING";
+
+  // Auto-summon: entering the arena opens the negotiation (CREATED → NEGOTIATING).
+  useEffect(() => {
+    if (hydrated && m?.status === "CREATED") actions.openNegotiation();
+  }, [hydrated, m?.status, actions]);
+
+  // Auto-commit: seconds after LOCK, both stakes enter the vault (LOCKED → LIVE).
+  useEffect(() => {
+    if (m?.status !== "LOCKED") return;
+    const id = window.setTimeout(() => actions.commit(), 1400);
+    return () => window.clearTimeout(id);
+  }, [m?.status, actions]);
+
+  const pos = derived.positions ?? { a: DEMO.a.openOdds, b: DEMO.b.openOdds };
+  const a = dragA ?? pos.a;
+  const b = dragB ?? pos.b;
   const gap = Math.abs(a - b);
-  const agree = gap <= AGREEMENT_THRESHOLD;
-  const mid = useMemo(() => Math.round((a + b) / 2), [a, b]);
+  const engineGap = Math.abs(pos.a - pos.b);
+  const agree = engineGap <= AGREEMENT_THRESHOLD;
+  const mid = Math.round((a + b) / 2);
+  const lockedOdds = m?.finalOdds ?? m?.negotiation.agreedOdds ?? DEMO.lockedOdds;
+  const countersLeft = derived.countersLeft;
+  const pA = m?.participants[0];
+  const pB = m?.participants[1];
+  const bothExhausted =
+    !!pA && !!pB && (countersLeft[pA.id] ?? 0) === 0 && (countersLeft[pB.id] ?? 0) === 0;
+  const showFallback = negotiating && bothExhausted && !agree;
+
+  const setA = (v: number) => setDragA(v);
+  const setB = (v: number) => setDragB(v);
+  const release = (side: "a" | "b", value: number) => {
+    if (!m || locked || !pA || !pB) return;
+    const pid = side === "a" ? pA.id : pB.id;
+    actions.offer(pid, value);
+    if (side === "a") setDragA(null);
+    else setDragB(null);
+  };
 
   const lock = () => {
     if (!agree || locked) return;
-    setA(mid);
-    setB(mid);
-    setLocked(true);
+    actions.lock();
   };
+
+  const mode = m?.negotiation.mode;
+  const closedBy = m?.negotiation.closedBy;
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-28 sm:px-8 sm:pt-32">
@@ -41,7 +82,7 @@ export default function NegotiatePage() {
         transition={{ duration: 0.7, ease: EASE }}
         className="text-center"
       >
-        <p className="label-micro">Step 02 — The Negotiation · Receipt Nº {DEMO.no}</p>
+        <p className="label-micro">Step 02 — The Negotiation · Receipt Nº {m?.no ?? DEMO.no}</p>
         <h1 className="mx-auto mt-4 max-w-[20ch] font-display text-[clamp(1.7rem,4.5vw,2.7rem)] font-semibold tracking-[-0.02em] text-white">
           {locked ? (
             <span className="text-gold-soft">Reality has an odds now.</span>
@@ -58,7 +99,7 @@ export default function NegotiatePage() {
         transition={{ duration: 0.9, delay: 0.15, ease: EASE }}
         className="relative mt-10"
       >
-        <ConvergenceBurst active={locked} tone={agree ? "gold" : "violet"} className="z-20" />
+        <ConvergenceBurst active={locked} tone={agree || locked ? "gold" : "violet"} className="z-20" />
 
         <GlassCard variant="deep" className={`relative overflow-hidden p-5 transition-shadow duration-1000 sm:p-8 ${agree && !locked ? "animate-pulse-gold" : ""}`}>
           <div
@@ -66,14 +107,17 @@ export default function NegotiatePage() {
           >
             {/* ── Side A ── */}
             <ArenaSide
-              name={DEMO.a.name}
-              handle={DEMO.a.handle}
-              side={DEMO.a.side}
-              claim="Solana flips Ethereum"
+              name={pA?.name ?? DEMO.a.name}
+              handle={pA?.handle ?? DEMO.a.handle}
+              side={pA?.side ?? DEMO.a.side}
+              claim={pA?.claim ?? "Solana flips Ethereum"}
               value={a}
               setValue={setA}
               disabled={locked}
               align="left"
+              countersLeft={pA ? countersLeft[pA.id] : undefined}
+              onRelease={(v) => release("a", v)}
+              onKeyRelease={(v) => release("a", v)}
             />
 
             {/* ── The probability line ── */}
@@ -99,7 +143,7 @@ export default function NegotiatePage() {
                         : "0 0 26px rgba(124,92,255,0.35)",
                     }}
                   >
-                    {locked ? `${mid}%` : `${gap} pts apart`}
+                    {locked ? `${lockedOdds}%` : `${gap} pts apart`}
                   </span>
                   <span
                     className={`font-mono text-[9px] tracking-[0.26em] uppercase transition-colors duration-700 ${
@@ -110,7 +154,13 @@ export default function NegotiatePage() {
                         : "text-white/40"
                     }`}
                   >
-                    {locked ? "Locked" : agree ? "Meet point in range" : "No meet yet"}
+                    {locked
+                      ? mode === "FALLBACK_SEEDED"
+                        ? "Seeded by the engine"
+                        : "Locked"
+                      : agree
+                      ? "Meet point in range"
+                      : "No meet yet"}
                   </span>
                 </div>
               </div>
@@ -118,14 +168,17 @@ export default function NegotiatePage() {
 
             {/* ── Side B ── */}
             <ArenaSide
-              name={DEMO.b.name}
-              handle={DEMO.b.handle}
-              side={DEMO.b.side}
-              claim="Ethereum holds the line"
+              name={pB?.name ?? DEMO.b.name}
+              handle={pB?.handle ?? DEMO.b.handle}
+              side={pB?.side ?? DEMO.b.side}
+              claim={pB?.claim ?? "Ethereum holds the line"}
               value={b}
               setValue={setB}
               disabled={locked}
               align="right"
+              countersLeft={pB ? countersLeft[pB.id] : undefined}
+              onRelease={(v) => release("b", v)}
+              onKeyRelease={(v) => release("b", v)}
             />
           </div>
 
@@ -142,8 +195,23 @@ export default function NegotiatePage() {
                   <GlowButton onClick={lock} variant={agree ? "gold" : "ghost"} size="lg" disabled={!agree}>
                     {agree ? "Lock it in" : "Drag until you meet"}
                   </GlowButton>
+                  {showFallback && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, ease: EASE }}
+                      className="flex flex-col items-center gap-3"
+                    >
+                      <GlowButton onClick={() => actions.fallback()} variant="primary" size="md">
+                        Let the engine seed it — {m?.seededOdds ?? 55}% take-it-or-leave-it
+                      </GlowButton>
+                      <p className="font-mono text-[10px] tracking-[0.24em] text-white/40">
+                        COUNTER OFFERS EXHAUSTED · THE MARKET STILL IS BORN
+                      </p>
+                    </motion.div>
+                  )}
                   <p className="font-mono text-[10px] tracking-[0.24em] text-white/35">
-                    0.05 SOL EACH · COMMITMENT VAULT
+                    0.05 SOL EACH · COMMITMENT VAULT · MAX {MAX_COUNTERS} COUNTER OFFERS EACH
                   </p>
                 </motion.div>
               ) : (
@@ -161,15 +229,19 @@ export default function NegotiatePage() {
                     LOCKED
                   </span>
                   <p className="tnum font-mono text-[12px] tracking-[0.3em] text-gold-soft">
-                    55% · 0.05 SOL EACH · WITNESSED ON SOLANA
+                    {lockedOdds}% · 0.05 SOL EACH · WITNESSED ON SOLANA
                   </p>
                   <motion.p
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.6, delay: 1.5 }}
-                    className="text-[13px] text-white/55"
+                    className="font-mono text-[11px] tracking-[0.26em] text-white/55"
                   >
-                    The receipt begins to form…
+                    {m?.status === "LOCKED"
+                      ? "SEEDING THE COMMITMENT VAULT…"
+                      : m?.vault
+                      ? `VAULT SEEDED · ${m.vault.address.slice(0, 8)}… · MARKET LIVE`
+                      : "THE RECEIPT BEGINS TO FORM…"}
                   </motion.p>
                   <motion.div
                     initial={{ opacity: 0, y: 16 }}
@@ -187,13 +259,63 @@ export default function NegotiatePage() {
               )}
             </AnimatePresence>
           </div>
+
+          {/* ── Offer ledger — the negotiation is real and audit-visible ── */}
+          <div className="mt-8 rounded-2xl bg-white/[0.03] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="label-micro">Offer Ledger · {closedBy === "SEEDED_FALLBACK" ? "Closed by engine seed" : closedBy === "MUTUAL_AGREEMENT" ? "Closed by mutual agreement" : "Live"}</p>
+              <p className="font-mono text-[10px] tracking-[0.2em] text-white/40">
+                MEET TOLERANCE ±{AGREEMENT_THRESHOLD} PTS
+              </p>
+            </div>
+            <ul className="mt-4 space-y-2">
+              {(m?.negotiation.offers ?? []).length === 0 && (
+                <li className="font-mono text-[11px] tracking-wider text-white/35">
+                  {locked && mode === "FALLBACK_SEEDED"
+                    ? "NO OFFERS SUBMITTED — ENGINE SEEDED THE CUSTOM ODDS."
+                    : "NO OFFERS YET — DRAG TO NAME YOUR NUMBER."}
+                </li>
+              )}
+              {(m?.negotiation.offers ?? []).map((o, i) => {
+                const p = m?.participants.find((x) => x.id === o.participantId);
+                return (
+                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] tracking-wider">
+                    <span className="text-white/45">
+                      <span className={o.kind === "OPENING" ? "text-violet-neon/80" : "text-white/50"}>
+                        {o.kind}
+                      </span>
+                      {" · "}
+                      <span className="text-white/75">{p?.name?.toUpperCase() ?? o.participantId}</span>
+                      {" → "}
+                      <span className="tnum text-white/90">{o.probability}%</span>
+                    </span>
+                    <span className="tnum text-white/30">
+                      {new Date(o.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                    </span>
+                  </li>
+                );
+              })}
+              {locked && (
+                <li className="flex flex-wrap items-baseline justify-between gap-2 pt-2 font-mono text-[11px] tracking-wider">
+                  <span className="text-gold-soft/90">
+                    {closedBy === "SEEDED_FALLBACK" ? "ENGINE SEED" : "BOTH SIDES ACCEPTED"}
+                    {" → "}
+                    <span className="tnum">{lockedOdds}%</span>
+                  </span>
+                  <span className="text-white/30">
+                    {mode === "FALLBACK_SEEDED" ? "TAKE-IT-OR-LEAVE-IT" : "LOCKED"}
+                  </span>
+                </li>
+              )}
+            </ul>
+          </div>
         </GlassCard>
       </motion.div>
 
       {/* ── Stage hint ── */}
       <div className="mx-auto mt-10 flex max-w-2xl flex-wrap items-center justify-center gap-x-1 gap-y-2">
         {["Created", "Negotiated", "Committed", "Resolving", "Completed"].map((s, i) => {
-          const step = locked ? 2 : 1;
+          const step = statusStep(m?.status);
           const state = i < step ? "done" : i === step ? "now" : "todo";
           return (
             <span key={s} className="flex items-center">
@@ -217,6 +339,27 @@ export default function NegotiatePage() {
   );
 }
 
+/** Maps engine status → step index on the 5-node rail. */
+function statusStep(status?: string): number {
+  switch (status) {
+    case "DRAFT":
+    case "CREATED":
+      return 0;
+    case "NEGOTIATING":
+      return 1;
+    case "LOCKED":
+      return 2;
+    case "LIVE":
+    case "RESOLVING":
+      return 3;
+    case "RESOLVED":
+    case "RECEIPT_GENERATED":
+      return 4;
+    default:
+      return 1;
+  }
+}
+
 /* ── One side of the arena ── */
 function ArenaSide({
   name,
@@ -227,6 +370,9 @@ function ArenaSide({
   setValue,
   disabled,
   align,
+  countersLeft,
+  onRelease,
+  onKeyRelease,
 }: {
   name: string;
   handle: string;
@@ -236,7 +382,25 @@ function ArenaSide({
   setValue: (v: number) => void;
   disabled: boolean;
   align: "left" | "right";
+  countersLeft?: number;
+  onRelease: (v: number) => void;
+  onKeyRelease: (v: number) => void;
 }) {
+  // Keyboard sessions settle like a drag: the last keyup schedules ONE
+  // offer 550ms later — arrow keys must not burn counter offers.
+  const keyTimer = useRef<number | null>(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+
+  const scheduleKeyRelease = () => {
+    if (disabled) return;
+    if (keyTimer.current) window.clearTimeout(keyTimer.current);
+    keyTimer.current = window.setTimeout(() => onKeyRelease(valueRef.current), 550);
+  };
+  const cancelKeyRelease = () => {
+    if (keyTimer.current) window.clearTimeout(keyTimer.current);
+  };
+
   return (
     <motion.div
       animate={disabled ? { opacity: 0.92 } : { opacity: 1 }}
@@ -267,9 +431,26 @@ function ArenaSide({
           </span>
           <span className="font-mono text-[18px] text-white/45">%</span>
         </div>
-        <div className={`mt-4 max-w-[300px] ${align === "right" ? "lg:ml-auto" : ""}`}>
+        <div
+          className={`mt-4 max-w-[300px] ${align === "right" ? "lg:ml-auto" : ""}`}
+          onPointerUp={() => !disabled && onRelease(value)}
+          onTouchEnd={() => !disabled && onRelease(value)}
+          onKeyUp={scheduleKeyRelease}
+          onKeyDown={cancelKeyRelease}
+        >
           <ProbabilitySlider value={value} onChange={setValue} disabled={disabled} />
         </div>
+        {typeof countersLeft === "number" && !disabled && (
+          <p
+            className={`mt-2 font-mono text-[9px] tracking-[0.24em] ${
+              countersLeft === 0 ? "text-danger-soft/80" : "text-white/35"
+            } ${align === "right" ? "lg:text-right" : ""}`}
+          >
+            {countersLeft === 0
+              ? "COUNTER OFFERS EXHAUSTED"
+              : `COUNTER OFFERS LEFT · ${countersLeft}/${MAX_COUNTERS}`}
+          </p>
+        )}
       </div>
     </motion.div>
   );

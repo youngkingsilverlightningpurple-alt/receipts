@@ -3,13 +3,63 @@
 import { motion } from "framer-motion";
 import ReceiptCard from "@/components/ui/ReceiptCard";
 import { EASE } from "@/lib/motion";
-import { WALL } from "@/lib/data";
+import { WALL, type WallReceipt } from "@/lib/data";
+import { useMarket } from "@/lib/engine/store";
 
 /* ── THE RECEIPT WALL ────────────────────────────────────────────────
    A museum, not a dashboard. The internet's memory — every verdict,
-   kept, floating in the dark.                                          */
+   kept, floating in the dark.
+
+   Phase 2: the market in flight is a real wall entry — pending while
+   the argument lives, settled the moment the engine mints a receipt.  */
+
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+function dateLabel(ts: number): string {
+  const d = new Date(ts);
+  return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, "0")}`;
+}
 
 export default function WallPage() {
+  const { market: m } = useMarket();
+
+  const live: WallReceipt | null = m
+    ? {
+        no: m.no,
+        topic: m.argument,
+        a: {
+          name: m.participants[0].name,
+          handle: m.participants[0].handle,
+          side: m.participants[0].side,
+        },
+        b: {
+          name: m.participants[1].name,
+          handle: m.participants[1].handle,
+          side: m.participants[1].side,
+        },
+        status: m.receipt ? "resolved" : "pending",
+        result: m.receipt
+          ? m.receipt.outcome.kind === "PAYOUT"
+            ? m.receipt.outcome.verdict
+            : "Refunded — no wrongful payout"
+          : undefined,
+        winner: m.receipt
+          ? m.receipt.outcome.kind === "PAYOUT"
+            ? m.receipt.outcome.winner?.name
+            : "Nobody"
+          : undefined,
+        loser: m.receipt?.outcome.loser?.name,
+        confidence: m.finalOdds ?? m.seededOdds,
+        date: dateLabel(m.creationTimestamp),
+      }
+    : null;
+
+  const entries: WallReceipt[] = live
+    ? [live, ...WALL.filter((w) => w.no !== live.no)]
+    : WALL;
+
+  const settled = 41 + (live?.status === "resolved" ? 1 : 0);
+
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-28 sm:px-8 sm:pt-36">
       <motion.div
@@ -55,7 +105,7 @@ export default function WallPage() {
         variants={{ show: { transition: { staggerChildren: 0.07, delayChildren: 0.35 } } }}
         className="mt-12 columns-1 gap-4 sm:columns-2 lg:columns-3 [&>*]:mb-4"
       >
-        {WALL.map((r) => (
+        {entries.map((r) => (
           <motion.div
             key={r.no}
             variants={{
@@ -64,7 +114,10 @@ export default function WallPage() {
             }}
             className="break-inside-avoid"
           >
-            <ReceiptCard r={r} href={r.no === "0042" ? "/receipt" : "/wall"} />
+            <ReceiptCard
+              r={r}
+              href={live && r.no === live.no ? (live.status === "resolved" ? "/receipt" : "/negotiate") : r.no === "0042" ? "/receipt" : "/wall"}
+            />
           </motion.div>
         ))}
       </motion.div>
@@ -81,7 +134,7 @@ export default function WallPage() {
           The internet's memory.
         </p>
         <p className="mt-3 font-mono text-[10px] tracking-[0.3em] text-white/30">
-          42 RECEIPTS SETTLED · 0 WRONGFUL PAYOUTS · EVERY VERDICT ON-CHAIN
+          {settled} RECEIPTS SETTLED · 0 WRONGFUL PAYOUTS · EVERY VERDICT ON-CHAIN
         </p>
       </motion.div>
     </div>

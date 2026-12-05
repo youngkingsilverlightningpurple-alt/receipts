@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import AnimatedBackground from "@/components/AnimatedBackground";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { MarketProvider } from "@/lib/engine/store";
 import "./globals.css";
 
 const inter = Inter({
@@ -42,10 +43,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${plexMono.variable}`}>
       <body className="min-h-screen bg-obsidian font-sans text-white antialiased">
-        <AnimatedBackground />
-        <SiteHeader />
-        <main className="relative z-10">{children}</main>
-        <SiteFooter />
+        <MarketProvider>
+          <AnimatedBackground />
+          <SiteHeader />
+          <main className="relative z-10">{children}</main>
+          <SiteFooter />
+        </MarketProvider>
       </body>
     </html>
   );

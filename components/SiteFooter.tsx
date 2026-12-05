@@ -1,6 +1,10 @@
+"use client";
+
 import { ReceiptGlyph } from "./ui/ReceiptCard";
+import { useMarket } from "@/lib/engine/store";
 
 export default function SiteFooter() {
+  const { actions } = useMarket();
   return (
     <footer className="relative z-10 mt-28 border-t border-white/[0.06]">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-5 py-12 text-center sm:px-8">
@@ -16,8 +20,15 @@ export default function SiteFooter() {
           Every argument leaves a receipt.
         </p>
         <p className="label-micro">
-          Receipts · Truth Engine v0.1 · Built on Solana · pm-AMM
+          Receipts · Truth Engine v0.2 · Built on Solana · pm-AMM
         </p>
+        <button
+          type="button"
+          onClick={() => actions.reset()}
+          className="font-mono text-[9px] tracking-[0.3em] text-white/25 transition-colors duration-500 hover:text-violet-neon/70"
+        >
+          RESET DEMO STATE
+        </button>
       </div>
     </footer>
   );

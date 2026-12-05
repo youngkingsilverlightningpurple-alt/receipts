@@ -1,0 +1,257 @@
+/* ── Receipts · Truth Engine · Core data models ──────────────────────
+   Pure TypeScript. No React, no DOM, no UI imports — ever.
+   The Market object is the single source of truth for the entire
+   lifecycle. Every field the product spec demands lives here.          */
+
+/* ── Lifecycle ─────────────────────────────────────────────────────── */
+
+export type MarketStatus =
+  | "DRAFT"
+  | "CREATED"
+  | "NEGOTIATING"
+  | "LOCKED"
+  | "LIVE"
+  | "RESOLVING"
+  | "RESOLVED"
+  | "RECEIPT_GENERATED";
+
+/** Ordered lifecycle — used by status rails and guards. */
+export const STATUS_ORDER: MarketStatus[] = [
+  "DRAFT",
+  "CREATED",
+  "NEGOTIATING",
+  "LOCKED",
+  "LIVE",
+  "RESOLVING",
+  "RESOLVED",
+  "RECEIPT_GENERATED",
+];
+
+/* ── Participants ──────────────────────────────────────────────────── */
+
+export type Side = "YES" | "NO";
+
+export interface Participant {
+  id: string;
+  name: string;
+  handle: string;
+  side: Side;
+  /** The claim this participant is defending, in their own words. */
+  claim: string;
+  /** Belief at the moment the argument was struck. 0–100 (%). */
+  openOdds: number;
+  /** Committed stake, in SOL (demo denominations). */
+  stake: number;
+}
+
+/* ── Negotiation ───────────────────────────────────────────────────── */
+
+export type NegotiationMode = "NEGOTIATED" | "FALLBACK_SEEDED";
+
+export interface Offer {
+  participantId: string;
+  /** Proposed probability of YES, 0–100. */
+  probability: number;
+  at: number;
+  /** OPENING when it is the participant's first offer; COUNTER otherwise. */
+  kind: "OPENING" | "COUNTER";
+}
+
+export interface Negotiation {
+  mode: NegotiationMode | null;
+  /** Full offer ledger — every proposal, timestamped. Audit-visible. */
+  offers: Offer[];
+  /** Number of counter offers made per participant (hard cap enforced). */
+  countersUsed: Record<string, number>;
+  /** Explicit acceptance state per participant. */
+  acceptedBy: Record<string, boolean>;
+  /** Set once LOCKED. */
+  agreedOdds: number | null;
+  agreedAt: number | null;
+  /** Why the market locked — real agreement, or the seeded fallback. */
+  closedBy: "MUTUAL_AGREEMENT" | "SEEDED_FALLBACK" | null;
+}
+
+/* ── Evidence & resolution ─────────────────────────────────────────── */
+
+export interface EvidenceEntry {
+  id: string;
+  time: number;
+  /** Display time, e.g. "DEC 06 · 09:31 UTC" — rendered by the UI. */
+  label: string;
+  title: string;
+  detail: string;
+  source: string;
+  /** Deterministic anchor for this entry (derived in hash.ts). */
+  anchor: string;
+  /** Set when an oracle/quorum check has verified this entry. */
+  verified: boolean;
+}
+
+export type ResolutionMethod = "QUORUM_ATTESTED" | "SOURCE_VERIFIED" | "INVARIANT_REFUND";
+
+export type VerdictKind = "PAYOUT" | "REFUND";
+
+export interface Challenge {
+  challenger: string;
+  bondSOL: number;
+  at: number;
+  claim: string;
+  /** Resolved challenges cannot wrongfully trigger payouts. */
+  status: "OPEN" | "DISMISSED" | "UPHELD";
+}
+
+export interface Resolution {
+  kind: VerdictKind;
+  method: ResolutionMethod;
+  /** Which participant the truth favored, when paid. */
+  winnerId: string | null;
+  verdictLabel: string;
+  rationale: string;
+  /** Guards that were evaluated before a single lamport moved. */
+  guards: GuardResult[];
+  at: number;
+  payout: { toId: string; amountSOL: number } | null;
+  refund: { toIds: string[]; amountEachSOL: number } | null;
+}
+
+export type GuardId =
+  | "EVIDENCE_MINIMUM"
+  | "SOURCE_VERIFIABLE"
+  | "CHALLENGE_WINDOW_CLOSED"
+  | "QUORUM_REACHED";
+
+export interface GuardResult {
+  id: GuardId;
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+/* ── Receipt ───────────────────────────────────────────────────────── */
+
+export interface ReceiptParticipant {
+  name: string;
+  handle: string;
+  side: Side;
+  /** What they believed when the argument began. */
+  initialBelief: number;
+  stakeSOL: number;
+}
+
+export interface Receipt {
+  /** Human receipt number, e.g. "0042". */
+  no: string;
+  /** Immutable receipt id, e.g. "RCP-0042". */
+  id: string;
+  marketId: string;
+  argument: string;
+  category: string;
+  participants: [ReceiptParticipant, ReceiptParticipant];
+  initialOdds: { yes: number; no: number };
+  finalOdds: { yes: number; lockedAt: number; mode: NegotiationMode };
+  outcome: {
+    verdict: string;
+    kind: VerdictKind;
+    winner: { name: string; handle: string; payout: string } | null;
+    loser: { name: string; handle: string; note: string } | null;
+  };
+  evidence: { count: number; sources: string[] };
+  resolutionMethod: ResolutionMethod;
+  /** ISO timestamp of settlement. */
+  timestamp: string;
+  /** Deterministic content identifier — recomputed on verify. */
+  proof: string;
+  /** Canonical JSON that the proof hash commits to. */
+  content: string;
+}
+
+/* ── The Market ────────────────────────────────────────────────────── */
+
+export interface VaultEntry {
+  seededAt: number;
+  amountEachSOL: number;
+  participants: [string, string];
+  /** Commitment vault address placeholder — demo naming. */
+  address: string;
+}
+
+export interface Transition {
+  from: MarketStatus;
+  to: MarketStatus;
+  at: number;
+  reason: string;
+  /** Deterministic anchor for this transition. */
+  anchor: string;
+}
+
+export interface Market {
+  id: string;
+  /** Receipt number, "0042" — the next number on the wall. */
+  no: string;
+  argument: string;
+  category: string;
+  creator: string;
+  participants: [Participant, Participant];
+  creationTimestamp: number;
+  expiry: number;
+  /** Display expiry, e.g. "DEC 31 · 23:59 UTC". */
+  expiryLabel: string;
+  initialOdds: { yes: number; no: number };
+  /** Fallback odds the engine seeds when negotiation stalls (pm-AMM custom seed). */
+  seededOdds: number;
+  finalOdds: number | null;
+  status: MarketStatus;
+  /** Resolution rules — drafted by the engine at creation. */
+  rules: string;
+  negotiation: Negotiation;
+  evidence: EvidenceEntry[];
+  challengeWindowMs: number;
+  challengeWindowOpensAt: number | null;
+  challenges: Challenge[];
+  quorum: { required: number; total: number; attested: number };
+  vault: VaultEntry | null;
+  resolution: Resolution | null;
+  receipt: Receipt | null;
+  /**
+   * The verdict the rules + evidence propose. Explicit, inspectable —
+   * but a payout only moves if every resolution guard passes.
+   */
+  verdictProposal: { winnerId: string; verdictLabel: string; rationale: string } | null;
+  /** Full explicit transition history. No hidden state. */
+  history: Transition[];
+  scenarioId: string;
+}
+
+/* ── Scenarios (demo data) ─────────────────────────────────────────── */
+
+export interface EvidenceScriptEntry {
+  offsetMs: number;
+  label: string;
+  title: string;
+  detail: string;
+  source: string;
+  verified: boolean;
+}
+
+export interface Scenario {
+  id: string;
+  argument: string;
+  category: string;
+  creator: string;
+  participants: [Participant, Participant];
+  /** Where the engine seeds if negotiation stalls. */
+  seededOdds: number;
+  rules: string;
+  expiryLabel: string;
+  /** Real-time length of the challenge window in the demo. */
+  challengeWindowMs: number;
+  evidenceScript: EvidenceScriptEntry[];
+  /** The truth the evidence supports. */
+  verdict: {
+    winnerId: string;
+    verdictLabel: string;
+    rationale: string;
+  };
+  quorum: { required: number; total: number };
+}

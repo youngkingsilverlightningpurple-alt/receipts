@@ -8,15 +8,20 @@ import GlowButton from "@/components/ui/GlowButton";
 import ResolutionStamp from "@/components/ui/ResolutionStamp";
 import { EASE } from "@/lib/motion";
 import { DEMO } from "@/lib/data";
+import { useMarket } from "@/lib/engine/store";
+import { QUARTERLY_SCENARIO } from "@/lib/engine/scenarios";
 
 /* ── ARGUMENT CREATION ───────────────────────────────────────────────
    Not a form. A challenge, forged. The truth engine reads the
-   argument, drafts the rules, mints the market, summons both sides.   */
+   argument, drafts the rules, mints the market, summons both sides.
+   Phase 2: the forge now mints a REAL market via the engine — the
+   rules, the number, and the participants are engine state.           */
 
 type Stage = "idle" | "reading" | "forged";
 
 const EXAMPLES = [
   "Solana will flip Ethereum this year",
+  QUARTERLY_SCENARIO.argument.replace(/\?$/, ""),
   "Bitcoin hits $150k before 2027",
   "Our goalkeeper saves this penalty",
 ];
@@ -24,15 +29,16 @@ const EXAMPLES = [
 export default function CreatePage() {
   const [input, setInput] = useState("");
   const [stage, setStage] = useState<Stage>("idle");
+  const { market, actions } = useMarket();
 
   const forge = (e?: FormEvent) => {
     e?.preventDefault();
     if (stage !== "idle") return;
+    // THE ENGINE MINTS HERE — explicit DRAFT → CREATED, no fake state.
+    actions.forge(input);
     setStage("reading");
     window.setTimeout(() => setStage("forged"), 1500);
   };
-
-  const topic = input.trim() || DEMO.argument.replace(/\.$/, "");
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-28 sm:px-8 sm:pt-36">
@@ -138,18 +144,18 @@ export default function CreatePage() {
                 <div className="rule-dashed pt-7">
                   <ol className="space-y-4 font-mono text-[12px]">
                     <SequenceRow
-                      show={stage !== "idle"}
+                      show
                       delay={0.15}
                       check
                     >
                       Argument detected.
                     </SequenceRow>
-                    <SequenceRow show={stage !== "idle"} delay={0.7}>
+                    <SequenceRow show delay={0.7}>
                       Parsing claim · sourcing resolution rules
                     </SequenceRow>
                   </ol>
 
-                  {/* resolution rule */}
+                  {/* resolution rule — drafted by the engine, not hardcoded */}
                   <AnimatePresence>
                     {stage === "forged" && (
                       <motion.div
@@ -161,14 +167,16 @@ export default function CreatePage() {
                       >
                         <p className="label-micro">Resolution Rules · Generated</p>
                         <p className="mt-3 text-[13.5px] leading-relaxed text-white/70">
-                          {DEMO.resolutionRule}
+                          {market?.rules ?? DEMO.resolutionRule}
                         </p>
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
                           <span className="font-mono text-[11px] tracking-wider text-white/50">
                             Market minted ·{" "}
-                            <span className="text-violet-neon">RECEIPT Nº {DEMO.no}</span>
+                            <span className="text-violet-neon">
+                              RECEIPT Nº {market?.no ?? DEMO.no}
+                            </span>
                           </span>
-                          <ResolutionStamp text="MARKET LIVE" tone="violet" delay={0.9} />
+                          <ResolutionStamp text="MARKET CREATED" tone="violet" delay={0.9} />
                         </div>
                       </motion.div>
                     )}
@@ -183,7 +191,9 @@ export default function CreatePage() {
                         className="mt-7 flex flex-wrap items-center justify-between gap-4"
                       >
                         <p className="font-display text-[15px] font-medium text-white/85">
-                          Both sides summoned to the arena.
+                          {market
+                            ? `${market.participants[0].name} and ${market.participants[1].name} summoned to the arena.`
+                            : "Both sides summoned to the arena."}
                         </p>
                         <GlowButton href="/negotiate" variant="gold">
                           Enter the negotiation

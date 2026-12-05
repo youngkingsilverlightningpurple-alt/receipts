@@ -1,13 +1,24 @@
-import { DEMO } from "@/lib/data";
+"use client";
+
+import { motion } from "framer-motion";
+import { EASE } from "@/lib/motion";
+
+export interface TimelineEntry {
+  time: string;
+  title: string;
+  detail: string;
+  source: string;
+}
 
 /* ── EvidenceTimeline ────────────────────────────────────────────────
    Truth has a paper trail. Vertical chronology with on-chain
-   anchors. Used in the resolution chamber.                             */
+   anchors. Used in the resolution chamber. Entries animate in as
+   the engine appends them — the paper trail grows live.               */
 
 export default function EvidenceTimeline({
-  entries = DEMO.evidence,
+  entries,
 }: {
-  entries?: typeof DEMO.evidence;
+  entries: TimelineEntry[];
 }) {
   return (
     <div className="relative">
@@ -22,7 +33,13 @@ export default function EvidenceTimeline({
       />
       <ol className="space-y-6">
         {entries.map((e, i) => (
-          <li key={i} className="relative flex gap-5 pl-0">
+          <motion.li
+            key={`${e.title}-${i}`}
+            initial={{ opacity: 0, x: -12, filter: "blur(4px)" }}
+            animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            transition={{ duration: 0.55, ease: EASE }}
+            className="relative flex gap-5 pl-0"
+          >
             <span className="relative z-10 mt-1 grid h-[15px] w-[15px] shrink-0 place-items-center">
               <span
                 className="h-[9px] w-[9px] rounded-full"
@@ -49,7 +66,7 @@ export default function EvidenceTimeline({
               </p>
               <p className="mt-1 text-[13px] leading-relaxed text-white/55">{e.detail}</p>
             </div>
-          </li>
+          </motion.li>
         ))}
       </ol>
     </div>

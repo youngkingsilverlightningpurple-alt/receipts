@@ -1,0 +1,9 @@
+{
+  "/_not-found/page": "/_not-found",
+  "/create/page": "/create",
+  "/negotiate/page": "/negotiate",
+  "/page": "/",
+  "/receipt/page": "/receipt",
+  "/resolve/page": "/resolve",
+  "/wall/page": "/wall"
+}
