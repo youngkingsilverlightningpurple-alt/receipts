@@ -7,7 +7,7 @@
 
    The existing beautiful Receipt UI consumes this object.              */
 
-import type { Market, Receipt, ReceiptParticipant } from "./types";
+import type { Market, MarketChainState, Receipt, ReceiptChain, ReceiptParticipant } from "./types";
 import { signatureLike, shortProof } from "./hash";
 import { transition } from "./stateMachine";
 
@@ -34,8 +34,17 @@ function participantOf(market: Market, id: string): ReceiptParticipant {
  * RESOLVED → RECEIPT_GENERATED. Freezes the market's truth into an
  * immutable artifact. The proof commits to the canonical content —
  * recompute it any time with `verifyReceipt`.
+ *
+ * Phase 3: `chain` (settlement signature, addresses, network) is
+ * optional. When present it is part of the committed content — the
+ * proof then covers the on-chain facts as well. Absent chain facts
+ * produce byte-identical content to the pre-chain receipt format.
  */
-export function generateReceipt(market: Market, at: number = Date.now()): { market: Market; receipt: Receipt } {
+export function generateReceipt(
+  market: Market,
+  at: number = Date.now(),
+  chain?: ReceiptChain,
+): { market: Market; receipt: Receipt } {
   if (market.status !== "RESOLVED") {
     throw new ReceiptError(`Receipts mint only from RESOLVED markets (got ${market.status}).`);
   }
@@ -56,8 +65,9 @@ export function generateReceipt(market: Market, at: number = Date.now()): { mark
   const timestamp = new Date(r.at).toISOString();
 
   // Canonical content — every material fact, in a fixed field order.
+  // Chain facts are committed only when present (backward-compatible).
   const content = JSON.stringify({
-    v: 1,
+    v: chain ? 2 : 1,
     no: market.no,
     marketId: market.id,
     argument: market.argument,
@@ -75,6 +85,7 @@ export function generateReceipt(market: Market, at: number = Date.now()): { mark
     rules: market.rules,
     expiryLabel: market.expiryLabel,
     scenarioId: market.scenarioId,
+    ...(chain ? { chain } : {}),
   });
 
   const proof = signatureLike(`RCP|${content}`);
@@ -114,11 +125,51 @@ export function generateReceipt(market: Market, at: number = Date.now()): { mark
     timestamp,
     proof,
     content,
+    ...(chain ? { chain } : {}),
   });
 
   // Explicit final transition: RESOLVED → RECEIPT_GENERATED.
   const t = transition(market, "RECEIPT_GENERATED", `Receipt ${receipt.id} minted — proof ${shortProof(receipt.proof)}.`, at);
   return { market: { ...t, receipt }, receipt };
+}
+
+/**
+ * Recovery path: a receipt already minted, then the settlement
+ * signature arrives (e.g. interrupted demo, retry after RPC recovery).
+ * Re-freezes the receipt WITH the chain facts — a new proof commits to
+ * content v2. The explicit history entry keeps the audit trail honest.
+ */
+export function attachReceiptChain(market: Market, chain: ReceiptChain, at: number = Date.now()): Market {
+  if (!market.receipt) return market;
+
+  const chainState: MarketChainState = market.chain
+    ? { ...market.chain, ...signaturesOf(chain), confirmedAt: chain.confirmationTime }
+    : {
+        adapter: chain.adapter,
+        network: chain.network,
+        marketAddress: chain.marketAddress,
+        vaultAddress: market.vault?.address ?? null,
+        settlementAddress: chain.settlementAddress,
+        signatures: signaturesOf(chain).signatures,
+        chainStatus: market.resolution?.kind === "REFUND" ? "REFUNDED" : "SETTLED",
+        confirmedAt: chain.confirmationTime,
+      };
+
+  const merged: Market = { ...market, chain: chainState };
+
+  // generateReceipt performs the explicit RESOLVED → RECEIPT_GENERATED
+  // transition and re-commits the proof over content v2 (with chain).
+  const { market: reminted } = generateReceipt({ ...merged, status: "RESOLVED" }, at, chain);
+  return reminted;
+}
+
+function signaturesOf(chain: ReceiptChain): { signatures: Record<string, string> } {
+  const s: Record<string, string> = {};
+  if (chain.createSignature) s.create = chain.createSignature;
+  if (chain.seedSignature) s.seed = chain.seedSignature;
+  if (chain.publishSignature) s.publish = chain.publishSignature;
+  s.settle = chain.transactionSignature;
+  return { signatures: s };
 }
 
 /** Integrity check: recompute the proof from the committed content. */

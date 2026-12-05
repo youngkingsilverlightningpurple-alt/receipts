@@ -179,3 +179,27 @@ export function commitToVault(market: Market, at: number = Date.now()): Market {
   };
   return transition(live, "LIVE", `Commitment vault seeded — ${a.stake} SOL each. Market is live.`, at);
 }
+
+/**
+ * VAULT RECORD (pm-AMM path, Phase 3) — records the real vault address
+ * from the market adapter WITHOUT transitioning. The transition to LIVE
+ * happens only after the pool publication confirms, so an interrupted
+ * publication leaves a valid LOCKED market with its funding recorded.
+ */
+export function seedVault(
+  market: Market,
+  vault: { seededAt: number; amountEachSOL: number; participants: [string, string]; address: string },
+): Market {
+  if (market.status !== "LOCKED") {
+    throw new NegotiationError(`Cannot record a vault in status ${market.status}.`);
+  }
+  return {
+    ...market,
+    vault: {
+      seededAt: vault.seededAt,
+      amountEachSOL: vault.amountEachSOL,
+      participants: vault.participants,
+      address: vault.address,
+    },
+  };
+}

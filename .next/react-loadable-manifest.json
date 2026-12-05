@@ -1,1 +1,30 @@
-{}
+{
+  "lib/adapter/index.ts -> ./demo": {
+    "id": 4944,
+    "files": [
+      "static/chunks/944.8b5d15293fe0d593.js"
+    ]
+  },
+  "lib/adapter/index.ts -> ./pmamm": {
+    "id": 5006,
+    "files": [
+      "static/chunks/6.5866ba3cbcad676e.js"
+    ]
+  },
+  "lib/adapter/rpc.ts -> @solana/web3.js": {
+    "id": 5223,
+    "files": []
+  },
+  "lib/wallet/wallet.tsx -> @/lib/adapter": {
+    "id": 617,
+    "files": []
+  },
+  "lib/wallet/wallet.tsx -> @/lib/adapter/rpc": {
+    "id": 2630,
+    "files": []
+  },
+  "lib/wallet/wallet.tsx -> @solana/web3.js": {
+    "id": 5223,
+    "files": []
+  }
+}

@@ -16,12 +16,14 @@ import { AGREEMENT_THRESHOLD, MAX_COUNTERS } from "@/lib/engine/negotiation";
    THE WOW MOMENT. Two people locking reality. Numbers glide, the
    gap breathes, and when the sides meet — LOCKED.
 
-   Phase 2: every drag release is a real offer in the engine ledger.
-   Two counter offers each — then the seeded fallback appears, so the
-   demo cannot die from an awkward negotiation.                       */
+   Phase 3: the commit runs through the MARKET ADAPTER. Demo mode
+   keeps its exact rhythm and copy; pm-AMM mode surfaces the real
+   transaction stages (Creating pool… Funding… Waiting confirmation…
+   Confirmed.) in the same mono language, with a typed retry if the
+   publication fails — the market never leaves a valid state.         */
 
 export default function NegotiatePage() {
-  const { market, hydrated, derived, actions } = useMarket();
+  const { market, hydrated, derived, actions, chain } = useMarket();
   const [dragA, setDragA] = useState<number | null>(null);
   const [dragB, setDragB] = useState<number | null>(null);
 
@@ -34,12 +36,22 @@ export default function NegotiatePage() {
     if (hydrated && m?.status === "CREATED") actions.openNegotiation();
   }, [hydrated, m?.status, actions]);
 
-  // Auto-commit: seconds after LOCK, both stakes enter the vault (LOCKED → LIVE).
+  // Auto-commit: seconds after LOCK, stakes enter the vault (LOCKED → LIVE).
+  // Single-fire per lock: the adapter is idempotent, but the wallet
+  // popup must never re-open because a progress update re-rendered.
+  const autoCommitRef = useRef<string | null>(null);
   useEffect(() => {
-    if (m?.status !== "LOCKED") return;
-    const id = window.setTimeout(() => actions.commit(), 1400);
+    if (m?.status !== "LOCKED") {
+      autoCommitRef.current = null;
+      return;
+    }
+    if (autoCommitRef.current === m.id) return;
+    autoCommitRef.current = m.id;
+    const id = window.setTimeout(() => void actions.commit(), 1400);
     return () => window.clearTimeout(id);
-  }, [m?.status, actions]);
+    // actions intentionally omitted — commit must fire exactly once per lock
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m?.status, m?.id]);
 
   const pos = derived.positions ?? { a: DEMO.a.openOdds, b: DEMO.b.openOdds };
   const a = dragA ?? pos.a;
@@ -73,6 +85,14 @@ export default function NegotiatePage() {
 
   const mode = m?.negotiation.mode;
   const closedBy = m?.negotiation.closedBy;
+
+  // ── Chain commit progress (adapter-driven, both modes) ──
+  const commitOps = new Set(["lock", "seed", "publish"]);
+  const committing =
+    !!m && m.status === "LOCKED" && chain.progress.op !== null && commitOps.has(chain.progress.op) && chain.progress.stage !== null;
+  const commitFailed =
+    !!m && m.status === "LOCKED" && chain.progress.error !== null && commitOps.has(chain.progress.error.op ?? "seed");
+  const shortSig = (s: string) => `${s.slice(0, 8)}…${s.slice(-4)}`;
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-28 sm:px-8 sm:pt-32">
@@ -230,6 +250,7 @@ export default function NegotiatePage() {
                   </span>
                   <p className="tnum font-mono text-[12px] tracking-[0.3em] text-gold-soft">
                     {lockedOdds}% · 0.05 SOL EACH · WITNESSED ON SOLANA
+                    {m?.chain?.signatures.lock ? ` · TX ${shortSig(m.chain.signatures.lock)}` : ""}
                   </p>
                   <motion.p
                     initial={{ opacity: 0 }}
@@ -237,12 +258,33 @@ export default function NegotiatePage() {
                     transition={{ duration: 0.6, delay: 1.5 }}
                     className="font-mono text-[11px] tracking-[0.26em] text-white/55"
                   >
-                    {m?.status === "LOCKED"
-                      ? "SEEDING THE COMMITMENT VAULT…"
+                    {committing
+                      ? `${chain.progress.label?.toUpperCase() ?? "SEEDING THE COMMITMENT VAULT…"}${chain.progress.detail ? ` · ${chain.progress.detail.toUpperCase()}` : ""}`
+                      : commitFailed
+                      ? chain.progress.error?.userMessage.toUpperCase() ?? "COMMIT PENDING — RETRY TO CONTINUE"
+                      : m?.status === "LOCKED"
+                      ? m?.vault
+                        ? `VAULT SEEDED · ${m.vault.address.slice(0, 8)}… · PUBLISHING POOL…`
+                        : "SEEDING THE COMMITMENT VAULT…"
                       : m?.vault
                       ? `VAULT SEEDED · ${m.vault.address.slice(0, 8)}… · MARKET LIVE`
                       : "THE RECEIPT BEGINS TO FORM…"}
                   </motion.p>
+                  {commitFailed && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, ease: EASE }}
+                      className="flex flex-col items-center gap-2"
+                    >
+                      <GlowButton onClick={() => void actions.retryChain()} variant="primary" size="md">
+                        Retry publication
+                      </GlowButton>
+                      <p className="font-mono text-[9.5px] tracking-[0.22em] text-white/40">
+                        {chain.progress.error?.hint?.toUpperCase() ?? "THE MARKET STAYS LOCKED AND FUNDED — NOTHING WAS CORRUPTED"}
+                      </p>
+                    </motion.div>
+                  )}
                   <motion.div
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}

@@ -1,7 +1,12 @@
 {
+  "/_not-found/page": "app/_not-found/page.js",
+  "/create/page": "app/create/page.js",
+  "/discover/page": "app/discover/page.js",
+  "/market/[id]/page": "app/market/[id]/page.js",
   "/negotiate/page": "app/negotiate/page.js",
-  "/resolve/page": "app/resolve/page.js",
+  "/page": "app/page.js",
+  "/profile/[handle]/page": "app/profile/[handle]/page.js",
   "/receipt/page": "app/receipt/page.js",
-  "/wall/page": "app/wall/page.js",
-  "/page": "app/page.js"
+  "/resolve/page": "app/resolve/page.js",
+  "/wall/page": "app/wall/page.js"
 }

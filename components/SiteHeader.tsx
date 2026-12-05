@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ReceiptGlyph } from "./ui/ReceiptCard";
+import ChainPills from "./ChainPills";
 
 /* ── Site header ─────────────────────────────────────────────────────
-   Quiet glass bar. The product speaks; chrome stays out of the way.   */
+   Quiet glass bar. The product speaks; chrome stays out of the way.
+   Phase 3: wallet + network pills join the nav — same language.      */
 
 const links = [
+  { href: "/discover", label: "Discover" },
   { href: "/wall", label: "The Wall" },
   { href: "/negotiate", label: "The Arena" },
 ];
@@ -46,7 +49,7 @@ export default function SiteHeader() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`rounded-full px-4 py-2 font-mono text-[10px] tracking-[0.24em] uppercase transition-all duration-400 ${
+                className={`rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] uppercase transition-all duration-400 min-[480px]:px-4 min-[480px]:tracking-[0.24em] ${
                   active
                     ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
                     : "text-white/50 hover:bg-white/[0.05] hover:text-white/85"
@@ -56,6 +59,7 @@ export default function SiteHeader() {
               </Link>
             );
           })}
+          <ChainPills />
           <Link
             href="/create"
             className="ml-2 hidden rounded-full px-5 py-2 font-mono text-[10px] tracking-[0.24em] uppercase text-white transition-all duration-400 sm:block"

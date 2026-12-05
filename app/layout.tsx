@@ -3,7 +3,13 @@ import { Inter, Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import AnimatedBackground from "@/components/AnimatedBackground";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { WalletProvider } from "@/lib/wallet/wallet";
 import { MarketProvider } from "@/lib/engine/store";
+import { SocialProvider } from "@/lib/social/store";
+import { MotionProvider } from "@/lib/motion-intel/engine";
+import BreathRoot from "@/components/motion-intel/BreathRoot";
+import MotionDebugPanel from "@/components/motion-intel/MotionDebugPanel";
+import ActivityToasts from "@/components/social/ActivityToasts";
 import "./globals.css";
 
 const inter = Inter({
@@ -43,12 +49,25 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${plexMono.variable}`}>
       <body className="min-h-screen bg-obsidian font-sans text-white antialiased">
-        <MarketProvider>
-          <AnimatedBackground />
-          <SiteHeader />
-          <main className="relative z-10">{children}</main>
-          <SiteFooter />
-        </MarketProvider>
+        <WalletProvider>
+          <MarketProvider>
+            <SocialProvider>
+              {/* the intelligence layer — observes, never mutates */}
+              <MotionProvider>
+                <AnimatedBackground />
+                {/* the breath + attention light — one quiet layer */}
+                <BreathRoot />
+                <SiteHeader />
+                <main className="relative z-10">{children}</main>
+                <SiteFooter />
+                {/* the living floor — floating notifications, never blocking */}
+                <ActivityToasts />
+                {/* developer-only · never visible in production */}
+                <MotionDebugPanel />
+              </MotionProvider>
+            </SocialProvider>
+          </MarketProvider>
+        </WalletProvider>
       </body>
     </html>
   );

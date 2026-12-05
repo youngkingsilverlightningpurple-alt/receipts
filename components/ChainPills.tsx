@@ -1,0 +1,207 @@
+"use client";
+
+/* ── Chain pills · wallet + network chrome ────────────────────────────
+   Phase 3 requirement: wallet status and network status are always
+   visible; the DemoAdapter ↔ PmAmmAdapter swap is a configuration
+   switch, not a redesign. These pills use the locked header language —
+   mono uppercase, glass insets, violet/gold accents — nothing more.
+
+   The market UI never touches this file; these are pure chrome.      */
+
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { EASE } from "@/lib/motion";
+import { useWallet, switchConfiguration } from "@/lib/wallet/wallet";
+
+function short(addr: string): string {
+  return `${addr.slice(0, 4)}…${addr.slice(-4)}`;
+}
+
+export default function ChainPills() {
+  const wallet = useWallet();
+  const [open, setOpen] = useState<"wallet" | "config" | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  // close on outside click
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(null);
+    };
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, []);
+
+  const live = wallet.adapterId === "pmamm";
+  const netDot =
+    wallet.networkStatus === "offline"
+      ? "bg-danger-soft shadow-[0_0_10px_2px_rgba(248,113,113,0.6)]"
+      : live
+      ? "bg-gold-soft shadow-[0_0_10px_2px_rgba(239,201,138,0.6)]"
+      : "bg-violet-neon shadow-[0_0_10px_2px_rgba(167,139,250,0.7)]";
+
+  return (
+    <div ref={wrapRef} className="relative flex items-center gap-2">
+      {/* ── Network + adapter pill ── */}
+      <button
+        type="button"
+        onClick={() => setOpen((o) => (o === "config" ? null : "config"))}
+        className="flex items-center gap-2 rounded-full bg-white/[0.05] px-3 py-1.5 font-mono text-[9.5px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:text-white"
+        aria-label="Switch market adapter and network"
+      >
+        <span className={`h-1.5 w-1.5 rounded-full ${netDot}`} />
+        <span className="hidden sm:inline">{live ? "PM-AMM" : "DEMO"}</span>
+        <span className="text-white/40">{wallet.networkLabel}</span>
+      </button>
+
+      {/* ── Wallet pill ── */}
+      <button
+        type="button"
+        onClick={() => {
+          if (wallet.status === "connected") setOpen((o) => (o === "wallet" ? null : "wallet"));
+          else void wallet.actions.connect();
+        }}
+        className={`rounded-full px-3.5 py-1.5 font-mono text-[9.5px] tracking-[0.24em] transition-all duration-400 ${
+          wallet.status === "connected"
+            ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(239,201,138,0.35)]"
+            : wallet.status === "error"
+            ? "bg-white/[0.05] text-danger-soft shadow-[inset_0_0_0_1px_rgba(248,113,113,0.35)]"
+            : "bg-white/[0.05] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:text-white"
+        }`}
+        aria-live="polite"
+      >
+        {wallet.status === "connecting"
+          ? "CONNECTING…"
+          : wallet.status === "connected"
+          ? `${short(wallet.address ?? "")}${wallet.balanceSOL !== null ? ` · ${wallet.balanceSOL.toFixed(2)} SOL` : ""}`
+          : wallet.status === "error"
+          ? "WALLET — RETRY"
+          : wallet.status === "disconnecting"
+          ? "DISCONNECTING…"
+          : "CONNECT WALLET"}
+      </button>
+
+      {/* ── Popovers ── */}
+      <AnimatePresence>
+        {open === "config" && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 6, filter: "blur(4px)" }}
+            transition={{ duration: 0.35, ease: EASE }}
+            className="absolute right-0 top-11 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+          >
+            <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">MARKET LAYER · CONFIGURATION</p>
+            <div className="mt-3 space-y-1.5">
+              {[
+                { adapter: "demo" as const, network: "development" as const, label: "SIMULATED LEDGER", sub: "no wallet · no fees · instant" },
+                { adapter: "pmamm" as const, network: "devnet" as const, label: "PM-AMM · DEVNET", sub: "real transactions · airdrop SOL" },
+                { adapter: "pmamm" as const, network: "mainnet-beta" as const, label: "PM-AMM · MAINNET", sub: "real SOL · bring your own stakes" },
+              ].map((opt) => {
+                const active =
+                  opt.adapter === "demo"
+                    ? wallet.adapterId === "demo"
+                    : wallet.adapterId === "pmamm" &&
+                      wallet.networkLabel === (opt.network === "devnet" ? "DEVNET" : "MAINNET BETA");
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => switchConfiguration({ adapter: opt.adapter, network: opt.network })}
+                    className={`w-full rounded-xl px-3 py-2.5 text-left transition-all duration-300 ${
+                      active
+                        ? "bg-violet-electric/15 shadow-[inset_0_0_0_1px_rgba(167,139,250,0.45)]"
+                        : "bg-white/[0.035] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-white/[0.07]"
+                    }`}
+                  >
+                    <span className={`font-mono text-[10px] tracking-[0.22em] ${active ? "text-violet-neon" : "text-white/75"}`}>
+                      {opt.label}
+                    </span>
+                    <span className="block font-mono text-[9px] tracking-[0.18em] text-white/35">{opt.sub}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 font-mono text-[8.5px] leading-relaxed tracking-[0.14em] text-white/30">
+              SWAPPING RELOADS THE APP. THE UI NEVER CHANGES — ONLY THE ENGINE BELOW IT.
+            </p>
+          </motion.div>
+        )}
+
+        {open === "wallet" && wallet.status === "connected" && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 6, filter: "blur(4px)" }}
+            transition={{ duration: 0.35, ease: EASE }}
+            className="absolute right-0 top-11 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+          >
+            <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">{(wallet.walletName ?? "WALLET").toUpperCase()}</p>
+            <p className="tnum mt-2 break-all font-mono text-[11px] leading-relaxed text-white/80">{wallet.address}</p>
+            <p className="tnum mt-1 font-mono text-[10px] tracking-[0.2em] text-gold-soft/90">
+              {wallet.balanceSOL !== null ? `${wallet.balanceSOL.toFixed(4)} SOL` : "BALANCE SYNCING…"}
+            </p>
+            <p className="mt-2 font-mono text-[9px] tracking-[0.2em] text-white/35">
+              NETWORK · {wallet.networkLabel} · {wallet.networkStatus.toUpperCase()}
+            </p>
+            {wallet.networkLabel === "DEVNET" && (
+              <button
+                type="button"
+                onClick={() => void wallet.actions.requestDevnetAirdrop()}
+                className="mt-3 w-full rounded-xl bg-white/[0.045] px-3 py-2 font-mono text-[10px] tracking-[0.22em] text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] transition-all duration-300 hover:bg-white/[0.08] hover:text-white"
+              >
+                REQUEST 1 DEVNET SOL
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(null);
+                void wallet.actions.disconnect();
+              }}
+              className="mt-2 w-full rounded-xl bg-white/[0.045] px-3 py-2 font-mono text-[10px] tracking-[0.22em] text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] transition-all duration-300 hover:bg-white/[0.08] hover:text-danger-soft"
+            >
+              DISCONNECT
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Graceful issue toast — human text only ── */}
+      <AnimatePresence>
+        {wallet.issue && wallet.status === "error" && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            className="absolute right-0 top-11 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.3),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+          >
+            <p className="font-mono text-[9px] tracking-[0.3em] text-danger-soft/80">WALLET</p>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-white/80">{wallet.issue.userMessage}</p>
+            {wallet.issue.hint && (
+              <p className="mt-1.5 text-[11px] leading-relaxed text-white/45">{wallet.issue.hint}</p>
+            )}
+            <div className="mt-3 flex gap-2">
+              {wallet.issue.retryable !== false && (
+                <button
+                  type="button"
+                  onClick={() => void wallet.actions.retryLast()}
+                  className="flex-1 rounded-xl bg-white/[0.06] px-3 py-2 font-mono text-[10px] tracking-[0.22em] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:bg-white/[0.1]"
+                >
+                  RETRY
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => wallet.actions.clearIssue()}
+                className="flex-1 rounded-xl bg-white/[0.03] px-3 py-2 font-mono text-[10px] tracking-[0.22em] text-white/45 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:text-white/70"
+              >
+                DISMISS
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import GlowButton from "@/components/ui/GlowButton";
 import ReceiptCard, { ReceiptGlyph } from "@/components/ui/ReceiptCard";
 import { WALL, JOURNEY } from "@/lib/data";
 import { EASE } from "@/lib/motion";
+import { LiveFeedSection } from "@/components/social/LiveFeed";
 
 /* ── LANDING ─────────────────────────────────────────────────────────
    The first 10 seconds decide the competition.
@@ -131,6 +132,9 @@ export default function Landing() {
           ))}
         </motion.div>
       </section>
+
+      {/* ── THE LIVE ARGUMENT FEED — the floor is inhabited ── */}
+      <LiveFeedSection />
 
       {/* ── Mobile receipt strip ── */}
       <section className="mt-16 lg:hidden">

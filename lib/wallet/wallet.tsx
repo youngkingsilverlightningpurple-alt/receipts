@@ -1,0 +1,474 @@
+"use client";
+
+/* ── Receipts · Wallet Layer ──────────────────────────────────────────
+   Modern Solana wallet support against the injected-provider standard
+   (Phantom / Solflare / Backpack) — without dragging any wallet SDK
+   into UI components. Components see status and actions; everything
+   blockchain lives here and in the adapter layer.
+
+   Capabilities the phase demands, all covered:
+   connect · disconnect · reconnect (silent auto + manual) · wallet
+   status · network status · graceful rejection handling · loading
+   states · retry support · no wallet-specific logic in components.  */
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { VersionedTransaction } from "@solana/web3.js";
+import { resolveConfig, saveConfigOverride } from "@/lib/adapter/config";
+import { getAdapter } from "@/lib/adapter";
+import { AdapterError, serializeError, toAdapterError, type AdapterErrorCode } from "@/lib/adapter/errors";
+import { getBalanceSOL, probeNetwork } from "@/lib/adapter/rpc";
+
+/* ── Vocabulary ────────────────────────────────────────────────────── */
+
+export type WalletStatus = "idle" | "connecting" | "connected" | "disconnecting" | "error";
+export type NetworkStatus = "unknown" | "ok" | "degraded" | "offline";
+
+/** Shape of the injected provider objects (Phantom/Solflare/Backpack). */
+interface WalletProviderAPI {
+  publicKey?: unknown;
+  isConnected?: boolean;
+  connect(opts?: { onlyIfTrusted?: boolean }): Promise<{ publicKey: unknown } | void>;
+  disconnect(): Promise<void>;
+  signTransaction(tx: VersionedTransaction): Promise<VersionedTransaction>;
+  signAndSendTransaction?(tx: VersionedTransaction): Promise<{ signature: string }>;
+  on?(event: string, handler: (...args: unknown[]) => void): void;
+  removeListener?(event: string, handler: (...args: unknown[]) => void): void;
+}
+
+export interface DetectedWallet {
+  id: string;
+  name: string;
+  api: WalletProviderAPI;
+}
+
+export interface WalletIssue {
+  code: AdapterErrorCode;
+  userMessage: string;
+  hint?: string;
+  retryable: boolean;
+}
+
+export interface WalletState {
+  status: WalletStatus;
+  address: string | null;
+  walletName: string | null;
+  balanceSOL: number | null;
+  issue: WalletIssue | null;
+  detected: { id: string; name: string }[];
+  networkStatus: NetworkStatus;
+  networkLabel: string;
+  adapterId: "demo" | "pmamm";
+  isLiveChain: boolean;
+}
+
+interface WalletActions {
+  connect: (id?: string) => Promise<boolean>;
+  disconnect: () => Promise<void>;
+  reconnect: () => Promise<boolean>;
+  retryLast: () => Promise<boolean>;
+  refreshBalance: () => Promise<void>;
+  checkNetwork: () => Promise<NetworkStatus>;
+  requestDevnetAirdrop: () => Promise<boolean>;
+  clearIssue: () => void;
+}
+
+export type WalletContextValue = WalletState & { actions: WalletActions };
+
+const LAST_WALLET_KEY = "receipts.wallet.v1";
+const AIRDROP_LAMPORTS_HINT = 1;
+
+const WalletContext = createContext<WalletContextValue | null>(null);
+
+/* ── Detection (injected-provider standard) ────────────────────────── */
+
+function detectWallets(): DetectedWallet[] {
+  if (typeof window === "undefined") return [];
+  const found: DetectedWallet[] = [];
+  const seen = new Set<WalletProviderAPI>();
+  const push = (id: string, name: string, api: WalletProviderAPI | undefined | null) => {
+    if (!api || seen.has(api)) return;
+    if (typeof api.connect !== "function") return;
+    seen.add(api);
+    found.push({ id, name, api });
+  };
+  const w = window as unknown as Record<string, unknown>;
+  const phantom = w.phantom as { solana?: WalletProviderAPI } | undefined;
+  push("phantom", "Phantom", phantom?.solana);
+  const solflare = w.solflare as WalletProviderAPI | undefined;
+  push("solflare", "Solflare", solflare);
+  const backpack = w.backpack as WalletProviderAPI | undefined;
+  push("backpack", "Backpack", backpack);
+  const generic = w.solana as WalletProviderAPI | undefined;
+  push("solana", generic?.isConnected !== undefined ? "Solana Wallet" : "Solana Wallet", generic);
+  return found;
+}
+
+function detectByName(id: string): DetectedWallet | null {
+  return detectWallets().find((w) => w.id === id) ?? null;
+}
+
+/* ── Provider ──────────────────────────────────────────────────────── */
+
+export function WalletProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<WalletStatus>("idle");
+  const [address, setAddress] = useState<string | null>(null);
+  const [walletName, setWalletName] = useState<string | null>(null);
+  const [balanceSOL, setBalanceSOL] = useState<number | null>(null);
+  const [issue, setIssue] = useState<WalletIssue | null>(null);
+  const [detected, setDetected] = useState<{ id: string; name: string }[]>([]);
+  const [networkStatus, setNetworkStatus] = useState<NetworkStatus>("unknown");
+
+  const providerRef = useRef<WalletProviderAPI | null>(null);
+  const lastActionRef = useRef<(() => Promise<boolean>) | null>(null);
+  const [config, setConfig] = useState(() => ({
+    network: "development" as string,
+    adapterId: "demo" as "demo" | "pmamm",
+    isLiveChain: false,
+    networkLabel: "DEVELOPMENT",
+  }));
+
+  const activeAddress = useRef<string | null>(null);
+  activeAddress.current = address;
+
+  // Config snapshot (adapter/network can be switched by the config pill).
+  const refreshConfig = useCallback(() => {
+    const cfg = resolveConfig();
+    setConfig({
+      network: cfg.network,
+      adapterId: cfg.adapter,
+      isLiveChain: cfg.network !== "development",
+      networkLabel: cfg.network.replace("mainnet-beta", "MAINNET BETA").replace("devnet", "DEVNET").replace("development", "DEVELOPMENT").toUpperCase(),
+    });
+  }, []);
+
+  /* ── Detection + silent auto-reconnect, once ─────────────────────── */
+  useEffect(() => {
+    refreshConfig();
+    const wallets = detectWallets();
+    setDetected(wallets.map((w) => ({ id: w.id, name: w.name })));
+
+    // Silent reconnect: only trusted sessions. Failures stay graceful.
+    let cancelled = false;
+    (async () => {
+      try {
+        const raw = window.localStorage.getItem(LAST_WALLET_KEY);
+        if (!raw) return;
+        const { id } = JSON.parse(raw) as { id: string };
+        const target = wallets.find((w) => w.id === id) ?? null;
+        if (!target || cancelled) return;
+        const pk = await target.api.connect({ onlyIfTrusted: true }).catch(() => null);
+        if (cancelled || !pk) return;
+        const pub = extractAddress(pk) ?? extractAddress(target.api.publicKey);
+        if (!pub) return;
+        providerRef.current = target.api;
+        setStatus("connected");
+        setWalletName(target.name);
+        setAddress(pub);
+        void refreshBalanceFor(pub);
+      } catch {
+        /* silent reconnect is best-effort by design */
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* ── Network status: probe on mount + visibility, no busy polling ── */
+  const checkNetwork = useCallback(async (): Promise<NetworkStatus> => {
+    const cfg = resolveConfig();
+    if (!cfg.rpcUrl) {
+      setNetworkStatus("unknown"); // development ledger — nothing to probe
+      return "unknown";
+    }
+    const verdict = await probeNetwork();
+    setNetworkStatus(verdict);
+    return verdict;
+  }, []);
+
+  useEffect(() => {
+    void checkNetwork();
+    const onVis = () => {
+      if (document.visibilityState === "visible") void checkNetwork();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [checkNetwork]);
+
+  /* ── Balance helpers ─────────────────────────────────────────────── */
+  const refreshBalanceFor = async (pub: string) => {
+    try {
+      const sol = await getBalanceSOL(pub);
+      if (activeAddress.current === pub) setBalanceSOL(sol);
+    } catch {
+      setBalanceSOL(null); // balance unknown — never blocks the UI
+    }
+  };
+
+  /* ── Connect / disconnect / reconnect ────────────────────────────── */
+
+  const connect = useCallback(
+    async (id?: string): Promise<boolean> => {
+      const wallets = detectWallets();
+      if (wallets.length === 0) {
+        setIssue({
+          code: "WALLET_NOT_FOUND",
+          userMessage: "No Solana wallet detected in this browser.",
+          hint: "Install Phantom or Solflare, then connect. The demo works without one.",
+          retryable: false,
+        });
+        setStatus("error");
+        return false;
+      }
+      const target = (id && wallets.find((w) => w.id === id)) || wallets[0];
+      lastActionRef.current = () => connect(id);
+
+      setStatus("connecting");
+      setIssue(null);
+      try {
+        const res = await target.api.connect();
+        const pub = extractAddress(res) ?? extractAddress(target.api.publicKey);
+        if (!pub) throw new AdapterError("UNKNOWN", { userMessage: "The wallet did not return an account." });
+        providerRef.current = target.api;
+        setStatus("connected");
+        setWalletName(target.name);
+        setAddress(pub);
+        setBalanceSOL(null);
+        try {
+          window.localStorage.setItem(LAST_WALLET_KEY, JSON.stringify({ id: target.id }));
+        } catch {
+          /* storage unavailable */
+        }
+        void refreshBalanceFor(pub);
+        void checkNetwork();
+        return true;
+      } catch (e) {
+        const ae = toAdapterError(e);
+        setStatus("error");
+        setIssue(serializeError(ae) as WalletIssue);
+        return false;
+      }
+    },
+    [checkNetwork],
+  );
+
+  const disconnect = useCallback(async (): Promise<void> => {
+    setStatus("disconnecting");
+    try {
+      await providerRef.current?.disconnect?.();
+    } catch {
+      /* best effort — the local session ends regardless */
+    }
+    providerRef.current = null;
+    setAddress(null);
+    setWalletName(null);
+    setBalanceSOL(null);
+    setIssue(null);
+    setStatus("idle");
+    try {
+      window.localStorage.removeItem(LAST_WALLET_KEY);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+
+  const reconnect = useCallback(async (): Promise<boolean> => {
+    try {
+      const raw = window.localStorage.getItem(LAST_WALLET_KEY);
+      if (raw) {
+        const { id } = JSON.parse(raw) as { id: string };
+        return await connect(id);
+      }
+    } catch {
+      /* fall through to plain connect */
+    }
+    return connect();
+  }, [connect]);
+
+  const retryLast = useCallback(async (): Promise<boolean> => {
+    const act = lastActionRef.current;
+    if (!act) return connect();
+    return act();
+  }, [connect]);
+
+  const refreshBalance = useCallback(async (): Promise<void> => {
+    if (address) await refreshBalanceFor(address);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address]);
+
+  const requestDevnetAirdrop = useCallback(async (): Promise<boolean> => {
+    const cfg = resolveConfig();
+    if (cfg.network !== "devnet" || !address) return false;
+    setStatus("connecting");
+    try {
+      const { getConnection } = await import("@/lib/adapter/rpc");
+      const { LAMPORTS_PER_SOL } = await import("@solana/web3.js");
+      const { PublicKey } = await import("@solana/web3.js");
+      const conn = getConnection();
+      const sig = await conn.requestAirdrop(new PublicKey(address), AIRDROP_LAMPORTS_HINT * LAMPORTS_PER_SOL);
+      const confirmed = await Promise.race([
+        conn.confirmTransaction(sig, "confirmed").then(() => true),
+        new Promise<boolean>((r) => setTimeout(() => r(false), 30_000)),
+      ]);
+      if (!confirmed) throw new AdapterError("TIMEOUT", { userMessage: "The faucet took too long — try again shortly." });
+      await refreshBalanceFor(address);
+      setStatus("connected");
+      setIssue(null);
+      return true;
+    } catch (e) {
+      const ae = toAdapterError(e);
+      const rateLimited = /rate|limit|throttl/i.test(ae.causeDetail ?? ae.message);
+      setStatus("error");
+      setIssue({
+        ...serializeError(ae),
+        userMessage: rateLimited
+          ? "The devnet faucet is rate-limited right now."
+          : ae.userMessage,
+        hint: rateLimited
+          ? "Wait a minute and retry, or top up at faucet.solana.com."
+          : ae.hint,
+        retryable: true,
+      } as WalletIssue);
+      return false;
+    }
+  }, [address]);
+
+  const clearIssue = useCallback(() => {
+    setIssue(null);
+    setStatus(address ? "connected" : "idle");
+  }, [address]);
+
+  /* ── Wallet → adapter signer bridge ──────────────────────────────── */
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const adapter = await getAdapter().catch(() => null);
+      if (!adapter || cancelled) return;
+      const provider = providerRef.current;
+      if (status === "connected" && address && provider) {
+        adapter.setSigner({
+          publicKey: address,
+          sign: (tx) => provider.signTransaction(tx as VersionedTransaction),
+          signAndSend: provider.signAndSendTransaction
+            ? (tx) => provider.signAndSendTransaction!(tx as VersionedTransaction)
+            : undefined,
+        });
+      } else {
+        adapter.setSigner(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [status, address]);
+
+  /* ── Provider-side account events (live balance, live disconnect) ── */
+  useEffect(() => {
+    const provider = providerRef.current;
+    if (status !== "connected" || !provider || !address) return;
+
+    const onAccountChanged = (...args: unknown[]) => {
+      const next = extractAddress(args[0]);
+      if (next && next !== activeAddress.current) {
+        setAddress(next);
+        void refreshBalanceFor(next);
+      } else {
+        void refreshBalanceFor(activeAddress.current ?? address);
+      }
+    };
+    const onDisconnected = () => {
+      // Graceful: the market state on screen is untouched, the session ends.
+      setStatus("idle");
+      setWalletName((n) => n);
+      setIssue({
+        code: "WALLET_DISCONNECTED",
+        userMessage: "Your wallet disconnected.",
+        hint: "Reconnect when ready — nothing on screen was lost.",
+        retryable: true,
+      });
+    };
+
+    provider.on?.("accountChanged", onAccountChanged);
+    provider.on?.("disconnect", onDisconnected);
+    return () => {
+      provider.removeListener?.("accountChanged", onAccountChanged);
+      provider.removeListener?.("disconnect", onDisconnected);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, address]);
+
+  /* ── Config pill reload hook ─────────────────────────────────────── */
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "receipts.config.v1") refreshConfig();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [refreshConfig]);
+
+  const value = useMemo<WalletContextValue>(
+    () => ({
+      status,
+      address,
+      walletName,
+      balanceSOL,
+      issue,
+      detected,
+      networkStatus,
+      networkLabel: config.networkLabel,
+      adapterId: config.adapterId,
+      isLiveChain: config.isLiveChain,
+      actions: {
+        connect,
+        disconnect,
+        reconnect,
+        retryLast,
+        refreshBalance,
+        checkNetwork,
+        requestDevnetAirdrop,
+        clearIssue,
+      },
+    }),
+    [status, address, walletName, balanceSOL, issue, detected, networkStatus, config, connect, disconnect, reconnect, retryLast, refreshBalance, checkNetwork, requestDevnetAirdrop, clearIssue],
+  );
+
+  return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
+}
+
+function extractAddress(v: unknown): string | null {
+  if (!v) return null;
+  if (typeof v === "string" && v.length >= 32) return v;
+  if (typeof v === "object" && v !== null) {
+    const pk = v as { toBase58?: () => string; toString?: () => string };
+    if (typeof pk.toBase58 === "function") return pk.toBase58();
+    if (typeof pk.toString === "function") {
+      const s = pk.toString();
+      return s.length >= 32 ? s : null;
+    }
+  }
+  return null;
+}
+
+export function useWallet(): WalletContextValue {
+  const ctx = useContext(WalletContext);
+  if (!ctx) throw new Error("useWallet must be used inside <WalletProvider>.");
+  return ctx;
+}
+
+/** Config pill helper: persist a switch then reload — instant swap, no UI change. */
+export function switchConfiguration(next: { adapter?: "demo" | "pmamm"; network?: "development" | "devnet" | "mainnet-beta" }): void {
+  saveConfigOverride(next);
+  void import("@/lib/adapter").then((m) => m.resetAdapter());
+  if (typeof window !== "undefined") window.location.reload();
+}

@@ -1,22 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import ConvergenceBurst from "@/components/ui/ConvergenceBurst";
 import ResolutionStamp from "@/components/ui/ResolutionStamp";
 import GlowButton from "@/components/ui/GlowButton";
+import ShareReceipt from "@/components/social/ShareReceipt";
 import { EASE } from "@/lib/motion";
 import { useMarket } from "@/lib/engine/store";
-import { verifyReceipt } from "@/lib/engine/receipt";
+import { useReceiptAssembly } from "@/lib/motion-intel/engine";
 import { shortProof } from "@/lib/engine/hash";
 
 /* ── THE RECEIPT ─────────────────────────────────────────────────────
    The product. An Apple-grade product card, a luxury certificate,
    a collectible artifact. Losers are honored, never humiliated.
 
-   Phase 2: this page renders the ENGINE'S receipt object — every
-   number on it was computed by the truth engine. "VERIFY PROOF"
-   recomputes the content hash live; any tampering breaks it.         */
+   Phase 3: the receipt now carries the ON-CHAIN FACTS — signature,
+   explorer link, market address, settlement address, network, and
+   confirmation time — as extra rows in the same design language.
+   VERIFY PROOF checks all three layers: content hash, on-chain
+   transaction, market identity. Failures explain themselves and
+   never crash.                                                       */
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -44,10 +48,30 @@ const item = (children: React.ReactNode) => (
 );
 
 export default function ReceiptPage() {
-  const { market: m, hydrated } = useMarket();
-  const [verified, setVerified] = useState<null | boolean>(null);
+  const { market: m, hydrated, chain, actions } = useMarket();
+
+  /* The receipt never simply appears — it ASSEMBLES. Proof, evidence,
+     verdict, hash, signatures, timeline: one by one, each section
+     acknowledging the previous. Pacing emerges from the emotional
+     language (pride), never from arbitrary timers. */
+  const { visible: stage, spec, stageMs } = useReceiptAssembly(5);
 
   const receipt = m?.receipt ?? null;
+  const rc = receipt?.chain ?? null;
+  const proofCheck = chain.proof.result;
+
+  const networkLabel = rc
+    ? rc.network === "development"
+      ? "DEVELOPMENT · SIMULATED LEDGER"
+      : `${rc.network.replace("mainnet-beta", "MAINNET BETA").toUpperCase()} · ${rc.adapter === "pmamm" ? "PM-AMM" : "ADAPTER"}`
+    : null;
+  const short = (s: string) => `${s.slice(0, 8)}…${s.slice(-4)}`;
+
+  // absolute share link — client-only so hydration stays exact
+  const [shareOrigin, setShareOrigin] = useState("");
+  useEffect(() => {
+    setShareOrigin(window.location.origin + "/receipt");
+  }, []);
 
   if (hydrated && !receipt) {
     // No receipt yet — the engine refuses to render a fake one.
@@ -135,11 +159,11 @@ export default function ReceiptPage() {
           }}
         >
           <div className="px-7 pb-14 pt-8 sm:px-9">
-            {/* header */}
+            {/* header — stage 1 */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.35, ease: EASE }}
+              animate={stage >= 1 ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.6, delay: stageMs / 1000 * 0.3, ease: EASE }}
               className="flex items-center justify-between"
             >
               <span className="flex items-center gap-2.5">
@@ -158,26 +182,26 @@ export default function ReceiptPage() {
 
             <motion.div
               initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 0.9, delay: 0.5, ease: EASE }}
+              animate={stage >= 1 ? { scaleX: 1 } : {}}
+              transition={{ duration: 0.9, delay: stageMs / 1000 * 0.6, ease: EASE }}
               className="rule-dashed mt-5 origin-left"
             />
 
-            {/* argument */}
+            {/* argument — stage 2 */}
             <motion.p
               initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.6, ease: EASE }}
+              animate={stage >= 2 ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.6, ease: EASE }}
               className="mt-6 font-display text-[20px] font-medium leading-snug tracking-tight text-white sm:text-[22px]"
             >
               “{receipt.argument}”
             </motion.p>
 
-            {/* metadata rows */}
+            {/* metadata rows — stage 3, the proof acknowledges the claim */}
             <motion.div
               initial="hidden"
-              animate="show"
-              variants={{ show: { transition: { staggerChildren: 0.085, delayChildren: 0.75 } } }}
+              animate={stage >= 3 ? "show" : "hidden"}
+              variants={{ show: { transition: { staggerChildren: spec.stagger } } }}
               className="mt-7 space-y-3.5"
             >
               {item(row("PARTICIPANTS", <>{p0.name.toUpperCase()} · {p0.handle.toUpperCase()} <span className="text-white/35">vs</span> {p1.name.toUpperCase()} · {p1.handle.toUpperCase()}</>))}
@@ -188,13 +212,35 @@ export default function ReceiptPage() {
               {item(row("TIMESTAMP", <span className="tnum">{stampFmt(receipt.timestamp)}</span>))}
               {item(row("RESOLUTION", <span>{receipt.resolutionMethod.replace(/_/g, " ")}</span>))}
               {item(row("PROOF", <span className="text-violet-neon/90">{shortProof(receipt.proof)}</span>))}
+              {/* ── Phase 3 · on-chain facts — same row language ── */}
+              {rc && item(row("NETWORK", <span className={rc.network === "development" ? "text-white/60" : "text-gold-soft/90"}>{networkLabel}</span>))}
+              {rc && item(row("SIGNATURE", <span className="tnum">
+                {short(rc.transactionSignature)}
+                {rc.explorerUrl && (
+                  <>
+                    {" · "}
+                    <a
+                      href={rc.explorerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-violet-neon/85 underline-offset-4 transition-colors hover:text-violet-neon hover:underline"
+                    >
+                      EXPLORER ↗
+                    </a>
+                  </>
+                )}
+              </span>))}
+              {rc && item(row("MARKET ADDRESS", <span className="tnum">{short(rc.marketAddress)}</span>))}
+              {rc?.settlementAddress && item(row("SETTLEMENT", <span className="tnum">{short(rc.settlementAddress)}</span>))}
+              {rc && item(row("CONFIRMED", <span className="tnum">{stampFmt(new Date(rc.confirmationTime).toISOString())}</span>))}
+              {rc && item(row("PROOF ID", <span className="tnum text-white/60">{rc.proofIdentifier}</span>))}
             </motion.div>
 
-            {/* outcome */}
+            {/* outcome — stage 4, the verdict lands with confidence */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 1.5, ease: EASE }}
+              animate={stage >= 4 ? { opacity: 1, y: 0 } : {}}
+              transition={{ duration: 0.8, ease: EASE }}
               className="rule-dashed mt-7 pt-7"
             >
               <p className="font-mono text-[9.5px] tracking-[0.3em] text-white/35">
@@ -279,33 +325,49 @@ export default function ReceiptPage() {
                 </span>
               </div>
 
-              {/* verify proof — real integrity check */}
+              {/* verify proof — three layers: hash + on-chain tx + market identity */}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
-                  onClick={() => setVerified(verifyReceipt(receipt).ok)}
-                  className="rounded-full bg-white/[0.05] px-4 py-2 font-mono text-[10px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white"
+                  onClick={() => void actions.verifyProof()}
+                  disabled={chain.proof.checking}
+                  className="rounded-full bg-white/[0.05] px-4 py-2 font-mono text-[10px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white disabled:opacity-60"
                 >
-                  {verified === null ? "VERIFY PROOF INTEGRITY" : "RE-VERIFY"}
+                  {chain.proof.checking ? "VERIFYING…" : proofCheck ? "RE-VERIFY" : "VERIFY PROOF ON-CHAIN"}
                 </button>
-                <span
-                  className={`font-mono text-[9.5px] tracking-[0.22em] transition-opacity duration-500 ${
-                    verified === null ? "opacity-0" : "opacity-100"
-                  } ${verified ? "text-gold-soft/90" : "text-danger-soft"}`}
-                >
-                  {verified === null
-                    ? ""
-                    : verified
-                    ? "INTEGRITY VERIFIED · HASH MATCHES CONTENT"
-                    : "PROOF MISMATCH · RECEIPT TAMPERED"}
-                </span>
+                <div className="text-right">
+                  {proofCheck && (
+                    <span
+                      className={`font-mono text-[9.5px] tracking-[0.22em] ${proofCheck.ok ? "text-gold-soft/90" : "text-danger-soft"}`}
+                    >
+                      {proofCheck.ok ? "PROOF VERIFIED · HASH + CHAIN + IDENTITY" : "VERIFICATION FAILED"}
+                    </span>
+                  )}
+                  {proofCheck && (
+                    <div className="mt-1.5 space-y-0.5 font-mono text-[8.5px] leading-relaxed tracking-[0.16em]">
+                      <p className={proofCheck.receiptHashOk ? "text-white/45" : "text-danger-soft/80"}>
+                        {proofCheck.receiptHashOk ? "✓ HASH MATCHES CONTENT" : "✗ HASH MISMATCH — RECEIPT TAMPERED"}
+                      </p>
+                      <p className={proofCheck.txOk ? "text-white/45" : "text-danger-soft/80"}>
+                        {proofCheck.txOk ? "✓ SETTLEMENT TRANSACTION ON-CHAIN" : "✗ SETTLEMENT TRANSACTION UNCONFIRMED"}
+                      </p>
+                      <p className={proofCheck.marketOk ? "text-white/45" : "text-danger-soft/80"}>
+                        {proofCheck.marketOk ? "✓ MARKET IDENTITY MATCHED" : "✗ MARKET IDENTITY UNMATCHED"}
+                      </p>
+                      {!proofCheck.ok &&
+                        proofCheck.reasons.slice(0, 3).map((r, i) => (
+                          <p key={i} className="text-danger-soft/70">{r}</p>
+                        ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* barcode */}
+              {/* barcode — the last mark of permanence */}
               <motion.div
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.8, delay: 2.3 }}
+                animate={stage >= 4 ? { opacity: 1 } : {}}
+                transition={{ duration: 0.8, delay: stageMs / 1000 * 1.2 }}
                 className="mt-7 flex h-10 items-stretch gap-[3px] overflow-hidden"
                 aria-hidden
               >
@@ -325,12 +387,43 @@ export default function ReceiptPage() {
         </motion.div>
       </div>
 
-      {/* ── Share row ── */}
+      {/* ── Share row — stage 5, pride made shareable ── */}
+      <motion.div
+        initial={{ opacity: 0, y: 22 }}
+        animate={stage >= 5 ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.8, ease: EASE }}
+        className="relative z-10 mt-10"
+      >
+        {/* ── Phase 4 · receipt sharing — social currency, additive only ── */}
+        <ShareReceipt
+          data={{
+            no: receipt.no,
+            argument: receipt.argument,
+            verdict: isPayout ? receipt.outcome.verdict : "Refunded — no wrongful payout.",
+            kind: isPayout ? "PAYOUT" : "REFUND",
+            winner: isPayout ? receipt.outcome.winner?.name ?? null : null,
+            loser: isPayout ? receipt.outcome.loser?.name ?? null : null,
+            payout: isPayout ? receipt.outcome.winner?.payout ?? null : null,
+            participantsLine: `${p0.name} ${p0.handle} vs ${p1.name} ${p1.handle}`,
+            lockedOdds: receipt.finalOdds.yes,
+            proofShort: shortProof(receipt.proof),
+            networkLabel: rc
+              ? rc.network === "development"
+                ? "DEVELOPMENT · SIMULATED LEDGER"
+                : `${rc.network.toUpperCase()} · SOLANA`
+              : "TRUTH ENGINE · SOLANA",
+            timestampLabel: stampFmt(receipt.timestamp),
+            evidenceCount: receipt.evidence.count,
+          }}
+          shareUrlBase={shareOrigin}
+        />
+      </motion.div>
+
       <motion.div
         initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 2.55, ease: EASE }}
-        className="relative z-10 mt-12 flex flex-col items-center gap-4"
+        className="relative z-10 mt-10 flex flex-col items-center gap-4"
       >
         <div className="flex flex-wrap items-center justify-center gap-4">
           <GlowButton href="/wall" variant={isPayout ? "gold" : "primary"} size="lg">

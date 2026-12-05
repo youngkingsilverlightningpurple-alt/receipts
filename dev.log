@@ -1,97 +1,43 @@
+
+> receipts@0.1.0 dev
+> next dev -p 3000 -H 0.0.0.0
+
    ▲ Next.js 15.5.29
    - Local:        http://localhost:3000
    - Network:      http://0.0.0.0:3000
    - Environments: .env
 
  ✓ Starting...
- ✓ Ready in 1312ms
+ ✓ Ready in 2.1s
  ○ Compiling / ...
 
 
 Retrying 1/3...
- ✓ Compiled / in 5.3s (1489 modules)
- GET / 200 in 5728ms
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+
+
+Retrying 1/3...
+ ✓ Compiled / in 11.9s (1703 modules)
+ GET / 200 in 13962ms
+ GET / 200 in 121ms
+ ○ Compiling /discover ...
+ ✓ Compiled /discover in 1644ms (1689 modules)
+ GET /discover 200 in 2050ms
+ ○ Compiling /market/[id] ...
+ ✓ Compiled /market/[id] in 839ms (1688 modules)
+ GET /market/m-2005 200 in 1707ms
+ ○ Compiling /profile/[handle] ...
+ ✓ Compiled /profile/[handle] in 675ms (1695 modules)
+ GET /profile/lunavotes 200 in 1482ms
  ○ Compiling /negotiate ...
- ✓ Compiled /negotiate in 2.4s (1477 modules)
- GET /negotiate 200 in 3212ms
- ✓ Compiled /resolve in 314ms (1474 modules)
- GET /resolve 200 in 413ms
- ✓ Compiled /receipt in 280ms (1481 modules)
- GET /receipt 200 in 352ms
- ○ Compiling /create ...
- ✓ Compiled /create in 1078ms (1488 modules)
- GET /create 200 in 1185ms
- GET /negotiate 200 in 82ms
- ✓ Compiled in 1951ms (1486 modules)
- GET /negotiate 200 in 185ms
- GET /negotiate 200 in 310ms
- ✓ Compiled /resolve in 294ms (815 modules)
- GET /resolve 200 in 433ms
- ✓ Compiled /receipt in 274ms (820 modules)
- GET /receipt 200 in 365ms
- ○ Compiling /wall ...
- ✓ Compiled /wall in 1439ms (1490 modules)
- GET /wall 200 in 1530ms
- GET /negotiate 200 in 602ms
- GET /resolve 200 in 283ms
- GET /receipt 200 in 201ms
- GET /wall 200 in 88ms
- GET /create 200 in 121ms
- GET /negotiate 200 in 70ms
- GET /resolve 200 in 170ms
- GET /receipt 200 in 65ms
- ○ Compiling / ...
- ✓ Compiled / in 1659ms (830 modules)
- GET / 200 in 2307ms
- ✓ Compiled in 2.3s (1504 modules)
- GET / 200 in 110ms
- GET /negotiate 200 in 201ms
- GET /resolve 200 in 177ms
- GET /receipt 200 in 60ms
- GET /wall 200 in 67ms
- GET /wall 200 in 160ms
- GET /receipt 200 in 32ms
- GET /wall 200 in 116ms
- GET /resolve 200 in 148ms
- ⨯ Error: Could not find the module "/home/z/my-project/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
-    at stringify (<anonymous>) {
-  digest: '3501134494'
-}
- ⨯ Error: Could not find the module "/home/z/my-project/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
-    at stringify (<anonymous>)
-    at stringify (<anonymous>) {
-  digest: '771181467'
-}
- ⨯ Error: Could not find the module "/home/z/my-project/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
-    at stringify (<anonymous>)
-    at stringify (<anonymous>) {
-  digest: '771181467'
-}
- ⨯ Error: Could not find the module "/home/z/my-project/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
-    at stringify (<anonymous>)
-    at stringify (<anonymous>) {
-  digest: '771181467'
-}
- ⨯ Error: Could not find the module "/home/z/my-project/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
-    at stringify (<anonymous>) {
-  digest: '3501134494'
-}
- ⨯ Error: Could not find the module "/home/z/my-project/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
-    at stringify (<anonymous>) {
-  digest: '3501134494'
-}
- ⨯ [TypeError: __webpack_modules__[moduleId] is not a function] {
-  digest: '4140614800'
-}
- ⨯ Error: Could not find the module "/home/z/my-project/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
-    at stringify (<anonymous>) {
-  digest: '3501134494'
-}
-[TypeError: __webpack_modules__[moduleId] is not a function]
- ⨯ [TypeError: __webpack_modules__[moduleId] is not a function]
- ⨯ [TypeError: __webpack_modules__[moduleId] is not a function] {
-  page: '/'
-}
- ○ Compiling /_error ...
- ✓ Compiled /_error in 2.9s (1847 modules)
- GET / 500 in 6070ms
+ ✓ Compiled /negotiate in 1377ms (1710 modules)
+ GET /negotiate 200 in 1717ms
+ GET / 200 in 132ms

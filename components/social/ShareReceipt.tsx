@@ -1,0 +1,242 @@
+"use client";
+
+/* ── Receipts · Social layer · the Share experience ──────────────────
+   The receipt becomes social currency. Copy link, copy proof,
+   download the share card, X / Telegram / Discord — each with a
+   quiet confirmation choreography. Nothing cheap: no confetti spam,
+   just the artifact doing its job.
+
+   Works with EITHER source of truth:
+   · the Truth Engine receipt (engine market)
+   · a social-world resolution card (feed market)                      */
+
+import { AnimatePresence, motion } from "framer-motion";
+import { useState } from "react";
+import { EASE } from "@/lib/motion";
+import { IconChat, IconCheck, IconCopy, IconDownload, IconSend, IconShare, IconXPost, IconLink, IconAnchor } from "./icons";
+import { downloadShareImage, type ShareReceiptData } from "@/lib/social/shareImage";
+
+type CopyState = "idle" | "done";
+
+function ShareButton({
+  label,
+  icon: Icon,
+  onClick,
+  href,
+  tone = "quiet",
+  done,
+  delay = 0,
+}: {
+  label: string;
+  icon: (p: { className?: string }) => React.ReactElement;
+  onClick?: () => void | Promise<void>;
+  href?: string;
+  tone?: "quiet" | "primary" | "gold";
+  done?: boolean;
+  delay?: number;
+}) {
+  const cls =
+    tone === "primary"
+      ? "text-white"
+      : tone === "gold"
+        ? "text-obsidian"
+        : "text-white/75 bg-white/[0.045] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.09] hover:text-white";
+  const style =
+    tone === "primary"
+      ? { background: "linear-gradient(160deg, #8f6dff, #7c5cff 55%, #6040e8)", boxShadow: "0 0 0 1px rgba(167,139,250,0.4), 0 8px 26px -8px rgba(124,92,255,0.6)" }
+      : tone === "gold"
+        ? { background: "linear-gradient(160deg, #f7dcab, #efc98a 55%, #dfb271)", boxShadow: "0 0 0 1px rgba(247,220,171,0.5), 0 8px 26px -8px rgba(239,201,138,0.5)" }
+        : undefined;
+
+  const inner = (
+    <>
+      {done ? <IconCheck className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+      <span className="font-sans text-[13px] font-medium">{done ? "Copied" : label}</span>
+    </>
+  );
+
+  const baseCls = `flex h-11 items-center justify-center gap-2.5 rounded-2xl px-5 transition-all duration-400 ${cls}`;
+
+  if (href) {
+    return (
+      <motion.a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.97 }}
+        transition={{ duration: 0.4, ease: EASE }}
+        className={baseCls}
+        style={style}
+      >
+        {inner}
+      </motion.a>
+    );
+  }
+  return (
+    <motion.button
+      type="button"
+      onClick={() => void onClick?.()}
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.97 }}
+      transition={{ duration: 0.4, ease: EASE }}
+      className={baseCls}
+      style={style}
+    >
+      {inner}
+    </motion.button>
+  );
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export default function ShareReceipt({
+  data,
+  shareUrlBase,
+}: {
+  data: ShareReceiptData;
+  /** Absolute origin, resolved on the client, e.g. https://host/receipt */
+  shareUrlBase: string;
+}) {
+  const [linkDone, setLinkDone] = useState<CopyState>("idle");
+  const [proofDone, setProofDone] = useState<CopyState>("idle");
+  const [imgDone, setImgDone] = useState<CopyState>("idle");
+  const [exporting, setExporting] = useState(false);
+
+  const shareUrl = `${shareUrlBase}?receipt=${data.no}`;
+  const shareText = `“${data.argument}” — settled. ${data.verdict}. Receipt Nº ${data.no} · proof ${data.proofShort}`;
+
+  const onCopyLink = async () => {
+    if (await copyText(shareUrl)) {
+      setLinkDone("done");
+      window.setTimeout(() => setLinkDone("idle"), 2200);
+    }
+  };
+
+  const onCopyProof = async () => {
+    if (await copyText(`RECEIPT-${data.no} · PROOF ${data.proofShort} · ${shareUrl}`)) {
+      setProofDone("done");
+      window.setTimeout(() => setProofDone("idle"), 2200);
+    }
+  };
+
+  const onDownload = async () => {
+    setExporting(true);
+    const ok = await downloadShareImage(data, `receipt-${data.no}.png`);
+    setExporting(false);
+    if (ok) {
+      setImgDone("done");
+      window.setTimeout(() => setImgDone("idle"), 2400);
+    }
+  };
+
+  const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
+  const tgHref = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+  // Discord has no web intent — copy + open, the honest path
+  const onDiscord = async () => {
+    await copyText(`${shareText} ${shareUrl}`);
+    window.open("https://discord.com/channels/@me", "_blank", "noopener,noreferrer");
+    setLinkDone("done");
+    window.setTimeout(() => setLinkDone("idle"), 2200);
+  };
+
+  return (
+    <div
+      className="relative overflow-hidden rounded-[26px] px-6 py-6 sm:px-8"
+      style={{
+        background: "linear-gradient(160deg, rgba(255,255,255,0.045), rgba(255,255,255,0.012) 55%, rgba(255,255,255,0.03))",
+        border: "1px solid rgba(255,255,255,0.09)",
+        boxShadow: "0 30px 70px -30px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.07)",
+      }}
+    >
+      {/* head */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span
+            className="grid h-10 w-10 place-items-center rounded-2xl"
+            style={{ background: "linear-gradient(150deg, rgba(124,92,255,0.25), rgba(255,255,255,0.05))", boxShadow: "inset 0 0 0 1px rgba(167,139,250,0.4)" }}
+          >
+            <IconShare className="h-4.5 w-4.5 text-violet-neon" />
+          </span>
+          <div>
+            <p className="font-display text-[16px] font-medium tracking-tight text-white/90">
+              Make it social currency.
+            </p>
+            <p className="mt-0.5 font-mono text-[9px] tracking-[0.26em] text-white/40">
+              SHARE THE RECEIPT · LET THE INTERNET REMEMBER
+            </p>
+          </div>
+        </div>
+        <AnimatePresence>
+          {exporting && (
+            <motion.span
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="font-mono text-[9px] tracking-[0.26em] text-gold-soft/90"
+            >
+              RENDERING SHARE CARD…
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* actions — stagger in, the sheet unfolds */}
+      <motion.div
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true }}
+        variants={{ show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } } }}
+        className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3"
+      >
+        {[
+          <ShareButton key="link" label="Copy link" icon={IconLink} onClick={onCopyLink} done={linkDone === "done"} />,
+          <ShareButton key="proof" label="Copy proof" icon={IconAnchor} onClick={onCopyProof} done={proofDone === "done"} />,
+          <ShareButton key="img" label={imgDone === "done" ? "Saved" : "Download image"} icon={IconDownload} onClick={onDownload} done={imgDone === "done"} />,
+          <ShareButton key="x" label="Share on X" icon={IconXPost} href={xHref} />,
+          <ShareButton key="tg" label="Telegram" icon={IconSend} href={tgHref} />,
+          <ShareButton key="dc" label="Discord" icon={IconChat} onClick={onDiscord} />,
+        ].map((btn, i) => (
+          <motion.div
+            key={i}
+            variants={{
+              hidden: { opacity: 0, y: 14, filter: "blur(4px)" },
+              show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.5, ease: EASE } },
+            }}
+          >
+            {btn}
+          </motion.div>
+        ))}
+      </motion.div>
+
+      <div className="rule-dashed mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4">
+        <span className="flex min-w-0 items-center gap-2 font-mono text-[9.5px] tracking-[0.18em] text-white/35">
+          <IconCopy className="h-3.5 w-3.5" />
+          <span className="tnum truncate">{shareUrl}</span>
+        </span>
+        <span className="font-mono text-[9px] tracking-[0.26em] text-white/30">
+          1200×630 CARD · PROOF INCLUDED
+        </span>
+      </div>
+    </div>
+  );
+}

@@ -10,6 +10,7 @@ import ParticipantBadge from "@/components/ui/ParticipantBadge";
 import { EASE } from "@/lib/motion";
 import { DEMO } from "@/lib/data";
 import { useMarket, type DemoLogEntry } from "@/lib/engine/store";
+import { useRef } from "react";
 
 /* ── RESOLUTION CHAMBER ──────────────────────────────────────────────
    Truth is not a transaction. Evidence, challenge, quorum — then the
@@ -31,7 +32,7 @@ function fmt(s: number) {
 }
 
 export default function ResolvePage() {
-  const { market: m, hydrated, demo, actions } = useMarket();
+  const { market: m, hydrated, demo, actions, chain } = useMarket();
   const [now, setNow] = useState<number | null>(null);
 
   // live clock for the challenge countdown (starts after hydration — SSR safe)
@@ -43,9 +44,19 @@ export default function ResolvePage() {
   }, [hydrated]);
 
   // safety: if the judge lands here while LOCKED, seed the vault (LOCKED → LIVE)
+  // Single-fire per lock — no wallet popup repeats on progress re-renders.
+  const autoCommitRef = useRef<string | null>(null);
   useEffect(() => {
-    if (hydrated && m?.status === "LOCKED") actions.commit();
-  }, [hydrated, m?.status, actions]);
+    if (hydrated && m?.status === "LOCKED") {
+      if (autoCommitRef.current === m.id) return;
+      autoCommitRef.current = m.id;
+      void actions.commit();
+    } else {
+      autoCommitRef.current = null;
+    }
+    // actions intentionally omitted — commit must fire exactly once per lock
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, m?.status, m?.id]);
 
   const verdictLanded = m?.status === "RESOLVED" || m?.status === "RECEIPT_GENERATED";
   const resolution = m?.resolution ?? null;
@@ -84,6 +95,7 @@ export default function ResolvePage() {
         EVIDENCE: "EVIDENCE ARRIVED",
         VERIFY: "VERIFIED",
         VERDICT: "VERIFIED",
+        SETTLE: "VERIFIED",
         RECEIPT: "RECEIPT GENERATED",
       };
       return map[demo.stage ?? ""] === s && stageState(s) !== "done";
@@ -302,11 +314,13 @@ export default function ResolvePage() {
             )}
             {verdictLanded && !m?.receipt && !demo.running && m?.status === "RESOLVED" && (
               <div className="flex flex-col items-center gap-3">
-                <GlowButton onClick={() => actions.mintReceipt()} variant="primary" size="md">
-                  Mint the receipt
+                <GlowButton onClick={() => void actions.mintReceipt()} variant="primary" size="md">
+                  {chain.progress.error?.op === "settle" ? "Retry settlement — mint the receipt" : "Mint the receipt"}
                 </GlowButton>
                 <p className="font-mono text-[10px] tracking-[0.24em] text-white/35">
-                  SETTLED · RECEIPT MINT PENDING
+                  {chain.progress.error?.op === "settle"
+                    ? chain.progress.error.userMessage.toUpperCase()
+                    : "SETTLED · RECEIPT MINT PENDING"}
                 </p>
               </div>
             )}

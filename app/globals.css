@@ -279,3 +279,177 @@ input[type="range"].prob-slider::-moz-range-thumb {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ═════════════════════════════════════════════════════════════════════
+   PHASE 5 · THE MOTION INTELLIGENCE ENGINE · CSS BRIDGE
+   The engine is the single writer of these variables. Movement
+   emerges from state — every rule here reads intelligence, never
+   invents randomness. Compositor-friendly properties only:
+   opacity, transform, box-shadow — 60fps, zero layout shift.
+   ═════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* intelligence defaults — the engine refines these live */
+  --breath-ms: 6400ms;
+  --breath-depth: 0.03;
+  --motion-scale: 1;
+  --atmo-glow: 1;
+  --atmo-warm: 0.12;
+  --net-bright: 1;
+  --fog-depth: 1;
+  --attn-focus: 0;
+  --pace-scale: 1;
+}
+
+/* ── BREATHING UI ────────────────────────────────────────────────────
+   The room has one resting pulse. The breath layer (BreathRoot) rides
+   it globally; glass edges breathe through their hairline gradient —
+   opacity only, so nothing reflows and nothing fights framer-motion. */
+
+@keyframes roomBreath {
+  0%, 100% { opacity: calc(var(--atmo-glow, 1) * 0.62); }
+  50% { opacity: var(--atmo-glow, 1); }
+}
+
+.motion-breath-layer {
+  animation: roomBreath var(--breath-ms, 6400ms) ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes edgeBreath {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+/* glass panels breathe at the room's pace — depth from intelligence */
+.edge-glow::before {
+  animation: edgeBreath var(--breath-ms, 6400ms) ease-in-out infinite;
+}
+
+@keyframes stillBreath {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.95; }
+}
+
+/* status dots breathe — alive, never flashing */
+.animate-pulse-violet, .animate-pulse-gold {
+  animation-duration: var(--breath-ms, 6400ms);
+}
+
+/* ── ATMOSPHERE WEATHER ──────────────────────────────────────────────
+   data-atmo is written by the engine on <html>. Each atmosphere is a
+   lighting state, not a theme switch — nothing jumps, everything
+   eases through the numeric variables. */
+
+html[data-atmo="resolved"] ::selection {
+  background: rgba(239, 201, 138, 0.32);
+}
+
+html[data-atmo="intense"] .edge-glow::before {
+  animation-duration: calc(var(--breath-ms, 6400ms) * 0.8);
+}
+
+html[data-atmo="historical"] .edge-glow::before {
+  animation-duration: calc(var(--breath-ms, 6400ms) * 1.25);
+  opacity: 0.6;
+}
+
+/* ── MICROINTERACTIONS · truth has weight ────────────────────────────
+   Hover: respond, not scale. Press: acknowledge, not shake. Elements
+   that carry truth are heavier than elements that carry noise. */
+
+/* buttons acknowledge confidence — a pressed weight, never a bounce */
+.btn-shine:active {
+  filter: brightness(1.07) saturate(1.04);
+  box-shadow:
+    0 2px 18px -6px rgba(0, 0, 0, 0.55),
+    inset 0 2px 8px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* probability sliders resist slightly — the thumb gathers weight */
+input[type="range"].prob-slider:active::-webkit-slider-thumb {
+  transform: scale(0.94);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+input[type="range"].prob-slider:active::-moz-range-thumb {
+  transform: scale(0.94);
+}
+
+/* receipts feel heavier than cards — deeper rest shadow, smaller lift */
+.receipt-cut {
+  transition: box-shadow 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* inputs acknowledge intent — the field leans toward attention */
+input:focus-visible, textarea:focus-visible {
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.35), 0 0 24px -8px rgba(124, 92, 255, 0.4);
+}
+
+/* dragging feels physical */
+[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+/* ── TIMELINE INTELLIGENCE · certainty has motion language ───────────
+   Unknown      soft, barely present
+   Pending      breathing, waiting
+   Verified     firm — no motion, only light
+   Resolved     stable — settled glow
+   Receipt      immutable — a steady gold halo, never pulsing      */
+
+@keyframes tlPendingBreath {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+
+ol li[data-tl-state="future"] .tl-node-dot {
+  animation: tlPendingBreath 5.2s ease-in-out infinite;
+}
+
+ol li[data-tl-state="done"] .tl-node-dot {
+  transition: box-shadow 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+ol li[data-tl-key="RECEIPT"][data-tl-state="done"] .tl-node-dot {
+  box-shadow: 0 0 22px -4px rgba(239, 201, 138, 0.45);
+}
+
+/* the spine draws itself with the room's patience — no change needed;
+   the current node's ring follows the room breath */
+ol li[data-tl-state="current"] .tl-node-ring {
+  animation: edgeBreath var(--breath-ms, 6400ms) ease-in-out infinite;
+}
+
+/* ── RECEIPT ASSEMBLY · "I watched truth become permanent" ─────────── */
+
+@keyframes assembleIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.assemble-stage {
+  animation: assembleIn calc(900ms * var(--pace-scale, 1)) cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.assemble-stage[data-stage-done="1"] {
+  animation: none;
+}
+
+/* ── REDUCED MOTION · the engine goes quiet, never dead ────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .motion-breath-layer,
+  .edge-glow::before {
+    animation: none !important;
+  }
+  html[data-atmo] .edge-glow::before {
+    animation: none !important;
+  }
+}

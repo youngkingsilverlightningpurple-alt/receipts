@@ -164,6 +164,8 @@ export interface Receipt {
   proof: string;
   /** Canonical JSON that the proof hash commits to. */
   content: string;
+  /** On-chain facts (signature, explorer, addresses) — Phase 3 enrichment. */
+  chain?: ReceiptChain;
 }
 
 /* ── The Market ────────────────────────────────────────────────────── */
@@ -174,6 +176,52 @@ export interface VaultEntry {
   participants: [string, string];
   /** Commitment vault address placeholder — demo naming. */
   address: string;
+}
+
+/* ── Chain state (Phase 3 · additive, optional everywhere) ───────────
+   The Truth Engine is pure and stays pure: chain facts ride along as
+   optional metadata. A market created before Phase 3 (or on the
+   simulated ledger) simply has `chain === undefined`.                */
+
+export type ChainMarketStatus = "PENDING" | "LIVE" | "SETTLED" | "REFUNDED" | "CLOSED";
+
+export interface MarketChainState {
+  /** Which adapter produced these facts: "demo" | "pmamm". */
+  adapter: string;
+  /** "development" | "devnet" | "mainnet-beta". */
+  network: string;
+  marketAddress: string | null;
+  vaultAddress: string | null;
+  settlementAddress: string | null;
+  signatures: {
+    create?: string;
+    lock?: string;
+    seed?: string;
+    publish?: string;
+    settle?: string;
+    refund?: string;
+    close?: string;
+  };
+  chainStatus: ChainMarketStatus | null;
+  /** Unix ms of the latest confirmed operation. */
+  confirmedAt: number | null;
+}
+
+export interface ReceiptChain {
+  network: string;
+  adapter: string;
+  marketAddress: string;
+  settlementAddress: string | null;
+  transactionSignature: string;
+  createSignature: string | null;
+  seedSignature: string | null;
+  publishSignature: string | null;
+  /** Explorer link, or null on the simulated development ledger. */
+  explorerUrl: string | null;
+  /** Unix ms of settlement confirmation. */
+  confirmationTime: number;
+  /** The on-chain proof identifier (memo commitment prefix). */
+  proofIdentifier: string;
 }
 
 export interface Transition {
@@ -221,6 +269,8 @@ export interface Market {
   /** Full explicit transition history. No hidden state. */
   history: Transition[];
   scenarioId: string;
+  /** On-chain facts, when this market is anchored by a market adapter. */
+  chain?: MarketChainState;
 }
 
 /* ── Scenarios (demo data) ─────────────────────────────────────────── */

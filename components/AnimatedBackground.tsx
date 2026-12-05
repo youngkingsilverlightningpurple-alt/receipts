@@ -1,15 +1,34 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useMotionIntel } from "@/lib/motion-intel/engine";
 
 /* ── AnimatedBackground ──────────────────────────────────────────────
    A living OLED environment: drifting particle field, faint
    constellation lines (truth spreading through the network),
    purple ambient energy, glass atmosphere, film grain.
-   Subtle by design — never distracting.                                */
+   Subtle by design — never distracting.
+
+   Phase 5 · PARTICLE INTELLIGENCE: the field is no longer decorative.
+   Particles now KNOW market state, user focus, resolution stage,
+   pointer movement, scroll velocity, network activity and truth
+   intensity — through the Motion Intelligence Engine's continuous
+   channel. Behavior emerges from state, never timers:
+
+     drift        ambient — slow, upward, independent
+     orbit        negotiation — particles orbit both sides
+     converge     agreement — gravity toward the meet point
+     calm         resolution — the room becomes nearly still
+     crystallize  receipt — particles lock into a quiet lattice
+     ascend       wall — preserved memories drifting upward
+
+   Warmth shifts the room's light from violet night to museum gold.
+   Density, glow, fog and link brightness all follow the atmosphere.
+   Auto-degrades under load; sleeps when the tab is hidden.            */
 
 export default function AnimatedBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { continuous } = useMotionIntel();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -36,19 +55,26 @@ export default function AnimatedBackground() {
       ph: number; // phase for organic drift
       tone: "violet" | "violet-soft" | "gold";
       a: number;
+      lx: number; // lattice home (crystallize)
+      ly: number;
     };
 
-    const baseColor = (p: P): string => {
+    const baseColor = (p: P, warmth: number): string => {
       if (p.tone === "gold") return "239, 201, 138";
-      if (p.tone === "violet-soft") return "167, 139, 250";
-      return "124, 92, 255";
+      /* warmth: violet night → museum gold, per-particle, partial */
+      const g = p.tone === "violet-soft" ? 139 : 92;
+      const warmed = Math.round(g + (201 - g) * warmth * (p.z > 0.6 ? 0.55 : 0.3));
+      if (p.tone === "violet-soft") return `167, ${warmed}, 250`;
+      return `124, ${warmed}, 255`;
     };
 
     let pts: P[] = [];
 
     const seed = () => {
       const n = Math.max(34, Math.min(96, Math.floor((w * h) / 24000)));
-      pts = Array.from({ length: n }, () => {
+      const cols = Math.ceil(Math.sqrt(n * (w / Math.max(h, 1))));
+      const rows = Math.ceil(n / Math.max(cols, 1));
+      pts = Array.from({ length: n }, (_, i) => {
         const roll = Math.random();
         const tone: P["tone"] =
           roll < 0.06 ? "gold" : roll < 0.4 ? "violet-soft" : "violet";
@@ -62,6 +88,8 @@ export default function AnimatedBackground() {
           ph: Math.random() * Math.PI * 2,
           tone,
           a: 0.16 + Math.random() * 0.3,
+          lx: ((i % Math.max(cols, 1)) + 0.5) * (w / Math.max(cols, 1)),
+          ly: (Math.floor(i / Math.max(cols, 1)) + 0.5) * (h / Math.max(rows, 1)),
         };
       });
     };
@@ -76,43 +104,125 @@ export default function AnimatedBackground() {
     };
 
     const draw = () => {
+      const intel = continuous.current;
+      const hiddenNow = intel.hidden;
       t += 0.005;
-      // eased mouse parallax
+
+      // eased mouse parallax — attention sharpened rooms lean closer
       mouse.sx += (mouse.x - mouse.sx) * 0.03;
       mouse.sy += (mouse.y - mouse.sy) * 0.03;
 
       ctx.clearRect(0, 0, w, h);
 
+      /* presence — density emerges from atmosphere + performance +
+         battery. Particles never pop; they fade in and out softly. */
+      const density = Math.min(1.25, intel.particleDensity * intel.perfScale * intel.batteryScale);
+      const n = pts.length;
+      const present = (i: number): number => {
+        const slot = i / Math.max(n - 1, 1);
+        const edge = 0.14;
+        const v = (density - slot) / edge;
+        return Math.max(0, Math.min(1, v));
+      };
+
+      const focus = intel.attention.focus;
+      const scrollE = intel.attention.scrollEnergy;
+      const warmth = intel.warmth;
+      const mode = intel.particleMode;
+      const speedScale = (0.35 + intel.motionScale * 0.65) * intel.perfScale;
+
       // constellation lines — truth spreading through the network
-      const LINK = 118;
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i];
-        const ax = a.x + (mouse.sx - 0.5) * 22 * a.z;
-        const ay = a.y + (mouse.sy - 0.5) * 22 * a.z;
-        for (let j = i + 1; j < pts.length; j++) {
-          const b = pts[j];
-          if (Math.abs(a.x - b.x) > LINK || Math.abs(a.y - b.y) > LINK) continue;
-          const bx = b.x + (mouse.sx - 0.5) * 22 * b.z;
-          const by = b.y + (mouse.sy - 0.5) * 22 * b.z;
-          const d = Math.hypot(ax - bx, ay - by);
-          if (d < LINK) {
-            const alpha = (1 - d / LINK) * 0.07;
-            ctx.strokeStyle = `rgba(139, 110, 255, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(ax, ay);
-            ctx.lineTo(bx, by);
-            ctx.stroke();
+      const linkBase = 118 * (0.82 + intel.linkBrightness * 0.18);
+      const LINK = linkBase * (1 - focus * 0.08);
+      const linkAmp = intel.linkBrightness * (1 - intel.fogDepth * 0.18);
+      if (linkAmp > 0.05 && !hiddenNow) {
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i];
+          const pa = present(i);
+          if (pa < 0.05) continue;
+          const ax = a.x + (mouse.sx - 0.5) * 22 * a.z;
+          const ay = a.y + (mouse.sy - 0.5) * 22 * a.z;
+          for (let j = i + 1; j < pts.length; j++) {
+            const b = pts[j];
+            const pb = present(j);
+            if (pb < 0.05) continue;
+            if (Math.abs(a.x - b.x) > LINK || Math.abs(a.y - b.y) > LINK) continue;
+            const bx = b.x + (mouse.sx - 0.5) * 22 * b.z;
+            const by = b.y + (mouse.sy - 0.5) * 22 * b.z;
+            const d = Math.hypot(ax - bx, ay - by);
+            if (d < LINK) {
+              const alpha = (1 - d / LINK) * 0.07 * pa * pb * linkAmp;
+              ctx.strokeStyle = `rgba(139, 110, 255, ${alpha.toFixed(3)})`;
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(ax, ay);
+              ctx.lineTo(bx, by);
+              ctx.stroke();
+            }
           }
         }
       }
 
+      /* attractors for orbit (both sides of an argument) and converge
+         (the meet point where two opinions agree) */
+      const cx = w / 2;
+      const cy = h / 2;
+      const orbitL = { x: cx - w * 0.18, y: cy };
+      const orbitR = { x: cx + w * 0.18, y: cy };
+
       // particles
-      for (const p of pts) {
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const pa = present(i);
+        if (pa < 0.01) continue;
         p.ph += 0.006;
-        p.x += p.vx + Math.sin(p.ph + t * 2) * 0.06;
-        p.y += p.vy * (0.4 + p.z);
+
+        /* ── behavior emerges from state ── */
+        if (mode === "orbit") {
+          // negotiation: particles take sides and orbit their principal
+          const home = p.x < cx ? orbitL : orbitR;
+          const dx = p.x - home.x;
+          const dy = p.y - home.y;
+          const dist = Math.max(40, Math.hypot(dx, dy));
+          const tangentX = -dy / dist;
+          const tangentY = dx / dist;
+          const pull = 0.012 * speedScale * (0.7 + focus * 0.6);
+          p.vx += (tangentX * 0.09 - (dx / dist) * (dist - 110) * 0.0011) * pull * 8;
+          p.vy += (tangentY * 0.09 - (dy / dist) * (dist - 110) * 0.0011) * pull * 8;
+          p.vx = Math.max(-0.9, Math.min(0.9, p.vx));
+          p.vy = Math.max(-0.9, Math.min(0.9, p.vy));
+          p.x += p.vx * speedScale;
+          p.y += p.vy * speedScale;
+        } else if (mode === "converge") {
+          // agreement: gravity toward the meet point, softly damped
+          const dx = cx - p.x;
+          const dy = cy - p.y;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          const pull = 0.05 * speedScale * (0.6 + focus * 0.8);
+          p.x += (dx / dist) * pull * (dist / 240);
+          p.y += (dy / dist) * pull * (dist / 240) - 0.02 * speedScale;
+        } else if (mode === "calm") {
+          // resolution: nearly still — only the breath of phase remains
+          p.x += p.vx * 0.12 * speedScale + Math.sin(p.ph + t * 2) * 0.012;
+          p.y += p.vy * 0.1 * speedScale;
+        } else if (mode === "crystallize") {
+          // receipt: particles seek their lattice home and hold it
+          const dx = p.lx - p.x;
+          const dy = p.ly - p.y;
+          p.x += dx * 0.045 * speedScale + Math.sin(p.ph * 3 + t * 4) * 0.01;
+          p.y += dy * 0.045 * speedScale + Math.cos(p.ph * 2 + t * 3) * 0.01;
+        } else if (mode === "ascend") {
+          // wall: preserved memories drifting upward
+          p.x += p.vx * 0.3 * speedScale + Math.sin(p.ph + t) * 0.02;
+          p.y -= (0.16 + p.z * 0.22) * speedScale;
+        } else {
+          // drift — the ambient resting field (original behavior)
+          p.x += p.vx + Math.sin(p.ph + t * 2) * 0.06;
+          p.y += p.vy * (0.4 + p.z) * speedScale;
+        }
+
         if (p.y < -12) { p.y = h + 12; p.x = Math.random() * w; }
+        if (p.y > h + 12) { p.y = -12; p.x = Math.random() * w; }
         if (p.x < -12) p.x = w + 12;
         if (p.x > w + 12) p.x = -12;
 
@@ -120,12 +230,13 @@ export default function AnimatedBackground() {
         const py = p.y + (mouse.sy - 0.5) * 26 * p.z;
         const r = p.r * (0.6 + p.z * 0.8);
         const breathe = 0.75 + Math.sin(p.ph * 3 + t * 4) * 0.25;
-        const base = baseColor(p);
+        const base = baseColor(p, warmth);
+        const alpha = p.a * breathe * pa * (0.75 + intel.glowStrength * 0.35) * (intel.reduced ? 0.7 : 1);
 
         // soft halo
         const haloR = r * 4.2;
         const g = ctx.createRadialGradient(px, py, 0, px, py, haloR);
-        g.addColorStop(0, `rgba(${base}, ${(p.a * breathe * 0.5).toFixed(3)})`);
+        g.addColorStop(0, `rgba(${base}, ${(alpha * 0.5).toFixed(3)})`);
         g.addColorStop(1, `rgba(${base}, 0)`);
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -133,7 +244,7 @@ export default function AnimatedBackground() {
         ctx.fill();
 
         // core
-        ctx.fillStyle = `rgba(${base}, ${(p.a * breathe).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${base}, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(px, py, r, 0, Math.PI * 2);
         ctx.fill();
@@ -152,7 +263,7 @@ export default function AnimatedBackground() {
     window.addEventListener("mousemove", onMouse);
 
     if (reduced) {
-      draw(); // single static frame
+      draw(); // single static frame — stillness, not death
       cancelAnimationFrame(raf);
     } else {
       raf = requestAnimationFrame(draw);
@@ -163,11 +274,11 @@ export default function AnimatedBackground() {
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouse);
     };
-  }, []);
+  }, [continuous]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
-      {/* ambient energy fields */}
+      {/* ambient energy fields — fog depth follows the atmosphere */}
       <div
         className="absolute inset-0"
         style={{
@@ -175,9 +286,19 @@ export default function AnimatedBackground() {
             "radial-gradient(52% 42% at 18% 8%, rgba(124,92,255,0.11), transparent 62%)," +
             "radial-gradient(46% 38% at 86% 88%, rgba(124,92,255,0.075), transparent 60%)," +
             "radial-gradient(24% 20% at 78% 12%, rgba(239,201,138,0.045), transparent 65%)",
+          opacity: "calc(0.9 * var(--fog-depth, 1))",
         }}
       />
-      {/* particle field */}
+      {/* warmth — the room's light shifts from violet night to museum gold */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(60% 50% at 50% 30%, rgba(239,201,138,0.10), transparent 68%)",
+          opacity: "calc(var(--atmo-warm, 0.1) * 0.55)",
+        }}
+      />
+      {/* particle field — now intelligent */}
       <canvas ref={canvasRef} className="animate-bg-in absolute inset-0 h-full w-full" />
       {/* glass atmosphere grain */}
       <div className="grain absolute inset-0" />

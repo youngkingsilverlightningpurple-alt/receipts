@@ -14,8 +14,11 @@ import { QUARTERLY_SCENARIO } from "@/lib/engine/scenarios";
 /* ── ARGUMENT CREATION ───────────────────────────────────────────────
    Not a form. A challenge, forged. The truth engine reads the
    argument, drafts the rules, mints the market, summons both sides.
-   Phase 2: the forge now mints a REAL market via the engine — the
-   rules, the number, and the participants are engine state.           */
+   Phase 3: the forge mints the market via the ENGINE, then the MARKET
+   ADAPTER anchors it — a real transaction when the pm-AMM adapter is
+   configured, the simulated ledger otherwise. The screen is identical
+   in demo mode; on a live chain the transaction stages appear in the
+   same sequence language.                                           */
 
 type Stage = "idle" | "reading" | "forged";
 
@@ -29,16 +32,21 @@ const EXAMPLES = [
 export default function CreatePage() {
   const [input, setInput] = useState("");
   const [stage, setStage] = useState<Stage>("idle");
-  const { market, actions } = useMarket();
+  const { market, actions, chain } = useMarket();
 
-  const forge = (e?: FormEvent) => {
+  const forge = async (e?: FormEvent) => {
     e?.preventDefault();
     if (stage !== "idle") return;
-    // THE ENGINE MINTS HERE — explicit DRAFT → CREATED, no fake state.
-    actions.forge(input);
     setStage("reading");
-    window.setTimeout(() => setStage("forged"), 1500);
+    // THE ENGINE MINTS · THE ADAPTER ANCHORS — resolves on success or
+    // on a typed failure (local state stays valid either way).
+    await actions.forge(input);
+    window.setTimeout(() => setStage("forged"), 500);
   };
+
+  const anchorSig = market?.chain?.signatures.create ?? null;
+  const anchorFailed = chain.isLiveChain && chain.progress.error?.op === "create";
+  const shortSig = (s: string) => `${s.slice(0, 8)}…${s.slice(-4)}`;
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-16 pt-28 sm:px-8 sm:pt-36">
@@ -153,6 +161,12 @@ export default function CreatePage() {
                     <SequenceRow show delay={0.7}>
                       Parsing claim · sourcing resolution rules
                     </SequenceRow>
+                    {chain.isLiveChain && stage === "reading" && chain.progress.op === "create" && (
+                      <SequenceRow show delay={0.95}>
+                        {chain.progress.label ?? "Anchoring on-chain…"}
+                        {chain.progress.signature ? ` · ${shortSig(chain.progress.signature)}` : ""}
+                      </SequenceRow>
+                    )}
                   </ol>
 
                   {/* resolution rule — drafted by the engine, not hardcoded */}
@@ -178,6 +192,30 @@ export default function CreatePage() {
                           </span>
                           <ResolutionStamp text="MARKET CREATED" tone="violet" delay={0.9} />
                         </div>
+
+                        {/* ── Phase 3 · on-chain anchor fact (same language) ── */}
+                        {chain.isLiveChain && (
+                          <div className="mt-4 border-t border-dashed border-white/10 pt-4 font-mono text-[10px] tracking-[0.2em]">
+                            {anchorFailed ? (
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <span className="text-danger-soft/90">
+                                  ANCHOR PENDING · {chain.progress.error?.userMessage.toUpperCase()}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void actions.retryChain()}
+                                  className="rounded-full bg-white/[0.06] px-3.5 py-1.5 text-[9.5px] tracking-[0.24em] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/[0.1] hover:text-white"
+                                >
+                                  RETRY ANCHOR
+                                </button>
+                              </div>
+                            ) : anchorSig ? (
+                              <span className="text-gold-soft/85">ANCHORED ON-CHAIN · {shortSig(anchorSig)}</span>
+                            ) : (
+                              <span className="text-white/40">ANCHORING…</span>
+                            )}
+                          </div>
+                        )}
                       </motion.div>
                     )}
                   </AnimatePresence>

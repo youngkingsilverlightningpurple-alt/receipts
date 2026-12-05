@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ReceiptGlyph } from "./ui/ReceiptCard";
 import { useMarket } from "@/lib/engine/store";
 
@@ -19,6 +20,21 @@ export default function SiteFooter() {
         <p className="font-display text-[15px] font-medium tracking-tight text-white/70">
           Every argument leaves a receipt.
         </p>
+        <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2" aria-label="Footer">
+          {[
+            { href: "/discover", label: "DISCOVER" },
+            { href: "/wall", label: "THE WALL" },
+            { href: "/profile/marabuilds", label: "PROFILES" },
+          ].map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className="font-mono text-[9px] tracking-[0.3em] text-white/35 transition-colors duration-500 hover:text-violet-neon/80"
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
         <p className="label-micro">
           Receipts · Truth Engine v0.2 · Built on Solana · pm-AMM
         </p>

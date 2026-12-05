@@ -1,8 +1,11 @@
 {
   "/_not-found/page": "/_not-found",
   "/create/page": "/create",
+  "/discover/page": "/discover",
+  "/market/[id]/page": "/market/[id]",
   "/negotiate/page": "/negotiate",
   "/page": "/",
+  "/profile/[handle]/page": "/profile/[handle]",
   "/receipt/page": "/receipt",
   "/resolve/page": "/resolve",
   "/wall/page": "/wall"
