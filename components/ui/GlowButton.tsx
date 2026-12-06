@@ -58,10 +58,14 @@ export default function GlowButton({
 
   if (href && !disabled) {
     return (
+      // tabIndex={-1}: the lift is decorative — the inner link is the one
+      // real tab stop. (framer injects tabindex=0 on tap-targets unless
+      // one is provided, which would double-focus every CTA.)
       <motion.span
         whileHover={{ y: -2 }}
         whileTap={{ scale: 0.985 }}
         transition={{ duration: 0.4, ease: EASE }}
+        tabIndex={-1}
         className="inline-block"
       >
         <Link href={href} className={cls}>

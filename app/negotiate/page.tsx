@@ -431,14 +431,23 @@ function ArenaSide({
   onRelease: (v: number) => void;
   onKeyRelease: (v: number) => void;
 }) {
-  // Keyboard sessions settle like a drag: the last keyup schedules ONE
-  // offer 550ms later — arrow keys must not burn counter offers.
+  // Keyboard sessions settle like a drag: the last VALUE-CHANGING keyup
+  // schedules ONE offer 550ms later — arrow keys must not burn counter
+  // offers, and keys that never moved the number (Space, Enter, Tab…)
+  // must never name one either.
   const keyTimer = useRef<number | null>(null);
   const valueRef = useRef(value);
   valueRef.current = value;
 
-  const scheduleKeyRelease = () => {
+  const scheduleKeyRelease = (e: React.KeyboardEvent) => {
     if (disabled) return;
+    if (
+      e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "ArrowUp" &&
+      e.key !== "ArrowDown" && e.key !== "Home" && e.key !== "End" &&
+      e.key !== "PageUp" && e.key !== "PageDown"
+    ) {
+      return;
+    }
     if (keyTimer.current) window.clearTimeout(keyTimer.current);
     keyTimer.current = window.setTimeout(() => onKeyRelease(valueRef.current), 550);
   };

@@ -29,7 +29,7 @@ export const ROSTER: Profile[] = [
   {
     handle: "@marabuilds",
     name: "Mara",
-    bio: "Ship first, argue second. 4–1 on the wall and the streak is not done.",
+    bio: "Ship first, argue second. 23–4 on the wall and the streak is not done.",
     tone: 1,
     wallet: "Mk2p…Tz81 · Demo wallet",
     reputation: 93,

@@ -170,8 +170,11 @@ export default function ResolvePage() {
             <span className="label-micro">The Case</span>
             <span className="tnum font-mono text-[11px] tracking-wider text-white/50">
               {(m?.participants[0] ?? { stake: 0.05 }).stake.toFixed(2)} SOL vs{" "}
-              {(m?.participants[1] ?? { stake: 0.05 }).stake.toFixed(2)} SOL · locked{" "}
-              {m?.finalOdds ?? DEMO.lockedOdds}%
+              {(m?.participants[1] ?? { stake: 0.05 }).stake.toFixed(2)} SOL ·{" "}
+              {/* honesty: a market that has not locked yet must not claim a lock */}
+              {m && m.finalOdds == null
+                ? "odds forming in the arena"
+                : `locked ${m?.finalOdds ?? DEMO.lockedOdds}%`}
             </span>
           </div>
           <p className="mt-4 font-display text-[21px] font-medium leading-snug tracking-tight text-white sm:text-[24px]">

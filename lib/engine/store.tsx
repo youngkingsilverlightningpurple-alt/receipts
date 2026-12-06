@@ -490,6 +490,22 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     [attachChain, failProgress, sink],
   );
 
+  /* Fresh markets must carry their creation anchor. Markets that never
+     went through forge — the canonical seed on first visit, every market
+     after RESET DEMO STATE, straight entries into /negotiate — would
+     otherwise settle and mint receipts whose verify step honestly reports
+     "no creation commitment". One idempotent anchor attempt per market,
+     silent on failure (the manual retry path still exists).            */
+  const autoAnchorRef = useRef<string | null>(null);
+  useEffect(() => {
+    const m = market;
+    if (!hydrated || !m || m.status !== "CREATED") return;
+    if (m.chain?.signatures.create) return;
+    if (autoAnchorRef.current === m.id) return;
+    autoAnchorRef.current = m.id;
+    void anchorCreation(m);
+  }, [hydrated, market, anchorCreation]);
+
   const forgeInternal = useCallback(
     async (argument: string) => {
       const text = argument.trim() || CANONICAL_SCENARIO.argument;
