@@ -81,16 +81,16 @@ these:
 | First visit straight to the arena | auto-anchored creation commitment; verification passes | yes |
 
 Note on reduced-motion: verified in shipped code (CSS kill-switch +
-`MotionConfig reducedMotion="user"` + engine stillness mode) and in
-prior-session screenshots; this sandbox's CLI cannot emulate the OS
-media query live. Listed honestly in
+`MotionConfig reducedMotion="user"` + engine stillness mode). The OS
+media query itself was verified against full-page screenshot passes
+taken during development, not in flaky snapshot tests; this sandbox's
+CLI cannot emulate the OS media query live. Listed honestly in
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## What the tests deliberately do NOT cover
 
-- Pixel-perfect layout regression — the evidence lives in the
-  screenshot passes (`download/screenshots-final/`,
-  `download/screenshots-godmode/`), not in flaky snapshot tests.
+- Pixel-perfect layout regression — verified manually via full-page
+  screenshot passes during development, not in flaky snapshot tests.
 - Browser-matrix automation — the destructive matrix is manual for
   hackathon scope; the suites cover the deterministic domain where
   automation pays.
