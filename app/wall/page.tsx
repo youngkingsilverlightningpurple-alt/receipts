@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
 import ReceiptCard from "@/components/ui/ReceiptCard";
 import { EASE } from "@/lib/motion";
@@ -60,6 +61,12 @@ export default function WallPage() {
 
   const settled = 41 + (live?.status === "resolved" ? 1 : 0);
 
+  /* the filter chips are real — quiet, honest, functional */
+  const FILTERS = ["All", "Resolved", "Pending", "Challenged"] as const;
+  type Filter = (typeof FILTERS)[number];
+  const [filter, setFilter] = useState<Filter>("All");
+  const visible = filter === "All" ? entries : entries.filter((r) => r.status === filter.toLowerCase());
+
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-28 sm:px-8 sm:pt-36">
       <motion.div
@@ -77,25 +84,33 @@ export default function WallPage() {
         </p>
       </motion.div>
 
-      {/* filter chips — quiet */}
+      {/* filter chips — quiet, and real */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.8, delay: 0.3 }}
         className="mt-9 flex flex-wrap items-center justify-center gap-2"
+        role="group"
+        aria-label="Filter the wall"
       >
-        {["All", "Resolved", "Pending", "Challenged"].map((f, i) => (
-          <span
-            key={f}
-            className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.22em] uppercase ${
-              i === 0
-                ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
-                : "bg-white/[0.03] text-white/40"
-            }`}
-          >
-            {f}
-          </span>
-        ))}
+        {FILTERS.map((f) => {
+          const active = f === filter;
+          return (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              aria-pressed={active}
+              className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.22em] uppercase transition-all duration-500 ${
+                active
+                  ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
+                  : "bg-white/[0.03] text-white/40 hover:bg-white/[0.05] hover:text-white/75"
+              }`}
+            >
+              {f}
+            </button>
+          );
+        })}
       </motion.div>
 
       {/* the wall */}
@@ -105,7 +120,7 @@ export default function WallPage() {
         variants={{ show: { transition: { staggerChildren: 0.07, delayChildren: 0.35 } } }}
         className="mt-12 columns-1 gap-4 sm:columns-2 lg:columns-3 [&>*]:mb-4"
       >
-        {entries.map((r) => (
+        {visible.map((r) => (
           <motion.div
             key={r.no}
             variants={{
@@ -121,6 +136,18 @@ export default function WallPage() {
           </motion.div>
         ))}
       </motion.div>
+
+      {/* an empty filter is answered honestly, never blank */}
+      {visible.length === 0 && (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.7, ease: EASE }}
+          className="mt-14 text-center font-mono text-[11px] tracking-[0.24em] text-white/35"
+        >
+          NOTHING UNDER THIS ROOF YET — THE FLOOR DECIDES WHAT DESERVES MEMORY.
+        </motion.p>
+      )}
 
       {/* closing */}
       <motion.div

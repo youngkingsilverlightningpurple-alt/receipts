@@ -29,7 +29,7 @@ export default function SiteHeader() {
         }}
       >
         <Link href="/" className="group flex items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-xl text-violet-neon transition-all duration-500 group-hover:text-gold-soft"
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-violet-neon transition-all duration-500 group-hover:text-gold-soft"
             style={{
               background: "linear-gradient(150deg, rgba(124,92,255,0.22), rgba(255,255,255,0.04))",
               boxShadow: "inset 0 0 0 1px rgba(167,139,250,0.4), 0 8px 24px -10px rgba(124,92,255,0.6)",
@@ -37,7 +37,7 @@ export default function SiteHeader() {
           >
             <ReceiptGlyph className="h-4.5 w-4.5" />
           </span>
-          <span className="font-display text-[17px] font-semibold tracking-tight text-white/95">
+          <span className="hidden font-display text-[17px] font-semibold tracking-tight text-white/95 min-[430px]:inline">
             Receipts
           </span>
         </Link>
@@ -49,7 +49,7 @@ export default function SiteHeader() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] uppercase transition-all duration-400 min-[480px]:px-4 min-[480px]:tracking-[0.24em] ${
+                className={`whitespace-nowrap rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] uppercase transition-all duration-400 min-[480px]:px-4 min-[480px]:tracking-[0.24em] ${
                   active
                     ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
                     : "text-white/50 hover:bg-white/[0.05] hover:text-white/85"

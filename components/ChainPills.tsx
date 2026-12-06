@@ -48,9 +48,9 @@ export default function ChainPills() {
         className="flex items-center gap-2 rounded-full bg-white/[0.05] px-3 py-1.5 font-mono text-[9.5px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:text-white"
         aria-label="Switch market adapter and network"
       >
-        <span className={`h-1.5 w-1.5 rounded-full ${netDot}`} />
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${netDot}`} />
         <span className="hidden sm:inline">{live ? "PM-AMM" : "DEMO"}</span>
-        <span className="text-white/40">{wallet.networkLabel}</span>
+        <span className="hidden text-white/40 min-[430px]:inline">{wallet.networkLabel}</span>
       </button>
 
       {/* ── Wallet pill ── */}
@@ -60,7 +60,7 @@ export default function ChainPills() {
           if (wallet.status === "connected") setOpen((o) => (o === "wallet" ? null : "wallet"));
           else void wallet.actions.connect();
         }}
-        className={`rounded-full px-3.5 py-1.5 font-mono text-[9.5px] tracking-[0.24em] transition-all duration-400 ${
+        className={`shrink-0 rounded-full px-3.5 py-1.5 font-mono text-[9.5px] tracking-[0.24em] transition-all duration-400 ${
           wallet.status === "connected"
             ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(239,201,138,0.35)]"
             : wallet.status === "error"
@@ -77,7 +77,12 @@ export default function ChainPills() {
           ? "WALLET — RETRY"
           : wallet.status === "disconnecting"
           ? "DISCONNECTING…"
-          : "CONNECT WALLET"}
+          : (
+            <>
+              <span className="hidden min-[430px]:inline">CONNECT WALLET</span>
+              <span className="min-[430px]:hidden">CONNECT</span>
+            </>
+          )}
       </button>
 
       {/* ── Popovers ── */}

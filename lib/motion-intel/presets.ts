@@ -169,11 +169,16 @@ export const EMOTION_LANGUAGE: Record<Emotion, MotionLanguage> = {
   },
 };
 
-/** Route → emotional identity. */
+/** Route → emotional identity. The room knows where the ceremony is:
+ *  tension while offers fly, resolve once the vault holds the stakes,
+ *  relief the moment truth settles. Status comes from the Truth
+ *  Engine — observed, never polled. */
 export function emotionForPath(path: string, marketStatus?: string | null): Emotion {
-  if (path.startsWith("/negotiate")) return "tension";
-  if (path.startsWith("/create")) return marketStatus === "DRAFT" ? "curiosity" : "resolve";
-  if (path.startsWith("/resolve")) return "investigation";
+  const settled = marketStatus === "RESOLVED" || marketStatus === "RECEIPT_GENERATED";
+  const committed = marketStatus === "LOCKED" || marketStatus === "LIVE" || settled;
+  if (path.startsWith("/negotiate")) return committed ? "resolve" : "tension";
+  if (path.startsWith("/create")) return marketStatus === "DRAFT" || !marketStatus ? "curiosity" : "resolve";
+  if (path.startsWith("/resolve")) return settled ? "relief" : "investigation";
   if (path.startsWith("/receipt")) return "pride";
   if (path.startsWith("/wall")) return "legacy";
   if (path.startsWith("/profile")) return "identity";

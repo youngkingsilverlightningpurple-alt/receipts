@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;900&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  @page { size: 794px 1123px; margin: 0; }
+  :root {
+    --c-bg: #f7f7f6;
+    --c-accent: #8a7127;
+    --c-text: #272623;
+    --c-muted: #8c8982;
+    --c-mid: #6c6348;
+    --c-surface: #efefed;
+  }
+  html, body {
+    margin: 0; padding: 0;
+    width: 794px; height: 1123px;
+    background: var(--c-bg);
+    color: var(--c-text);
+    font-family: 'Noto Sans SC', 'Inter', sans-serif;
+  }
+  @media screen {
+    html { height: auto; display: flex; justify-content: center; min-height: 100vh; background: var(--c-bg); }
+    body { transform-origin: top center; scale: min(1, calc(100vw / 794), calc(100vh / 1123)); margin: 0 auto; box-shadow: 0 0 60px rgba(0,0,0,0.18); }
+  }
+  .cover { position: relative; width: 794px; height: 1123px; border: none; outline: none; box-shadow: none; }
+
+  /* Layer 1 - background grid (clipped) */
+  .layer1 {
+    position: absolute; inset: 0; overflow: hidden; z-index: 1;
+    background-image:
+      linear-gradient(to right, rgba(106,99,72,0.05) 0.5px, transparent 0.5px),
+      linear-gradient(to bottom, rgba(106,99,72,0.05) 0.5px, transparent 0.5px);
+    background-size: 50px 50px;
+  }
+
+  /* Layer 2 - structure: left anchor line */
+  .layer2 { position: absolute; inset: 0; z-index: 2; }
+  .anchor-line {
+    position: absolute;
+    left: 95px;               /* 0.12 * 794 */
+    top: 112px;               /* 0.10 * 1123 */
+    bottom: 112px;            /* to 0.90 * 1123 */
+    width: 8px;               /* 6pt */
+    background: var(--c-accent);
+  }
+
+  /* Layer 3 - content. left edge = 0.12W + 40px = 135px */
+  .layer3 { position: absolute; inset: 0; z-index: 3; }
+  .kicker {
+    position: absolute; left: 143px; top: 168px;   /* 0.15H */
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    font-size: 16pt; font-weight: 400;
+    letter-spacing: 4px; opacity: 0.6;
+    text-transform: uppercase;
+    color: var(--c-text);
+  }
+  .hero {
+    position: absolute; left: 143px; top: 337px;   /* 0.30H */
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    font-size: 72pt; font-weight: 900;
+    line-height: 1.15; letter-spacing: 1px;
+    color: var(--c-text);
+    max-width: 560px;
+  }
+  .hero .accent { color: var(--c-accent); }
+  .summary {
+    position: absolute; left: 143px; top: 562px;   /* 0.50H */
+    font-size: 17pt; font-weight: 300;
+    line-height: 1.6; opacity: 0.85;
+    color: var(--c-text);
+    max-width: 476px;                               /* W * 0.6 */
+  }
+  .meta {
+    position: absolute; left: 143px; top: 842px;   /* 0.75H */
+    font-size: 16pt; font-weight: 400;
+    line-height: 1.7; color: var(--c-text);
+  }
+  .meta .label { color: var(--c-muted); font-size: 12pt; letter-spacing: 2px; }
+  .footer {
+    position: absolute; left: 143px; bottom: 72px;
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    font-size: 16pt; letter-spacing: 3px;
+    opacity: 0.6; color: var(--c-text);
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+  <div class="cover">
+    <div class="layer1"></div>
+    <div class="layer2"><div class="anchor-line"></div></div>
+    <div class="layer3">
+      <div class="kicker">Operation Lockdown · 完成度审计与证据报告</div>
+      <div class="hero">RECEIPTS.</div>
+      <div class="summary">
+        冠军锁定冲刺的最终验证记录：A–J 十阶段审计覆盖全部路由、状态与流程，
+        每一项结论均以实测证据背书。目的只有一个——
+        消除一切可能动摇评委信心的缺口，然后带着确信交付。
+      </div>
+      <div class="meta">
+        <div class="label">审计范围</div>
+        <div>A–J 十阶段 · 路由 / 引擎 / 适配器 / 运动智能 / 故障模拟</div>
+        <div class="label" style="margin-top:18px;">审计日期</div>
+        <div>2026 年 12 月 6 日 · Solana Perps &amp; Prediction Markets 黑客松</div>
+      </div>
+      <div class="footer">Truth Engine · Pm-Amm · Solana</div>
+    </div>
+  </div>
+</body>
+</html>

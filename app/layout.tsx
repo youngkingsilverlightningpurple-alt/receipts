@@ -32,9 +32,22 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: "Receipts — Every argument leaves a receipt.",
   description:
     "Turn disagreements into markets. Prove who was right. The truth engine where internet arguments become undeniable moments.",
+  openGraph: {
+    title: "Receipts — Every argument leaves a receipt.",
+    description:
+      "Turn disagreements into markets. Prove who was right. The truth engine where internet arguments become undeniable moments.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Receipts — Every argument leaves a receipt.",
+    description:
+      "Turn disagreements into markets. Prove who was right. The truth engine where internet arguments become undeniable moments.",
+  },
 };
 
 export const viewport: Viewport = {

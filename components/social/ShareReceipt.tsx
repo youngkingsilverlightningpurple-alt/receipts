@@ -25,6 +25,7 @@ function ShareButton({
   href,
   tone = "quiet",
   done,
+  doneLabel = "Copied",
   delay = 0,
 }: {
   label: string;
@@ -33,6 +34,8 @@ function ShareButton({
   href?: string;
   tone?: "quiet" | "primary" | "gold";
   done?: boolean;
+  /** The word the button speaks when the action has landed. */
+  doneLabel?: string;
   delay?: number;
 }) {
   const cls =
@@ -51,7 +54,7 @@ function ShareButton({
   const inner = (
     <>
       {done ? <IconCheck className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
-      <span className="font-sans text-[13px] font-medium">{done ? "Copied" : label}</span>
+      <span className="font-sans text-[13px] font-medium">{done ? doneLabel : label}</span>
     </>
   );
 
@@ -211,7 +214,7 @@ export default function ShareReceipt({
         {[
           <ShareButton key="link" label="Copy link" icon={IconLink} onClick={onCopyLink} done={linkDone === "done"} />,
           <ShareButton key="proof" label="Copy proof" icon={IconAnchor} onClick={onCopyProof} done={proofDone === "done"} />,
-          <ShareButton key="img" label={imgDone === "done" ? "Saved" : "Download image"} icon={IconDownload} onClick={onDownload} done={imgDone === "done"} />,
+          <ShareButton key="img" label={imgDone === "done" ? "Saved" : "Download image"} icon={IconDownload} onClick={onDownload} done={imgDone === "done"} doneLabel="Saved" />,
           <ShareButton key="x" label="Share on X" icon={IconXPost} href={xHref} />,
           <ShareButton key="tg" label="Telegram" icon={IconSend} href={tgHref} />,
           <ShareButton key="dc" label="Discord" icon={IconChat} onClick={onDiscord} />,

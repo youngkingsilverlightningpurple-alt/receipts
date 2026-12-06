@@ -418,6 +418,10 @@ export function MotionProvider({ children }: { children: ReactNode }) {
         setVar(root, "--net-bright", (c.linkBrightness * (0.8 + c.attention.scrollEnergy * 0.4)).toFixed(3), EPS.css);
         setVar(root, "--fog-depth", c.fogDepth.toFixed(3), EPS.css);
         setVar(root, "--attn-focus", (a.focus * 0.6).toFixed(3), EPS.css);
+        /* the eye, for the spotlight that follows it — compositor-only
+           (BreathRoot consumes these through transform, never paint) */
+        setVar(root, "--attn-x", (a.x * 100).toFixed(2) + "vw", 0.05);
+        setVar(root, "--attn-y", (a.y * 100).toFixed(2) + "vh", 0.05);
         setVar(root, "--pace-scale", effScale.toFixed(3), EPS.css);
         const atmoAttr = root.getAttribute("data-atmo");
         if (atmoAttr !== atmosphere) root.setAttribute("data-atmo", atmosphere);

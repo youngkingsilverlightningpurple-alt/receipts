@@ -298,6 +298,8 @@ input[type="range"].prob-slider::-moz-range-thumb {
   --net-bright: 1;
   --fog-depth: 1;
   --attn-focus: 0;
+  --attn-x: 50vw;
+  --attn-y: 42vh;
   --pace-scale: 1;
 }
 
