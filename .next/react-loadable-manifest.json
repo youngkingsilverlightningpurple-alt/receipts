@@ -2,13 +2,13 @@
   "lib/adapter/index.ts -> ./demo": {
     "id": 4944,
     "files": [
-      "static/chunks/944.8e4b78406457e61b.js"
+      "static/chunks/944.daf59f8d5dce4406.js"
     ]
   },
   "lib/adapter/index.ts -> ./pmamm": {
     "id": 5006,
     "files": [
-      "static/chunks/6.e29ac4a49666a868.js"
+      "static/chunks/6.d6bd43e29acffbfa.js"
     ]
   },
   "lib/adapter/rpc.ts -> @solana/web3.js": {
