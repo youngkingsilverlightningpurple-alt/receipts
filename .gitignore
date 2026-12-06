@@ -1,22 +1,2 @@
-# dependencies
-node_modules/
-
-# build output
-.next/
-out/
-*.tsbuildinfo
-
-# local env files — no secrets are required for demo mode (see .env.example)
-.env
-.env*.local
-
-# logs
-dev.log
-*.log
-
-# workspace-local artifacts (evidence, uploads, tool debris)
 skills/
-download/
-upload/
-tool-results/
-db/
+node_modules/

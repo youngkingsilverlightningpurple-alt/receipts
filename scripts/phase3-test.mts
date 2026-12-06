@@ -13,7 +13,7 @@
    J) PmAmmAdapter: typed errors before any chain contact; real RPC reachable
    K) LIVE devnet probe: real RPC responds (skipped gracefully offline)
 
-   Run: bun scripts/phase3-test.ts                                        */
+   Run: bun scripts/phase3-test.mts   (or: npm run test:adapter)          */
 
 import { DemoAdapter } from "../lib/adapter/demo";
 import { PmAmmAdapter } from "../lib/adapter/pmamm";
