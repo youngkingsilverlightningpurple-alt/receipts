@@ -4,6 +4,50 @@ All notable changes to Receipts. This project follows a sprint-based
 history: each phase was an audit-first pass where weaknesses were
 found, fixed and re-verified before the next phase began.
 
+## [0.6.0] — 2026-12-06 · RC-0 (release-candidate zero)
+
+Release-manager pass: review from every stakeholder perspective
+(hackathon judge, Solana protocol engineer, senior frontend,
+accessibility, open-source maintainer, first-time visitor); fix only
+verified issues; no new features.
+
+### Fixed
+- HIGH: the git repository shipped its entire `.next/` build output
+  (254 files), a machine-specific `.env`, `dev.log`,
+  `tsconfig.tsbuildinfo` and workspace debris (`download/`,
+  `tool-results/`). Untracked all of it; the repo goes from 492 to
+  ~110 tracked files of source, tests and documentation.
+- LOW: sandbox-only session scripts (`lockdown-*.py/.html`,
+  `verify-docs.py`) and a byte-identical duplicate of the adapter test
+  (`scripts/phase3-test.ts`) removed — `scripts/` now contains exactly
+  the two documented suites.
+- LOW: `.env.example` added documenting every `NEXT_PUBLIC` variable
+  the code reads (`SITE_URL`, `RECEIPTS_ADAPTER`, `RECEIPTS_NETWORK`,
+  `SOLANA_RPC_URL`, `DEMO_FAILURES`); no secrets required for demo.
+- LOW: `docs/TESTING.md` referenced screenshot evidence by
+  workspace-local paths; wording now describes the verification without
+  depending on paths absent from a fresh clone.
+
+### Verified (evidence, not assumption)
+- `tsc --noEmit` exit 0; `next build` exit 0 (16/16 routes); engine +
+  adapter suites pass, including the live devnet probe.
+- Every route and static surface probed over HTTP: 200 on real routes
+  (including dynamic `/market/[id]`, `/profile/[handle]`), honest 404
+  elsewhere.
+- Full judge path driven in a real browser (create → forge → negotiate
+  → meet → lock), wallet picker without any installed wallet (graceful
+  "no wallet detected" state), zero console errors or page errors on
+  all nine routes.
+- Listener hygiene re-audited per file: every registration has a
+  matching teardown (the one apparent imbalance in `pmamm.ts` is two
+  exclusive branches assigning one guarded handle).
+- A11y spot-verified in code: skip link, global `:focus-visible`,
+  `role="dialog"` + `aria-modal` + Escape on every overlay,
+  `aria-expanded` triggers, `aria-live="polite"` toasts, tabular
+  numerals, reduced-motion kill-switches.
+- Markdown link integrity: 0 broken relative links across README and
+  `docs/`; 24 Mermaid diagrams across 9 documents.
+
 ## [0.5.0] — 2026-12-06 · OPERATION OBSIDIAN (final completion)
 
 ### Added
