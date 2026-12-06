@@ -143,7 +143,7 @@ export function LiveFeedSection() {
           status: engineMarket.status,
           odds: engineMarket.finalOdds ?? engineMarket.seededOdds,
           poolSOL: engineMarket.participants.reduce((s, p) => s + p.stake, 0),
-          participants: engineMarket.participants.map((p) => ({ name: p.name, handle: p.handle, side: p.side, stake: p.stake })),
+          participants: engineMarket.participants.map((p) => ({ name: p.name, handle: p.handle, side: p.side, stakeSOL: p.stake })),
           href: engineMarket.receipt ? "/receipt" : "/negotiate",
         }
       : null;

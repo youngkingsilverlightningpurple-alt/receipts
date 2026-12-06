@@ -21,6 +21,9 @@ export default function ChainPills() {
   const wallet = useWallet();
   const [open, setOpen] = useState<"wallet" | "config" | "pick" | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const configBtnRef = useRef<HTMLButtonElement | null>(null);
+  const walletBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lastOpenerRef = useRef<"config" | "wallet" | null>(null);
 
   // close on outside click — and on Escape, from anywhere
   useEffect(() => {
@@ -38,10 +41,28 @@ export default function ChainPills() {
     };
   }, []);
 
+  /* Focus discipline: an opened popover receives focus; a closed one
+     hands it back to the pill that opened it — keyboard never strands. */
+  useEffect(() => {
+    if (!open) {
+      const active = document.activeElement as HTMLElement | null;
+      if (active && wrapRef.current?.contains(active) && active.closest("[data-popover]")) {
+        (lastOpenerRef.current === "config" ? configBtnRef : walletBtnRef).current?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      const panel = wrapRef.current?.querySelector<HTMLElement>(`[data-popover="${open}"]`);
+      panel?.querySelector<HTMLElement>("button, [href]")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   const live = wallet.adapterId === "pmamm";
   const netDot =
     wallet.networkStatus === "offline"
-      ? "bg-danger-soft shadow-[0_0_10px_2px_rgba(248,113,113,0.6)]"
+      ? "bg-danger-soft shadow-[0_0_10px_2px_rgba(255,107,107,0.6)]"
       : live
       ? "bg-gold-soft shadow-[0_0_10px_2px_rgba(239,201,138,0.6)]"
       : "bg-violet-neon shadow-[0_0_10px_2px_rgba(167,139,250,0.7)]";
@@ -50,10 +71,17 @@ export default function ChainPills() {
     <div ref={wrapRef} className="relative flex items-center gap-2">
       {/* ── Network + adapter pill ── */}
       <button
+        ref={configBtnRef}
         type="button"
-        onClick={() => setOpen((o) => (o === "config" ? null : "config"))}
-        className="flex min-h-[34px] items-center gap-2 rounded-full bg-white/[0.05] px-3 py-2 font-mono text-[10px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:text-white"
+        onClick={() => {
+          lastOpenerRef.current = "config";
+          setOpen((o) => (o === "config" ? null : "config"));
+        }}
+        className="touch-target flex min-h-[34px] items-center gap-2 rounded-full bg-white/[0.05] px-3 py-2 font-mono text-[10px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:text-white"
         aria-label="Switch market adapter and network"
+        aria-haspopup="dialog"
+        aria-expanded={open === "config"}
+        aria-controls="pill-config"
       >
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${netDot}`} />
         <span className="hidden sm:inline">{live ? "PM-AMM" : "DEMO"}</span>
@@ -62,20 +90,25 @@ export default function ChainPills() {
 
       {/* ── Wallet pill ── */}
       <button
+        ref={walletBtnRef}
         type="button"
         onClick={() => {
+          lastOpenerRef.current = "wallet";
           if (wallet.status === "connected") setOpen((o) => (o === "wallet" ? null : "wallet"));
           else if (wallet.detected.length > 1) setOpen((o) => (o === "pick" ? null : "pick"));
           else void wallet.actions.connect();
         }}
-        className={`flex min-h-[34px] shrink-0 items-center rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.24em] transition-all duration-400 ${
+        className={`touch-target flex min-h-[34px] shrink-0 items-center rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.24em] transition-all duration-400 ${
           wallet.status === "connected"
             ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(239,201,138,0.35)]"
             : wallet.status === "error"
-            ? "bg-white/[0.05] text-danger-soft shadow-[inset_0_0_0_1px_rgba(248,113,113,0.35)]"
+            ? "bg-white/[0.05] text-danger-soft shadow-[inset_0_0_0_1px_rgba(255,107,107,0.35)]"
             : "bg-white/[0.05] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:text-white"
         }`}
         aria-live="polite"
+        aria-haspopup={wallet.status === "connected" || wallet.detected.length > 1 ? "dialog" : undefined}
+        aria-expanded={open === "wallet" || open === "pick"}
+        aria-controls={open === "wallet" ? "pill-wallet" : open === "pick" ? "pill-pick" : undefined}
       >
         {wallet.status === "connecting"
           ? "CONNECTING…"
@@ -102,8 +135,10 @@ export default function ChainPills() {
             exit={{ opacity: 0, y: 6, filter: "blur(4px)" }}
             transition={{ duration: 0.35, ease: EASE }}
             role="dialog"
+            id="pill-pick"
+            data-popover="pick"
             aria-label="Choose a wallet"
-            className="absolute right-0 top-12 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+            className="absolute right-0 top-12 z-[65] w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
             <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">CONNECT · CHOOSE A WALLET</p>
             <div className="mt-3 space-y-1.5">
@@ -122,7 +157,7 @@ export default function ChainPills() {
                 </button>
               ))}
             </div>
-            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/30">
+            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/45">
               DETECTED FROM YOUR BROWSER · ANY WALLET-STANDARD PROVIDER WORKS.
             </p>
           </motion.div>
@@ -135,8 +170,10 @@ export default function ChainPills() {
             exit={{ opacity: 0, y: 6, filter: "blur(4px)" }}
             transition={{ duration: 0.35, ease: EASE }}
             role="dialog"
+            id="pill-config"
+            data-popover="config"
             aria-label="Market layer configuration"
-            className="absolute right-0 top-12 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+            className="absolute right-0 top-12 z-[65] w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
             <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">MARKET LAYER · CONFIGURATION</p>
             <div className="mt-3 space-y-1.5">
@@ -164,12 +201,12 @@ export default function ChainPills() {
                     <span className={`font-mono text-[10px] tracking-[0.22em] ${active ? "text-violet-neon" : "text-white/75"}`}>
                       {opt.label}
                     </span>
-                    <span className="block font-mono text-[9px] tracking-[0.18em] text-white/35">{opt.sub}</span>
+                    <span className="block font-mono text-[9px] tracking-[0.18em] text-white/45">{opt.sub}</span>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/30">
+            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/45">
               SWAPPING RELOADS THE APP. THE UI NEVER CHANGES — ONLY THE ENGINE BELOW IT.
             </p>
           </motion.div>
@@ -182,15 +219,17 @@ export default function ChainPills() {
             exit={{ opacity: 0, y: 6, filter: "blur(4px)" }}
             transition={{ duration: 0.35, ease: EASE }}
             role="dialog"
+            id="pill-wallet"
+            data-popover="wallet"
             aria-label="Wallet details"
-            className="absolute right-0 top-12 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+            className="absolute right-0 top-12 z-[65] w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
             <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">{(wallet.walletName ?? "WALLET").toUpperCase()}</p>
             <p className="tnum mt-2 break-all font-mono text-[11px] leading-relaxed text-white/80">{wallet.address}</p>
             <p className="tnum mt-1 font-mono text-[10px] tracking-[0.2em] text-gold-soft/90">
               {wallet.balanceSOL !== null ? `${wallet.balanceSOL.toFixed(4)} SOL` : "BALANCE SYNCING…"}
             </p>
-            <p className="mt-2 font-mono text-[9px] tracking-[0.2em] text-white/35">
+            <p className="mt-2 font-mono text-[9px] tracking-[0.2em] text-white/45">
               NETWORK · {wallet.networkLabel} · {wallet.networkStatus.toUpperCase()}
             </p>
             {wallet.networkLabel === "DEVNET" && (
@@ -226,7 +265,7 @@ export default function ChainPills() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.4, ease: EASE }}
-            className="absolute right-0 top-12 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.3),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+            className="absolute right-0 top-12 z-[65] w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,107,107,0.3),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
             <p className="font-mono text-[9px] tracking-[0.3em] text-danger-soft/80">WALLET</p>
             <p className="mt-2 text-[13px] leading-relaxed text-white/80">{wallet.issue.userMessage}</p>

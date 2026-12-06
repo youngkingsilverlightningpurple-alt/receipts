@@ -6,7 +6,8 @@ import type { WallReceipt } from "@/lib/data";
 /* ── ReceiptCard ─────────────────────────────────────────────────────
    The compact artifact. A museum piece, not a list row.
    Used on the landing floats and the Receipt Wall. The brand glyph is
-   re-exported from the canonical icon set — one drawing everywhere.   */
+   re-exported from the canonical icon set — one drawing everywhere.
+   Surface: the shared .glass primitive — one source of glass truth.  */
 
 export { ReceiptGlyph };
 
@@ -26,16 +27,9 @@ export default function ReceiptCard({
 
   const card = (
     <div
-        className={`rounded-2xl p-5 transition-all duration-500 ease-out group-hover:-translate-y-1.5 ${
+        className={`glass rounded-2xl p-5 transition-all duration-500 ease-out group-hover:-translate-y-1.5 ${
           r.status === "pending" ? "animate-pulse-violet" : ""
         } ${r.status === "challenged" ? "shadow-[inset_0_0_0_1px_rgba(255,107,107,0.22)]" : ""}`}
-        style={{
-          background:
-            "linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.014) 55%, rgba(255,255,255,0.03))",
-          border: "1px solid rgba(255,255,255,0.085)",
-          backdropFilter: "blur(20px)",
-          boxShadow: "0 24px 55px -22px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.06)",
-        }}
       >
         {/* header row */}
         <div className="flex items-center justify-between gap-3">
@@ -113,15 +107,15 @@ export default function ReceiptCard({
             />
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <span className="font-mono text-[9px] tracking-[0.28em] text-white/30">
+            <span className="font-mono text-[9px] tracking-[0.28em] text-white/45">
               {r.date}
             </span>
             {href ? (
-              <span className="font-mono text-[9px] tracking-[0.28em] text-white/30 transition-colors duration-500 group-hover:text-violet-neon/80">
+              <span className="font-mono text-[9px] tracking-[0.28em] text-white/45 transition-colors duration-500 group-hover:text-violet-neon/80">
                 OPEN →
               </span>
             ) : (
-              <span className="font-mono text-[9px] tracking-[0.28em] text-white/30">ARCHIVED</span>
+              <span className="font-mono text-[9px] tracking-[0.28em] text-white/45">ARCHIVED</span>
             )}
           </div>
         </div>

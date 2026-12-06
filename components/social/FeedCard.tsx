@@ -21,6 +21,26 @@ const STATUS = {
   RESOLVED: { label: "Settled", cls: "text-gold-soft/90", dot: "bg-gold-soft shadow-[0_0_8px_2px_rgba(239,201,138,0.5)]" },
 } as const;
 
+/* Shared participant row — one drawing of the two-sides line, used by
+   both the feed card and the in-flight bridge card. */
+function Participants({ participants, fmtStake }: { participants: Array<{ name: string; handle: string; side: string; stakeSOL: number }>; fmtStake: (n: number) => string }) {
+  return (
+    <div className="mt-4 flex items-center gap-2">
+      {participants.map((p, i) => (
+        <span key={p.handle} className={`flex min-w-0 items-center gap-2 ${i === 1 ? "ml-auto flex-row-reverse text-right" : ""}`}>
+          <Avatar handle={p.handle} name={p.name} size="sm" />
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate font-mono text-[10px] text-white/60">{p.handle}</span>
+            <span className={`block font-mono text-[9px] tracking-[0.16em] ${p.side === "YES" ? "text-violet-neon/80" : "text-white/45"}`}>
+              {p.side} · {fmtStake(p.stakeSOL)} SOL
+            </span>
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
   const st = STATUS[m.status];
   const hot = now - m.lastActivityAt < 90_000 && m.status !== "RESOLVED";
@@ -45,7 +65,7 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
               {m.category.toUpperCase()}
             </span>
             <span className={`flex items-center gap-1.5 font-mono text-[9px] tracking-[0.24em] uppercase ${st.cls}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
+              <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
               {st.label}
             </span>
           </span>
@@ -67,19 +87,7 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
         </p>
 
         {/* principals */}
-        <div className="mt-4 flex items-center gap-2">
-          {m.participants.map((p, i) => (
-            <span key={p.handle} className={`flex min-w-0 items-center gap-2 ${i === 1 ? "ml-auto flex-row-reverse text-right" : ""}`}>
-              <Avatar handle={p.handle} name={p.name} size="sm" />
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate font-mono text-[10px] text-white/60">{p.handle}</span>
-                <span className={`block font-mono text-[9px] tracking-[0.16em] ${p.side === "YES" ? "text-violet-neon/80" : "text-white/40"}`}>
-                  {p.side} · {fmtSOL(p.stakeSOL)} SOL
-                </span>
-              </span>
-            </span>
-          ))}
-        </div>
+        <Participants participants={m.participants} fmtStake={fmtSOL} />
 
         {/* probability — the living heart */}
         <div className="mt-4">
@@ -112,14 +120,14 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
           </span>
           <span className="flex items-baseline gap-1.5">
             <span className="tnum font-mono text-[13px] font-medium text-white/85">{fmtSOL(m.poolSOL)}</span>
-            <span className="font-mono text-[9px] tracking-[0.18em] text-white/35">SOL POOL</span>
+            <span className="font-mono text-[9px] tracking-[0.18em] text-white/45">SOL POOL</span>
           </span>
         </div>
 
         {/* footer — clock + last breath */}
         <div className="rule-dashed mt-3.5 flex items-center justify-between gap-3 pt-3">
           <CountdownChip endsAt={m.endsAt} now={now} resolved={settled} />
-          <span className="min-w-0 truncate font-mono text-[9px] tracking-[0.14em] text-white/35">
+          <span className="min-w-0 truncate font-mono text-[9px] tracking-[0.14em] text-white/45">
             {recent
               ? `${recent.handle} joined · ${relTime(recent.joinedAt, now)}`
               : `forged ${stampOf(m.createdAt).slice(0, 6).toLowerCase()}`}
@@ -134,18 +142,16 @@ export const FeedCard = memo(FeedCardInner);
 
 /* ── the in-flight engine market, bridged read-only into the feed ──── */
 
-export function InFlightCard({ m, href, tag }: { m: { argument: string; status: string; odds: number | null; poolSOL: number; participants: Array<{ name: string; handle: string; side: string; stake: number }> }; href: string; tag: string }) {
+export function InFlightCard({ m, href, tag }: { m: { argument: string; status: string; odds: number | null; poolSOL: number; participants: Array<{ name: string; handle: string; side: string; stakeSOL: number }> }; href: string; tag: string }) {
   return (
     <Link href={href} className="group relative block rounded-3xl" aria-label={m.argument}>
       <motion.div
         whileHover={{ y: -3 }}
         transition={{ duration: 0.5, ease: EASE }}
-        className="animate-pulse-violet rounded-3xl p-5"
+        className="animate-pulse-violet glass edge-glow rounded-3xl p-5"
         style={{
-          background: "linear-gradient(160deg, rgba(124,92,255,0.14), rgba(255,255,255,0.02) 55%, rgba(255,255,255,0.04))",
-          border: "1px solid rgba(167,139,250,0.35)",
-          backdropFilter: "blur(20px)",
-          boxShadow: "0 24px 55px -22px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.06)",
+          background:
+            "linear-gradient(160deg, rgba(124,92,255,0.14), rgba(255,255,255,0.02) 55%, rgba(255,255,255,0.04))",
         }}
       >
         <div className="flex items-center justify-between gap-3">
@@ -154,7 +160,7 @@ export function InFlightCard({ m, href, tag }: { m: { argument: string; status: 
               {tag}
             </span>
             <span className="flex items-center gap-1.5 font-mono text-[9px] tracking-[0.24em] uppercase text-violet-neon/90">
-              <span className="h-1.5 w-1.5 rounded-full bg-violet-neon shadow-[0_0_8px_2px_rgba(167,139,250,0.6)]" />
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-violet-neon shadow-[0_0_8px_2px_rgba(167,139,250,0.6)]" />
               YOUR ARGUMENT
             </span>
           </span>
@@ -165,19 +171,7 @@ export function InFlightCard({ m, href, tag }: { m: { argument: string; status: 
           {m.argument}
           <span className="text-violet-neon/80">”</span>
         </p>
-        <div className="mt-4 flex items-center gap-2">
-          {m.participants.map((p, i) => (
-            <span key={p.handle} className={`flex min-w-0 items-center gap-2 ${i === 1 ? "ml-auto flex-row-reverse text-right" : ""}`}>
-              <Avatar handle={p.handle} name={p.name} size="sm" />
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate font-mono text-[10px] text-white/60">{p.handle}</span>
-                <span className={`block font-mono text-[9px] tracking-[0.16em] ${p.side === "YES" ? "text-violet-neon/80" : "text-white/40"}`}>
-                  {p.side} · {p.stake.toFixed(2)} SOL
-                </span>
-              </span>
-            </span>
-          ))}
-        </div>
+        <Participants participants={m.participants} fmtStake={(n) => n.toFixed(2)} />
         <div className="rule-dashed mt-4 flex items-center justify-between pt-3">
           <span className="font-mono text-[10px] tracking-[0.18em] text-white/55">
             {m.status === "NEGOTIATING"

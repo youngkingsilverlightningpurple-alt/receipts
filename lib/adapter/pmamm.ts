@@ -251,6 +251,9 @@ export class PmAmmAdapter implements MarketAdapter {
       /** lamports the payer must hold (for the pre-flight balance check). */
       requireLamports?: number;
       signerWallet?: AdapterSigner | null;
+      /** Record the signature the moment it exists, not only after confirm —
+       *  a tx that lands after a confirm-timeout replays instead of re-burning. */
+      logOnBroadcast?: { marketId: string; op: string };
     },
   ): Promise<TxResult> {
     const progress = opts.progress;
@@ -311,14 +314,25 @@ export class PmAmmAdapter implements MarketAdapter {
     let signature: string;
     const wallet = opts.signerWallet ?? this.signer;
 
-    if (opts.extraSigners && opts.extraSigners.length > 0 && (!wallet || opts.signerWallet === null)) {
-      // Local-keypair flow (settle / refund / close sweeps) — signs
-      // in-process, broadcasts, confirms. No wallet popup mid-resolution.
+    if (opts.extraSigners && opts.extraSigners.length > 0) {
+      // Local keypairs (the vault) sign in-process first. When a wallet is
+      // connected it co-signs as FEE PAYER — the vault moves the stakes
+      // exactly, the wallet covers the network fee. No wallet popup stalls
+      // mid-resolution unless the fee-payer signature is genuinely needed.
       try {
         tx.sign(opts.extraSigners);
-        const serialized = tx.serialize();
-        progress?.({ op, stage: "BROADCASTING", label: "Broadcasting…", detail: opts.memo.slice(0, 42) });
-        signature = await connection.sendRawTransaction(serialized, { skipPreflight: false });
+        if (wallet) {
+          progress?.({ op, stage: "SIGNING", label: "Awaiting fee-payer signature…" });
+          const coSigned = (await withSignTimeout(wallet.sign(tx), "signTransaction")) as VersionedTransaction;
+          const serializedTx = coSigned.serialize();
+          progress?.({ op, stage: "BROADCASTING", label: "Broadcasting…", detail: opts.memo.slice(0, 42) });
+          signature = await connection.sendRawTransaction(serializedTx, { skipPreflight: false });
+        } else {
+          // Vault-only fallback: the vault is both source and fee payer.
+          const serialized = tx.serialize();
+          progress?.({ op, stage: "BROADCASTING", label: "Broadcasting…", detail: opts.memo.slice(0, 42) });
+          signature = await connection.sendRawTransaction(serialized, { skipPreflight: false });
+        }
       } catch (e) {
         throw toAdapterError(e);
       }
@@ -333,6 +347,7 @@ export class PmAmmAdapter implements MarketAdapter {
           // Wallet-broadcast path: signing and sending happen in the wallet.
           const sent = await withSignTimeout(wallet.signAndSend(tx), "signAndSendTransaction");
           signature = sent.signature;
+          if (opts.logOnBroadcast) this.logTx(opts.logOnBroadcast.marketId, opts.logOnBroadcast.op, signature);
           progress?.({ op, stage: "CONFIRMING", label: "Confirming…", signature });
           return await this.confirm(connection, op, signature, blockhash, lastValidBlockHeight, progress);
         }
@@ -351,6 +366,10 @@ export class PmAmmAdapter implements MarketAdapter {
     }
 
     if (!signature) throw new AdapterError("TRANSACTION_FAILED", { detail: "no signature after signing" });
+    // The signature exists the moment it is broadcast — record it now so a
+    // confirm-timeout that lands late replays idempotently instead of
+    // leaving an orphaned vault and a retry that re-burns fees.
+    if (opts.logOnBroadcast) this.logTx(opts.logOnBroadcast.marketId, opts.logOnBroadcast.op, signature);
     progress?.({ op, stage: "BROADCASTING", label: "Broadcasting…", signature });
     return await this.confirm(connection, op, signature, blockhash, lastValidBlockHeight, progress);
   }
@@ -750,14 +769,27 @@ export class PmAmmAdapter implements MarketAdapter {
     }
 
     const op = req.kind === "REFUND" ? "refund" : "settle";
+    // Fee economics: the connected wallet pays the network fee while the
+    // vault sweeps the stakes EXACTLY. A vault that is both source and fee
+    // payer cannot afford a full-balance sweep (balance + fee > balance),
+    // which would fail the only live settlement path; hybrid signing keeps
+    // the amounts exact and drains the vault to zero — no stranded dust.
+    if (!this.signer) {
+      throw new AdapterError("WALLET_NOT_CONNECTED", {
+        userMessage: "Settlement needs the funding wallet connected for network fees.",
+        hint: "Connect a wallet from the header — the vault sweep itself needs no signature from you.",
+      });
+    }
+    const feePayer = new PublicKey(this.signer.publicKey);
     const result = await this.runTx(op, {
-      payer: vault.publicKey,
+      payer: feePayer,
       instructions,
       memo,
-      extraSigners: [vault], // vault signs locally — no wallet popup mid-resolution
+      extraSigners: [vault], // vault signs the sweep in-process — no wallet popup mid-resolution
       progress: onProgress,
-      requireLamports: 0, // the vault IS the source
-      signerWallet: null,
+      requireLamports: feePayer.equals(vault.publicKey) ? 0 : 10_000, // fee-payer headroom probe
+      signerWallet: this.signer,
+      logOnBroadcast: { marketId: req.marketId, op },
     });
 
     this.patchEntry(req.marketId, (e) => {

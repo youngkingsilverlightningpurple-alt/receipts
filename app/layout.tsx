@@ -69,6 +69,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${plexMono.variable}`}>
       <body className="min-h-screen bg-obsidian font-sans text-white antialiased">
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
         <WalletProvider>
           <MarketProvider>
             <SocialProvider>
@@ -78,7 +81,7 @@ export default function RootLayout({
                 {/* the breath + attention light — one quiet layer */}
                 <BreathRoot />
                 <SiteHeader />
-                <main className="relative z-10">{children}</main>
+                <main id="main" className="relative z-10">{children}</main>
                 <SiteFooter />
                 {/* the living floor — floating notifications, never blocking */}
                 <ActivityToasts />

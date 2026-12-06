@@ -122,7 +122,128 @@ function detectWallets(): DetectedWallet[] {
   push("okx", "OKX Wallet", okx?.solana);
   const generic = w.solana as WalletProviderAPI | undefined;
   push("solana", "Solana Wallet", generic);
+
+  /* Wallet Standard (spec v1) — wallets that register with the standard
+     and may inject NO window global at all. Adapted behind the same
+     WalletProviderAPI shape so connect/sign/events flow unchanged.       */
+  const seenNames = new Set(found.map((f) => f.name.toLowerCase()));
+  for (const sw of registeredStandardWallets()) {
+    const name = (sw.name ?? "Wallet").trim() || "Wallet";
+    if (seenNames.has(name.toLowerCase())) continue; // injected provider wins — richer API
+    seenNames.add(name.toLowerCase());
+    const adapted = adaptStandardWallet(sw);
+    if (adapted) {
+      const id = `standard:${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+      push(id, name, adapted);
+    }
+  }
   return found;
+}
+
+/* ── Wallet Standard adaptation ────────────────────────────────────── */
+
+/** Shape of a wallet-standard wallet, as loose as the spec's optional features. */
+interface StandardWallet {
+  name?: string;
+  icon?: string;
+  version?: string;
+  chains?: string[];
+  accounts?: { address?: string; publicKey?: Uint8Array }[];
+  features?: Record<string, unknown>;
+  connect?: (opts?: unknown) => Promise<{ accounts?: { address?: string }[] } | void>;
+}
+
+interface StandardConnectFeature {
+  connect?: (opts?: { silent?: boolean }) => Promise<{ accounts?: { address?: string }[] }>;
+}
+interface StandardDisconnectFeature {
+  disconnect?: () => Promise<void>;
+}
+interface StandardEventsFeature {
+  on?: (event: string, listener: (...args: unknown[]) => void) => void;
+  off?: (event: string, listener: (...args: unknown[]) => void) => void;
+}
+interface StandardSignTransactionFeature {
+  signTransaction?: (input: { transaction: VersionedTransaction; account?: unknown }) => Promise<{ signedTransaction?: VersionedTransaction }>;
+}
+
+/** Every registered standard wallet, from both the backing registry and
+ *  the registration event — some environments only expose one of them. */
+function registeredStandardWallets(): StandardWallet[] {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return [];
+  const out: StandardWallet[] = [];
+  try {
+    const nav = navigator as Navigator & { wallets?: { get?: () => StandardWallet[] } };
+    const list = nav.wallets?.get?.() ?? [];
+    if (Array.isArray(list)) out.push(...list);
+  } catch {
+    /* registry unavailable — the event path below still works */
+  }
+  return out;
+}
+
+/** handler → its wallet-standard "change" wrapper, so removeListener is real. */
+const standardListenerWrappers = new WeakMap<(...args: unknown[]) => void, (...args: unknown[]) => void>();
+
+/** Wrap a wallet-standard wallet into the injected-provider shape the app
+ *  already speaks. Returns null when the wallet cannot connect at all. */
+function adaptStandardWallet(sw: StandardWallet): WalletProviderAPI | null {
+  if (!sw || typeof sw !== "object" || typeof sw.name !== "string") return null;
+  const features = (sw.features ?? {}) as Record<string, unknown>;
+  const connectFeature = features["standard:connect"] as StandardConnectFeature | undefined;
+  const disconnectFeature = features["standard:disconnect"] as StandardDisconnectFeature | undefined;
+  const eventsFeature = features["standard:events"] as StandardEventsFeature | undefined;
+  const signFeature = features["solana:signTransaction"] as StandardSignTransactionFeature | undefined;
+  const connectFn =
+    (typeof connectFeature?.connect === "function" ? connectFeature.connect.bind(connectFeature) : null) ??
+    (typeof sw.connect === "function" ? sw.connect.bind(sw) : null);
+  if (!connectFn) return null;
+
+  const currentAddress = (): string | null => {
+    const addr = sw.accounts?.[0]?.address;
+    return typeof addr === "string" && addr.length >= 32 ? addr : null;
+  };
+
+  return {
+    connect: async (opts) => {
+      const res = await connectFn(opts?.onlyIfTrusted ? { silent: true } : undefined);
+      const addr = res?.accounts?.[0]?.address ?? currentAddress();
+      return { publicKey: addr ?? "" };
+    },
+    disconnect: async () => {
+      try {
+        await disconnectFeature?.disconnect?.();
+      } catch {
+        /* the local session ends regardless */
+      }
+    },
+    signTransaction: async (tx) => {
+      if (typeof signFeature?.signTransaction !== "function") {
+        throw new Error("wallet does not support transaction signing");
+      }
+      const out = await signFeature.signTransaction({ transaction: tx, account: sw.accounts?.[0] });
+      return out?.signedTransaction ?? tx;
+    },
+    on: (event, handler) => {
+      if (typeof eventsFeature?.on !== "function") return;
+      const wrapped = (...args: unknown[]) => {
+        const change = args[0] as { accounts?: { address?: string }[] } | undefined;
+        if (event === "accountChanged") {
+          const addr = change?.accounts?.[0]?.address;
+          if (typeof addr === "string" && addr.length >= 32) handler(addr);
+        } else if (event === "disconnect") {
+          if (Array.isArray(change?.accounts) && change.accounts.length === 0) handler();
+        }
+      };
+      standardListenerWrappers.set(handler, wrapped);
+      eventsFeature.on("change", wrapped);
+    },
+    removeListener: (event, handler) => {
+      const wrapped = standardListenerWrappers.get(handler);
+      if (wrapped && typeof eventsFeature?.off === "function") eventsFeature.off("change", wrapped);
+      standardListenerWrappers.delete(handler);
+    },
+  };
 }
 
 function detectByName(id: string): DetectedWallet | null {
@@ -203,7 +324,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
     /* Wallet Standard: extensions can register AFTER first paint (MV3
        service workers inject late). Re-scan whenever one arrives so the
-       picker and the silent reconnect both see the full room. */
+       picker and the silent reconnect both see the full room — including
+       standard wallets that never inject a window global. */
     const onStandardWallet = () => {
       if (cancelled) return;
       const next = scan();
@@ -211,6 +333,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       trySilentReconnect(next);
     };
     window.addEventListener("wallet-standard:app-registered", onStandardWallet);
+    /* The event payload itself (detail.wallets) lands in navigator.wallets,
+       which detectWallets() reads — the listener above re-scans it. */
 
     return () => {
       cancelled = true;

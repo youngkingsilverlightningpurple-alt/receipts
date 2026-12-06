@@ -8,7 +8,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
 import { EASE } from "@/lib/motion";
-import { IconXSmall, ReceiptGlyph } from "./icons";
+import { useMotionIntel } from "@/lib/motion-intel/engine";
+import { IconSearch, IconSpark, IconXSmall, ReceiptGlyph } from "./icons";
 
 export function BottomSheet({
   open,
@@ -148,6 +149,9 @@ export function EmptyState({
   action?: ReactNode;
   variant?: "search" | "quiet" | "receipts";
 }) {
+  /* Stillness preference reads from the intelligence layer — the
+     constellation holds one calm frame instead of looping forever. */
+  const { snap } = useMotionIntel();
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -159,11 +163,11 @@ export function EmptyState({
         border: "1px dashed rgba(255,255,255,0.14)",
       }}
     >
-      {/* orbiting glyphs — quiet constellation */}
+      {/* orbiting glyphs — quiet constellation (state-gated, never timers) */}
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         <motion.span
           className="absolute left-1/2 top-10 -translate-x-1/2 text-violet-neon/50"
-          animate={{ y: [0, -8, 0], rotate: [0, 4, 0] }}
+          animate={snap.reducedMotion ? undefined : { y: [0, -8, 0], rotate: [0, 4, 0] }}
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
         >
           <ReceiptGlyph className="h-9 w-9" />
@@ -171,23 +175,18 @@ export function EmptyState({
         {variant === "search" && (
           <>
             <motion.span
-              className="absolute left-[22%] top-[46%] text-white/25"
-              animate={{ y: [0, -10, 0] }}
+              className="absolute left-[22%] top-[46%] text-white/40"
+              animate={snap.reducedMotion ? undefined : { y: [0, -10, 0] }}
               transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 1 }}
             >
-              <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-                <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.4" />
-                <path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
+              <IconSearch className="h-5 w-5" />
             </motion.span>
             <motion.span
-              className="absolute right-[20%] top-[30%] text-gold-soft/40"
-              animate={{ y: [0, 8, 0] }}
+              className="absolute right-[20%] top-[30%] text-gold-soft/50"
+              animate={snap.reducedMotion ? undefined : { y: [0, 8, 0] }}
               transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
             >
-              <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
-                <path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-              </svg>
+              <IconSpark className="h-4 w-4" />
             </motion.span>
           </>
         )}

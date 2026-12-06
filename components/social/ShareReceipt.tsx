@@ -122,6 +122,7 @@ export default function ShareReceipt({
   const [linkDone, setLinkDone] = useState<CopyState>("idle");
   const [proofDone, setProofDone] = useState<CopyState>("idle");
   const [imgDone, setImgDone] = useState<CopyState>("idle");
+  const [dcDone, setDcDone] = useState<CopyState>("idle");
   const [exporting, setExporting] = useState(false);
 
   /* The share link carries the receipt itself — compact JSON in the URL,
@@ -172,12 +173,13 @@ export default function ShareReceipt({
 
   const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
   const tgHref = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
-  // Discord has no web intent — copy + open, the honest path
+  // Discord has no web intent — copy + open, the honest path. Its own
+  // confirmation state: "Copy link ✓" never speaks for Discord's copy.
   const onDiscord = async () => {
     await copyText(`${shareText} ${shareUrl}`);
     window.open("https://discord.com/channels/@me", "_blank", "noopener,noreferrer");
-    setLinkDone("done");
-    window.setTimeout(() => setLinkDone("idle"), 2200);
+    setDcDone("done");
+    window.setTimeout(() => setDcDone("idle"), 2200);
   };
 
   return (
@@ -237,7 +239,7 @@ export default function ShareReceipt({
           <ShareButton key="img" label={imgDone === "done" ? "Saved" : exporting ? "Rendering…" : "Download image"} icon={IconDownload} onClick={onDownload} done={imgDone === "done"} doneLabel="Saved" disabled={exporting} />,
           <ShareButton key="x" label="Share on X" icon={IconXPost} href={xHref} />,
           <ShareButton key="tg" label="Telegram" icon={IconSend} href={tgHref} />,
-          <ShareButton key="dc" label="Discord" icon={IconChat} onClick={onDiscord} />,
+          <ShareButton key="dc" label="Discord" icon={IconChat} onClick={onDiscord} done={dcDone === "done"} doneLabel="Copied — paste it in Discord" />,
         ].map((btn, i) => (
           <motion.div
             key={i}
@@ -252,11 +254,11 @@ export default function ShareReceipt({
       </motion.div>
 
       <div className="rule-dashed mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4">
-        <span className="flex min-w-0 items-center gap-2 font-mono text-[10px] tracking-[0.18em] text-white/35">
+        <span className="flex min-w-0 items-center gap-2 font-mono text-[10px] tracking-[0.18em] text-white/45">
           <IconCopy className="h-3.5 w-3.5" />
           <span className="tnum truncate">{shareUrl}</span>
         </span>
-        <span className="font-mono text-[9px] tracking-[0.26em] text-white/30">
+        <span className="font-mono text-[9px] tracking-[0.26em] text-white/45">
           1200×630 CARD · PROOF INCLUDED
         </span>
       </div>

@@ -1,0 +1,1009 @@
+     1→"use client";
+     2→
+     3→/* ── Receipts · Truth Engine · Store ─────────────────────────────────
+     4→   The ONLY bridge between the UI and the pure engine — and, since
+     5→   Phase 3, the only bridge between the engine and the MARKET ADAPTER.
+     6→
+     7→   Architecture (never violated):
+     8→     UI  →  this store  →  Truth Engine (pure)
+     9→                      ↘  Market Adapter (demo | pm-AMM)  →  Solana
+    10→
+    11→   React components never import blockchain code. Every chain fact
+    12→   arrives through state; every chain action through these actions.
+    13→
+    14→   Persistence: localStorage survives judge refreshes mid-demo, and
+    15→   now carries the chain state with it — signatures, addresses, and
+    16→   the proof all restore exactly. Recovery: a refresh during RESOLVING
+    17→   exposes "Resume finalization"; an interrupted chain op leaves the
+    18→   local market at its last valid status and one retry action
+    19→   completes the missing step — local state is never corrupted.      */
+    20→
+    21→import {
+    22→  createContext,
+    23→  useCallback,
+    24→  useContext,
+    25→  useEffect,
+    26→  useMemo,
+    27→  useRef,
+    28→  useState,
+    29→  type ReactNode,
+    30→} from "react";
+    31→import type { Market } from "./types";
+    32→import { createMarket, createCustomMarket } from "./market";
+    33→import { transition } from "./stateMachine";
+    34→import {
+    35→  submitOffer,
+    36→  agree,
+    37→  fallbackToSeed,
+    38→  commitToVault,
+    39→  seedVault,
+    40→  canAgree,
+    41→  meetPoint,
+    42→  currentPositions,
+    43→  countersRemaining,
+    44→} from "./negotiation";
+    45→import {
+    46→  openResolution,
+    47→  submitEvidence,
+    48→  postChallenge,
+    49→  attestQuorum,
+    50→  closeChallenge,
+    51→  finalize,
+    52→} from "./resolution";
+    53→import { generateReceipt, attachReceiptChain, verifyReceipt } from "./receipt";
+    54→import { CANONICAL_SCENARIO, matchScenario, scriptFor } from "./scenarios";
+    55→import { NegotiationError } from "./negotiation";
+    56→import { getAdapter } from "@/lib/adapter";
+    57→import { serializeError, AdapterError } from "@/lib/adapter/errors";
+    58→import { txExplorerUrl, resolveConfig } from "@/lib/adapter/config";
+    59→import type { ChainOp, ProofCheck, ProgressSink, TxStage, ParticipantSeed } from "@/lib/adapter/types";
+    60→import type { ReceiptChain } from "./types";
+    61→import { useWallet } from "@/lib/wallet/wallet";
+    62→
+    63→/** Adapter seed DTO from engine participants (fixed 2-tuple). */
+    64→function seedParticipants(ps: Market["participants"]): [ParticipantSeed, ParticipantSeed] {
+    65→  return [
+    66→    { id: ps[0].id, handle: ps[0].handle, side: ps[0].side, openOdds: ps[0].openOdds, stakeSOL: ps[0].stake },
+    67→    { id: ps[1].id, handle: ps[1].handle, side: ps[1].side, openOdds: ps[1].openOdds, stakeSOL: ps[1].stake },
+    68→  ];
+    69→}
+    70→
+    71→const STORAGE_KEY = "receipts.demo.v1";
+    72→
+    73→export interface DemoLogEntry {
+    74→  stage: string;
+    75→  label: string;
+    76→  detail?: string;
+    77→  at: number;
+    78→}
+    79→
+    80→/* ── Chain progress — the transaction UX state ─────────────────────── */
+    81→
+    82→export interface ChainError {
+    83→  code: string;
+    84→  userMessage: string;
+    85→  hint?: string;
+    86→  retryable: boolean;
+    87→  op: ChainOp | null;
+    88→}
+    89→
+    90→export interface ChainProgressState {
+    91→  op: ChainOp | null;
+    92→  stage: TxStage | null;
+    93→  label: string | null;
+    94→  detail: string | null;
+    95→  signature: string | null;
+    96→  error: ChainError | null;
+    97→}
+    98→
+    99→const IDLE_PROGRESS: ChainProgressState = {
+   100→  op: null,
+   101→  stage: null,
+   102→  label: null,
+   103→  detail: null,
+   104→  signature: null,
+   105→  error: null,
+   106→};
+   107→
+   108→interface StoreValue {
+   109→  hydrated: boolean;
+   110→  market: Market | null;
+   111→  demo: { running: boolean; stage: string | null; log: DemoLogEntry[] };
+   112→  /** Chain plumbing — which adapter, live progress, verification. */
+   113→  chain: {
+   114→    adapterId: "demo" | "pmamm" | null;
+   115→    network: string | null;
+   116→    isLiveChain: boolean;
+   117→    progress: ChainProgressState;
+   118→    busy: boolean;
+   119→    proof: { checking: boolean; result: ProofCheck | null };
+   120→    requiresWallet: boolean;
+   121→  };
+   122→  derived: {
+   123→    positions: { a: number; b: number } | null;
+   124→    canAgree: boolean;
+   125→    meetPoint: number | null;
+   126→    countersLeft: Record<string, number>;
+   127→  };
+   128→  actions: {
+   129→    forge: (argument: string) => Promise<void>;
+   130→    openNegotiation: () => void;
+   131→    offer: (participantId: string, probability: number) => void;
+   132→    lock: () => void;
+   133→    fallback: () => void;
+   134→    commit: () => Promise<void>;
+   135→    runFullResolution: (simulateFailure?: boolean) => Promise<void>;
+   136→    resumeFinalization: (simulateFailure?: boolean) => Promise<void>;
+   137→    mintReceipt: () => Promise<void>;
+   138→    /** One retry action, driven by state — always lands on a valid status. */
+   139→    retryChain: () => Promise<void>;
+   140→    verifyProof: () => Promise<void>;
+   141→    reset: () => void;
+   142→  };
+   143→}
+   144→
+   145→const StoreContext = createContext<StoreValue | null>(null);
+   146→
+   147→const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+   148→
+   149→function persist(market: Market | null) {
+   150→  try {
+   151→    if (market === null) window.localStorage.removeItem(STORAGE_KEY);
+   152→    else window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ market }));
+   153→  } catch {
+   154→    /* storage unavailable — demo continues in-memory */
+   155→  }
+   156→}
+   157→
+   158→/** Every status the state machine can legally hold — corrupt stored
+   159→ *  markets (old schema, hand-edited, foreign builds) are discarded. */
+   160→const VALID_STATUSES: ReadonlySet<string> = new Set([
+   161→  "DRAFT", "CREATED", "NEGOTIATING", "LOCKED", "LIVE", "RESOLVING", "RESOLVED", "RECEIPT_GENERATED",
+   162→]);
+   163→
+   164→function loadStored(): Market | null {
+   165→  try {
+   166→    const raw = window.localStorage.getItem(STORAGE_KEY);
+   167→    if (!raw) return null;
+   168→    const parsed = JSON.parse(raw) as { market?: Market };
+   169→    const m = parsed.market;
+   170→    const ok =
+   171→      !!m &&
+   172→      typeof m.id === "string" &&
+   173→      typeof m.no === "string" &&
+   174→      typeof m.argument === "string" &&
+   175→      typeof m.status === "string" && VALID_STATUSES.has(m.status) &&
+   176→      Array.isArray(m.history) &&
+   177→      Array.isArray(m.evidence) &&
+   178→      Array.isArray(m.challenges) &&
+   179→      Array.isArray(m.participants) && m.participants.length === 2 &&
+   180→      m.participants.every(
+   181→        (p) => p && typeof p.id === "string" && typeof p.stake === "number" && Number.isFinite(p.stake) && p.stake > 0,
+   182→      ) &&
+   183→      !!m.negotiation && typeof m.negotiation === "object" && Array.isArray(m.negotiation.offers);
+   184→    if (ok) return m;
+   185→    return null;
+   186→  } catch {
+   187→    return null;
+   188→  }
+   189→}
+   190→
+   191→export function MarketProvider({ children }: { children: ReactNode }) {
+   192→  const { address: walletAddress, status: walletStatus } = useWallet();
+   193→
+   194→  const [market, setMarketState] = useState<Market | null>(null);
+   195→  const [hydrated, setHydrated] = useState(false);
+   196→  const [demo, setDemo] = useState<{ running: boolean; stage: string | null; log: DemoLogEntry[] }>({
+   197→    running: false,
+   198→    stage: null,
+   199→    log: [],
+   200→  });
+   201→  const [progress, setProgress] = useState<ChainProgressState>(IDLE_PROGRESS);
+   202→  const [proof, setProof] = useState<{ checking: boolean; result: ProofCheck | null }>({
+   203→    checking: false,
+   204→    result: null,
+   205→  });
+   206→  const [adapterInfo, setAdapterInfo] = useState<{ adapterId: "demo" | "pmamm" | null; network: string | null; isLiveChain: boolean }>({
+   207→    adapterId: null,
+   208→    network: null,
+   209→    isLiveChain: false,
+   210→  });
+   211→
+   212→  const ref = useRef<Market | null>(null);
+   213→  const runningRef = useRef(false);
+   214→  const chainBusyRef = useRef(false);
+   215→
+   216→  /* Hydrate once on mount. No market stored → seed the canonical
+   217→     demo market so every locked screen renders its locked content. */
+   218→  useEffect(() => {
+   219→    let m = loadStored();
+   220→    if (!m) {
+   221→      m = createMarket(CANONICAL_SCENARIO, { no: "0042" });
+   222→      persist(m);
+   223→    }
+   224→    ref.current = m;
+   225→    setMarketState(m);
+   226→    setHydrated(true);
+   227→
+   228→    const cfg = resolveConfig();
+   229→    setAdapterInfo({ adapterId: cfg.adapter, network: cfg.network, isLiveChain: cfg.network !== "development" });
+   230→  }, []);
+   231→
+   232→  const apply = useCallback((fn: (m: Market) => Market) => {
+   233→    const cur = ref.current;
+   234→    if (!cur) return null;
+   235→    const next = fn(cur);
+   236→    ref.current = next;
+   237→    setMarketState(next);
+   238→    persist(next);
+   239→    return next;
+   240→  }, []);
+   241→
+   242→  const logStage = useCallback((stage: string, label: string, detail?: string) => {
+   243→    setDemo((d) => ({
+   244→      ...d,
+   245→      stage,
+   246→      log: [...d.log, { stage, label, detail, at: Date.now() }],
+   247→    }));
+   248→  }, []);
+   249→
+   250→  /* ── Chain plumbing ──────────────────────────────────────────────── */
+   251→
+   252→  const sink = useCallback((op: ChainOp) => {
+   253→    const onProgress: ProgressSink = (p) => {
+   254→      setProgress({
+   255→        op,
+   256→        stage: p.stage,
+   257→        label: p.label,
+   258→        detail: p.detail ?? null,
+   259→        signature: p.signature ?? null,
+   260→        error: null,
+   261→      });
+   262→    };
+   263→    return onProgress;
+   264→  }, []);
+   265→
+   266→  const failProgress = useCallback((op: ChainOp | null, e: unknown) => {
+   267→    const s = serializeError(e);
+   268→    setProgress((prev) => ({
+   269→      op,
+   270→      stage: null,
+   271→      label: null,
+   272→      detail: null,
+   273→      signature: prev.signature,
+   274→      error: { ...s, op },
+   275→    }));
+   276→  }, []);
+   277→
+   278→  /** Attach chain facts to the local market after a confirmed op.
+   279→   *  forMarketId: long-running ops must never contaminate a market that
+   280→   *  was forged while the request was in flight. */
+   281→  const attachChain = useCallback(
+   282→    (patch: Partial<NonNullable<Market["chain"]>>, opSignatures: Partial<Record<string, string>> = {}, forMarketId?: string) => {
+   283→      apply((m) => {
+   284→        if (forMarketId && m.id !== forMarketId) return m;
+   285→        const base: Market["chain"] = m.chain ?? {
+   286→          adapter: "demo",
+   287→          network: "development",
+   288→          marketAddress: null,
+   289→          vaultAddress: null,
+   290→          settlementAddress: null,
+   291→          signatures: {},
+   292→          chainStatus: null,
+   293→          confirmedAt: null,
+   294→        };
+   295→        const merged: Market["chain"] = {
+   296→          ...base,
+   297→          ...patch,
+   298→          signatures: { ...base.signatures, ...opSignatures },
+   299→        };
+   300→        return { ...m, chain: merged };
+   301→      });
+   302→    },
+   303→    [apply],
+   304→  );
+   305→
+   306→  /** The full settlement sweep — adapter call, then receipt mint with chain.
+   307→   *  Reentrancy-safe: chainBusyRef is held for the entire sweep, so fast
+   308→   *  double-clicks can never broadcast two settlements. */
+   309→  const settleAndMint = useCallback(
+   310→    async (mkt: Market, opts: { simulateFailure?: boolean; log?: boolean } = {}): Promise<boolean> => {
+   311→      if (!mkt.resolution || chainBusyRef.current) return false;
+   312→      chainBusyRef.current = true;
+   313→      const marketId = mkt.id;
+   314→      try {
+   315→        const kind = mkt.resolution.kind;
+   316→        const adapter = await getAdapter();
+   317→        const cfg = adapter.config();
+   318→
+   319→        if (opts.log) {
+   320→          logStage(
+   321→            "SETTLE",
+   322→            kind === "PAYOUT" ? "SETTLEMENT AUTHORIZED" : "REFUND AUTHORIZED",
+   323→            kind === "PAYOUT" ? "vault sweep → the truth" : "vault sweep → stakes returned",
+   324→          );
+   325→        }
+   326→
+   327→        // In this build the funding wallet is the settlement destination:
+   328→        // both stakes originate from one wallet, so payout and refunds sweep
+   329→        // back to it. When both participants connect wallets, the adapter
+   330→        // already carries real per-participant destinations.
+   331→        const destination = walletAddress ?? null;
+   332→        if (adapter.isLiveChain() && !destination) {
+   333→          failProgress("settle", new Error("wallet missing"));
+   334→          setProgress((prev) => ({
+   335→            ...prev,
+   336→            error: {
+   337→              code: "WALLET_NOT_CONNECTED",
+   338→              userMessage: "Connect the wallet that funded this market to settle on-chain.",
+   339→              hint: "Demo mode settles without a wallet.",
+   340→              retryable: false,
+   341→              op: "settle",
+   342→            },
+   343→          }));
+   344→          return false;
+   345→        }
+   346→
+   347→        // THE INVARIANT, ON A LIVE CHAIN: this single-wallet build cannot
+   348→        // prove the connected wallet IS the resolved winner. The protocol
+   349→        // refuses to pay a proxy — it fails to pay instead. It can never
+   350→        // wrongfully pay.
+   351→        if (kind === "PAYOUT" && adapter.isLiveChain()) {
+   352→          failProgress(
+   353→            "settle",
+   354→            new AdapterError("ADAPTER_UNAVAILABLE", {
+   355→              userMessage: "Payout needs the resolved winner's own wallet connected.",
+   356→              hint: "The protocol refuses to pay a proxy — the stakes stay vaulted until the winner's wallet signs.",
+   357→              detail: `winnerId=${mkt.resolution.winnerId} cannot be proven to own ${String(destination).slice(0, 8)}…`,
+   358→            }),
+   359→          );
+   360→          return false;
+   361→        }
+   362→
+   363→        // Exact per-participant refund sweep (each stake returns to its
+   364→        // owner) — falls back to the uniform sweep when stakes are equal.
+   365→        const refundLines =
+   366→          kind === "REFUND" && mkt.resolution.refund?.amountsSOL && destination
+   367→            ? Object.entries(mkt.resolution.refund.amountsSOL).map(([participantId, amountSOL]) => ({
+   368→                participantId,
+   369→                amountSOL,
+   370→                toAddress: destination,
+   371→              }))
+   372→            : null;
+   373→
+   374→        const result =
+   375→          kind === "PAYOUT"
+   376→            ? await adapter.settle(
+   377→                {
+   378→                  marketId,
+   379→                  kind: "PAYOUT",
+   380→                  winnerId: mkt.resolution.winnerId,
+   381→                  winnerAddress: destination,
+   382→                  payoutSOL: mkt.resolution.payout?.amountSOL ?? null,
+   383→                  refundEachSOL: null,
+   384→                  refundAddresses: destination ? [destination] : [],
+   385→                },
+   386→                sink("settle"),
+   387→              )
+   388→            : await adapter.refund(
+   389→                {
+   390→                  marketId,
+   391→                  kind: "REFUND",
+   392→                  winnerId: null,
+   393→                  winnerAddress: null,
+   394→                  payoutSOL: null,
+   395→                  refundEachSOL: mkt.resolution.refund?.amountEachSOL ?? null,
+   396→                  refundAddresses: destination ? [destination] : [],
+   397→                  refundLines: refundLines ?? undefined,
+   398→                },
+   399→                sink("settle"),
+   400→              );
+   401→
+   402→        const chainBlock: ReceiptChain = {
+   403→          network: cfg.network,
+   404→          adapter: adapter.id,
+   405→          marketAddress: mkt.chain?.marketAddress ?? result.settlementAddress,
+   406→          settlementAddress: result.settlementAddress,
+   407→          transactionSignature: result.signature,
+   408→          createSignature: mkt.chain?.signatures.create ?? null,
+   409→          seedSignature: mkt.chain?.signatures.seed ?? null,
+   410→          publishSignature: mkt.chain?.signatures.publish ?? null,
+   411→          explorerUrl: txExplorerUrl(cfg.network, result.signature),
+   412→          confirmationTime: result.confirmedAt,
+   413→          proofIdentifier: kind === "PAYOUT" ? "RECEIPTS|SETTLE|v1|kind=PAYOUT" : "RECEIPTS|SETTLE|v1|kind=REFUND",
+   414→        };
+   415→
+   416→        attachChain(
+   417→          {
+   418→            settlementAddress: result.settlementAddress,
+   419→            chainStatus: kind === "PAYOUT" ? "SETTLED" : "REFUNDED",
+   420→            confirmedAt: result.confirmedAt,
+   421→          },
+   422→          { settle: result.signature },
+   423→          marketId,
+   424→        );
+   425→
+   426→        if (opts.log) {
+   427→          logStage("SETTLE", "SETTLEMENT CONFIRMED", result.signature.slice(0, 12) + "…");
+   428→        }
+   429→
+   430→        // 6 · the receipt mints — immutable, proof-committed, chain-sealed.
+   431→        //     Identity-guarded: a market forged mid-settlement is untouched.
+   432→        apply((m) =>
+   433→          m.id !== marketId
+   434→            ? m
+   435→            : m.receipt
+   436→              ? attachReceiptChain(m, chainBlock)
+   437→              : generateReceipt(m, Date.now(), chainBlock).market,
+   438→        );
+   439→        setProgress(IDLE_PROGRESS);
+   440→        return true;
+   441→      } catch (e) {
+   442→        failProgress("settle", e);
+   443→        return false;
+   444→      } finally {
+   445→        chainBusyRef.current = false;
+   446→      }
+   447→    },
+   448→    [apply, attachChain, failProgress, logStage, sink, walletAddress],
+   449→  );
+   450→
+   451→  /* ── Actions ─────────────────────────────────────────────────────── */
+   452→
+   453→  /** Anchor an already-minted market with the adapter (idempotent). */
+   454→  const anchorCreation = useCallback(
+   455→    async (mkt: Market) => {
+   456→      try {
+   457→        const adapter = await getAdapter();
+   458→        const cfg = adapter.config();
+   459→        const result = await adapter.createMarket(
+   460→          {
+   461→            marketId: mkt.id,
+   462→            receiptNo: mkt.no,
+   463→            argument: mkt.argument,
+   464→            category: mkt.category,
+   465→            rules: mkt.rules,
+   466→            creator: mkt.creator,
+   467→            initialOdds: mkt.initialOdds,
+   468→            seededOdds: mkt.seededOdds,
+   469→            participants: seedParticipants(mkt.participants),
+   470→          },
+   471→          sink("create"),
+   472→        );
+   473→        attachChain(
+   474→          {
+   475→            adapter: adapter.id,
+   476→            network: cfg.network,
+   477→            marketAddress: result.marketAddress,
+   478→            chainStatus: "PENDING",
+   479→            confirmedAt: result.confirmedAt,
+   480→          },
+   481→          { create: result.signature },
+   482→          mkt.id,
+   483→        );
+   484→        setProgress(IDLE_PROGRESS);
+   485→      } catch (e) {
+   486→        // Local state stays CREATED — valid. Retry anchors it later.
+   487→        failProgress("create", e);
+   488→      }
+   489→    },
+   490→    [attachChain, failProgress, sink],
+   491→  );
+   492→
+   493→  /* Fresh markets must carry their creation anchor. Markets that never
+   494→     went through forge — the canonical seed on first visit, every market
+   495→     after RESET DEMO STATE, straight entries into /negotiate — would
+   496→     otherwise settle and mint receipts whose verify step honestly reports
+   497→     "no creation commitment". One idempotent anchor attempt per market,
+   498→     silent on failure (the manual retry path still exists).            */
+   499→  const autoAnchorRef = useRef<string | null>(null);
+   500→  useEffect(() => {
+   501→    const m = market;
+   502→    if (!hydrated || !m || m.status !== "CREATED") return;
+   503→    if (m.chain?.signatures.create) return;
+   504→    if (autoAnchorRef.current === m.id) return;
+   505→    autoAnchorRef.current = m.id;
+   506→    void anchorCreation(m);
+   507→  }, [hydrated, market, anchorCreation]);
+   508→
+   509→  const forgeInternal = useCallback(
+   510→    async (argument: string) => {
+   511→      const text = argument.trim() || CANONICAL_SCENARIO.argument;
+   512→      const s = matchScenario(text);
+   513→      const prev = ref.current;
+   514→      const no = prev?.receipt ? "0043" : "0042";
+   515→
+   516→      // 1 · THE ENGINE MINTS — pure, instant, always (DRAFT → CREATED).
+   517→      const draft = s ? createMarket(s, { no }) : createCustomMarket(text, { no });
+   518→      ref.current = draft;
+   519→      setMarketState(draft);
+   520→      persist(draft);
+   521→      setProgress(IDLE_PROGRESS);
+   522→      setProof({ checking: false, result: null });
+   523→
+   524→      // 2 · THE ADAPTER ANCHORS — demo ledger or real Solana commitment.
+   525→      await anchorCreation(draft);
+   526→    },
+   527→    [anchorCreation],
+   528→  );
+   529→
+   530→  const forge = useCallback(
+   531→    (argument: string) => forgeInternal(argument),
+   532→    [forgeInternal],
+   533→  );
+   534→
+   535→  const openNegotiation = useCallback(() => {
+   536→    apply((m) =>
+   537→      m.status === "CREATED"
+   538→        ? transition(m, "NEGOTIATING", "Both sides summoned to the arena. Offers open.")
+   539→        : m,
+   540→    );
+   541→  }, [apply]);
+   542→
+   543→  const offer = useCallback(
+   544→    (participantId: string, probability: number) => {
+   545→      apply((m) => {
+   546→        // ignore unchanged re-dispatches (slider wiggles must not burn counters)
+   547→        try {
+   548→          const cur = currentPositions(m);
+   549→          const curVal =
+   550→            participantId === m.participants[0].id ? cur.a : participantId === m.participants[1].id ? cur.b : null;
+   551→          if (curVal === null || curVal === probability) return m;
+   552→          return submitOffer(m, participantId, probability);
+   553→        } catch (e) {
+   554→          if (e instanceof NegotiationError) return m; // cap reached — UI shows the fallback path
+   555→          throw e; // unknown engine failures must surface, never hide
+   556→        }
+   557→      });
+   558→    },
+   559→    [apply],
+   560→  );
+   561→
+   562→  const lock = useCallback(() => {
+   563→    apply((m) => (m.status === "NEGOTIATING" && canAgree(m) ? agree(m) : m));
+   564→  }, [apply]);
+   565→
+   566→  const fallback = useCallback(() => {
+   567→    apply((m) => (m.status === "NEGOTIATING" ? fallbackToSeed(m) : m));
+   568→  }, [apply]);
+   569→
+   570→  /* ── COMMIT — agreement anchors, liquidity seeds, market publishes ── */
+   571→
+   572→  const commit = useCallback(async () => {
+   573→    const start = ref.current;
+   574→    if (!start || start.status !== "LOCKED" || chainBusyRef.current) return;
+   575→    chainBusyRef.current = true;
+   576→    const marketId = start.id;
+   577→    // The op label follows the actual step in flight — errors never misname themselves.
+   578→    let currentOp: "seed" | "publish" = "seed";
+   579→    setProgress({ ...IDLE_PROGRESS, op: "seed", stage: "PREPARING", label: "Creating pool…" });
+   580→
+   581→    try {
+   582→      const adapter = await getAdapter();
+   583→      const cfg = adapter.config();
+   584→      const mkt = ref.current;
+   585→      // Identity guard: a market forged while the wallet popup was open
+   586→      // must never receive another market's chain facts.
+   587→      if (!mkt || mkt.status !== "LOCKED" || mkt.id !== marketId) return;
+   588→
+   589→      // 1 · The agreement anchors on-chain (off-chain negotiation, on-chain fact).
+   590→      try {
+   591→        const lock = await adapter.lockNegotiation(
+   592→          {
+   593→            marketId: mkt.id,
+   594→            agreedOdds: mkt.finalOdds ?? mkt.seededOdds,
+   595→            mode: mkt.negotiation.mode ?? "FALLBACK_SEEDED",
+   596→            closedBy: mkt.negotiation.closedBy ?? "SEEDED_FALLBACK",
+   597→          },
+   598→          sink("lock"),
+   599→        );
+   600→        attachChain({ adapter: adapter.id, network: cfg.network }, { lock: lock.signature }, marketId);
+   601→      } catch (e) {
+   602→        // The agreement is real regardless; the anchor retries via retryChain.
+   603→        failProgress("lock", e);
+   604→        return;
+   605→      }
+   606→
+   607→      // 2 · Liquidity — the commitment vault fills. Creating pool… Funding…
+   608→      currentOp = "seed";
+   609→      const total = mkt.participants.reduce((s, p) => s + p.stake, 0);
+   610→      const seed = await adapter.seedLiquidity(
+   611→        {
+   612→          marketId: mkt.id,
+   613→          totalSOL: total,
+   614→          participants: seedParticipants(mkt.participants),
+   615→          odds: mkt.finalOdds ?? mkt.seededOdds,
+   616→        },
+   617→        sink("seed"),
+   618→      );
+   619→
+   620→      // 3 · pm-AMM mode: vault entry now (no transition), publish next.
+   621→      //     Demo mode: engine commit (LOCKED → LIVE with vault entry).
+   622→      if (adapter.isLiveChain()) {
+   623→        apply((m) =>
+   624→          m.id === marketId
+   625→            ? seedVault(m, {
+   626→                seededAt: Date.now(),
+   627→                amountEachSOL: m.participants[0].stake,
+   628→                participants: [m.participants[0].id, m.participants[1].id],
+   629→                address: seed.vaultAddress,
+   630→              })
+   631→            : m,
+   632→        );
+   633→        attachChain(
+   634→          { vaultAddress: seed.vaultAddress, confirmedAt: seed.confirmedAt },
+   635→          { seed: seed.signature },
+   636→          marketId,
+   637→        );
+   638→
+   639→        // 4 · PUBLISH — pool live at the negotiated odds.
+   640→        currentOp = "publish";
+   641→        const pub = await adapter.publishMarket(
+   642→          {
+   643→            marketId: mkt.id,
+   644→            marketAddress: mkt.chain?.marketAddress ?? seed.vaultAddress,
+   645→            vaultAddress: seed.vaultAddress,
+   646→            odds: mkt.finalOdds ?? mkt.seededOdds,
+   647→            seedOddsBps: Math.min(9900, Math.max(1, Math.round((mkt.finalOdds ?? mkt.seededOdds) * 100))),
+   648→          },
+   649→          sink("publish"),
+   650→        );
+   651→        apply((m) =>
+   652→          m.id === marketId && m.status === "LOCKED"
+   653→            ? transition(m, "LIVE", `Commitment vault funded — pool published at ${m.finalOdds}%. Market is live.`, pub.confirmedAt)
+   654→            : m,
+   655→        );
+   656→        attachChain(
+   657→          { chainStatus: "LIVE", confirmedAt: pub.confirmedAt },
+   658→          { publish: pub.signature },
+   659→          marketId,
+   660→        );
+   661→      } else {
+   662→        apply((m) => (m.id === marketId ? commitToVault(m, seed.confirmedAt) : m));
+   663→        attachChain(
+   664→          {
+   665→            adapter: adapter.id,
+   666→            network: cfg.network,
+   667→            vaultAddress: seed.vaultAddress,
+   668→            chainStatus: "LIVE",
+   669→            confirmedAt: seed.confirmedAt,
+   670→          },
+   671→          { seed: seed.signature },
+   672→          marketId,
+   673→        );
+   674→      }
+   675→
+   676→      setProgress(IDLE_PROGRESS);
+   677→    } catch (e) {
+   678→      // Local state stays LOCKED (valid) — the market is negotiated and
+   679→      // anchored, publication simply hasn't landed. Retry completes it.
+   680→      // The label names the op that actually failed — never a guess.
+   681→      failProgress(currentOp, e);
+   682→    } finally {
+   683→      chainBusyRef.current = false;
+   684→    }
+   685→  }, [apply, attachChain, failProgress, sink]);
+   686→
+   687→  /* ── THE DEMO MODE — one button, the whole truth ─────────────────── */
+   688→
+   689→  const runFullResolution = useCallback(
+   690→    async (simulateFailure = false) => {
+   691→      const start = ref.current;
+   692→      if (!start || start.status !== "LIVE" || runningRef.current) return;
+   693→      runningRef.current = true;
+   694→      setDemo({ running: true, stage: "OPENING", log: [] });
+   695→      const marketId = start.id;
+   696→
+   697→      // Identity-guarded steps: if a new argument is forged mid-run, the
+   698→      // scripted stages never touch the new market — they fail honestly.
+   699→      const step = (fn: (m: Market) => Market) => apply((m) => (m.id === marketId ? fn(m) : m));
+   700→
+   701→      try {
+   702→        // 1 · LIVE → RESOLVING — the evidence window opens
+   703→        logStage("OPENING", "RESOLUTION OPENED", "Challenge clock started");
+   704→        step((m) => openResolution(m));
+   705→        await sleep(1000);
+   706→
+   707→        // 2 · a challenger posts a bond — noise has a price
+   708→        logStage("CHALLENGE", "CHALLENGE POSTED", "@DEXSCEPTIC · 0.02 SOL bond");
+   709→        step((m) => postChallenge(m, { challenger: "@DEXSCEPTIC", bondSOL: 0.02, claim: "Source snapshot is stale" }));
+   710→        await sleep(900);
+   711→
+   712→        // 3 · evidence arrives, anchored, one entry at a time —
+   713→        //     pacing derives from the authored script offsets, never timers
+   714→        logStage("EVIDENCE", "EVIDENCE ARRIVED", "");
+   715→        const script = scriptFor(start.scenarioId);
+   716→        let lastOffset = 0;
+   717→        for (const e of script) {
+   718→          step((m) =>
+   719→            submitEvidence(m, { label: e.label, title: e.title, detail: e.detail, source: e.source, verified: e.verified }),
+   720→          );
+   721→          setDemo((d) => ({
+   722→            ...d,
+   723→            log: d.log.map((x, i) =>
+   724→              i === d.log.length - 1 && x.stage === "EVIDENCE"
+   725→                ? { ...x, detail: `${ref.current?.evidence.length ?? 0} entries anchored` }
+   726→                : x,
+   727→            ),
+   728→          }));
+   729→          const authoredGap = Math.max(0, e.offsetMs - lastOffset);
+   730→          lastOffset = e.offsetMs;
+   731→          await sleep(Math.min(1200, Math.max(500, authoredGap)));
+   732→        }
+   733→
+   734→        // 4 · verification — the challenge is dismissed, quorum attests
+   735→        logStage("VERIFY", "VERIFICATION", "Sources re-checked · quorum attests");
+   736→        step((m) => closeChallenge(m, "DISMISSED"));
+   737→        step((m) => attestQuorum(m));
+   738→        await sleep(1100);
+   739→
+   740→        // 5 · THE GUARDS — the refund invariant runs first, always
+   741→        logStage("VERDICT", simulateFailure ? "GUARD FAILED" : "GUARDS PASSED", simulateFailure ? "Refund invariant enforced" : "Payout authorized");
+   742→        step((m) => finalize(m, { simulateFailure }));
+   743→        await sleep(900);
+   744→
+   745→        // 5.5 · THE SETTLEMENT — vault sweep via the market adapter
+   746→        const resolved = ref.current;
+   747→        if (resolved?.resolution) {
+   748→          const ok = await settleAndMint(resolved, { log: true });
+   749→          if (!ok) {
+   750→            logStage("SETTLE", "SETTLEMENT PENDING", "retry settles — nothing was corrupted");
+   751→            return; // finally clause stops the runner; state stays RESOLVED
+   752→          }
+   753→        }
+   754→
+   755→        const done = ref.current;
+   756→        if (done?.receipt) {
+   757→          logStage(
+   758→            "RECEIPT",
+   759→            "RECEIPT GENERATED",
+   760→            done.resolution?.kind === "REFUND" ? `REFUND SETTLED · ${done.no}` : `SETTLED · ${done.no}`,
+   761→          );
+   762→        }
+   763→        await sleep(600);
+   764→      } catch (e) {
+   765→        // The runner fails loudly-but-calmly: the log records what happened,
+   766→        // local state stays valid, the finally clause releases the runner.
+   767→        logStage(
+   768→          "ERROR",
+   769→          "RESOLUTION PAUSED",
+   770→          e instanceof Error ? e.message : "unexpected error — nothing was corrupted",
+   771→        );
+   772→      } finally {
+   773→        setDemo((d) => ({ ...d, running: false, stage: null }));
+   774→        runningRef.current = false;
+   775→      }
+   776→    },
+   777→    [apply, logStage, settleAndMint],
+   778→  );
+   779→
+   780→  /** Recovery for a judge who refreshed mid-resolution. */
+   781→  const resumeFinalization = useCallback(
+   782→    async (simulateFailure = false) => {
+   783→      const start = ref.current;
+   784→      if (!start || start.status !== "RESOLVING" || runningRef.current) return;
+   785→      runningRef.current = true;
+   786→      const marketId = start.id;
+   787→      setDemo({ running: true, stage: "VERDICT", log: [] });
+   788→
+   789→      try {
+   790→        const x = apply((m) => {
+   791→          if (m.id !== marketId) return m;
+   792→          const closed = m.challenges.every((c) => c.status !== "OPEN") ? m : closeChallenge(m, "DISMISSED");
+   793→          return attestQuorum(closed);
+   794→        });
+   795→        if (!x || x.status !== "RESOLVING") return;
+   796→
+   797→        logStage("VERIFY", "RESUMED", "Completing verification from persisted state");
+   798→        logStage("VERDICT", simulateFailure ? "GUARD FAILED" : "GUARDS PASSED", simulateFailure ? "Refund invariant enforced" : "Payout authorized");
+   799→
+   800→        const settled = finalize(x, { simulateFailure });
+   801→        apply((m) => (m.id === marketId ? settled : m));
+   802→
+   803→        const resolved = ref.current;
+   804→        if (resolved?.resolution) {
+   805→          const ok = await settleAndMint(resolved, { log: true });
+   806→          if (!ok) return;
+   807→        }
+   808→        logStage("RECEIPT", "RECEIPT GENERATED", `SETTLED · ${settled.no}`);
+   809→      } catch (e) {
+   810→        logStage(
+   811→          "ERROR",
+   812→          "RESOLUTION PAUSED",
+   813→          e instanceof Error ? e.message : "unexpected error — nothing was corrupted",
+   814→        );
+   815→      } finally {
+   816→        setDemo((d) => ({ ...d, running: false, stage: null }));
+   817→        runningRef.current = false;
+   818→      }
+   819→    },
+   820→    [apply, logStage, settleAndMint],
+   821→  );
+   822→
+   823→  /** Mint the receipt if finalization completed but minting was interrupted. */
+   824→  const mintReceipt = useCallback(async () => {
+   825→    const m = ref.current;
+   826→    if (!m || m.status !== "RESOLVED" || m.receipt) return;
+   827→    await settleAndMint(m, { log: false });
+   828→    if (!ref.current?.receipt) {
+   829→      // Settlement unavailable — still mint the honest receipt (no chain
+   830→      // facts), the chain seals via attachReceiptChain when it lands.
+   831→      apply((mm) => (mm.receipt ? mm : generateReceipt(mm).market));
+   832→      setProgress(IDLE_PROGRESS);
+   833→    }
+   834→  }, [apply, settleAndMint]);
+   835→
+   836→  /* ── ONE RETRY — state-driven recovery, always lands valid ───────── */
+   837→
+   838→  const retryChain = useCallback(async () => {
+   839→    const m = ref.current;
+   840→    if (!m || chainBusyRef.current || runningRef.current) return;
+   841→
+   842→    // a) creation never anchored → re-anchor the SAME market (idempotent)
+   843→    if (m.status === "CREATED" && !m.chain?.signatures.create) {
+   844→      await anchorCreation(m);
+   845→      return;
+   846→    }
+   847→
+   848→    // b) locked but not live → complete seed + publish (idempotent)
+   849→    if (m.status === "LOCKED") {
+   850→      await commit();
+   851→      return;
+   852→    }
+   853→
+   854→    // c) resolved but settlement missing → settle then mint
+   855→    if (m.status === "RESOLVED" && m.resolution) {
+   856→      setProgress(IDLE_PROGRESS);
+   857→      const ok = await settleAndMint(m, { log: true });
+   858→      if (!ok) return;
+   859→      return;
+   860→    }
+   861→
+   862→    // d) receipt minted without chain facts → settle replay + seal
+   863→    if (m.status === "RECEIPT_GENERATED" && m.receipt && !m.receipt.chain && m.resolution) {
+   864→      await settleAndMint(m, { log: true });
+   865→      return;
+   866→    }
+   867→  }, [anchorCreation, commit, settleAndMint]);
+   868→
+   869→  /* ── PROOF — three layers, never throws ──────────────────────────── */
+   870→
+   871→  const verifyProofAction = useCallback(async () => {
+   872→    const m = ref.current;
+   873→    if (!m?.receipt) return;
+   874→    setProof({ checking: true, result: null });
+   875→    try {
+   876→      const adapter = await getAdapter();
+   877→      const result = await adapter.verifyProof({
+   878→        marketId: m.id,
+   879→        receiptHashOk: verifyReceipt(m.receipt).ok,
+   880→        settlementSignature: m.receipt.chain?.transactionSignature ?? null,
+   881→        createSignature: m.chain?.signatures.create ?? m.receipt.chain?.createSignature ?? null,
+   882→        marketAddress: m.chain?.marketAddress ?? m.receipt.chain?.marketAddress ?? null,
+   883→      });
+   884→      setProof({ checking: false, result });
+   885→    } catch (e) {
+   886→      const s = serializeError(e);
+   887→      setProof({
+   888→        checking: false,
+   889→        result: {
+   890→          receiptHashOk: verifyReceipt(m.receipt).ok,
+   891→          txOk: false,
+   892→          marketOk: false,
+   893→          ok: false,
+   894→          reasons: [s.userMessage, s.hint ?? "Verification could not reach the market ledger."],
+   895→          checkedAt: Date.now(),
+   896→        },
+   897→      });
+   898→    }
+   899→  }, []);
+   900→
+   901→  /* ── Status sync — subscriptions where supported ─────────────────── */
+   902→
+   903→  const marketAddress = market?.chain?.marketAddress ?? null;
+   904→  useEffect(() => {
+   905→    if (!marketAddress) return;
+   906→    let unsub: (() => void) | null = null;
+   907→    let cancelled = false;
+   908→    (async () => {
+   909→      const adapter = await getAdapter().catch(() => null);
+   910→      if (!adapter || cancelled) return;
+   911→      unsub = adapter.subscribeMarket(marketAddress, (snapshot) => {
+   912→        apply((m) =>
+   913→          m.chain && m.chain.marketAddress === snapshot.marketAddress
+   914→            ? {
+   915→                ...m,
+   916→                chain: {
+   917→                  ...m.chain,
+   918→                  chainStatus: snapshot.chainStatus,
+   919→                  vaultAddress: snapshot.vaultAddress ?? m.chain.vaultAddress,
+   920→                  confirmedAt: snapshot.confirmedAt ?? m.chain.confirmedAt,
+   921→                },
+   922→              }
+   923→            : m,
+   924→        );
+   925→      });
+   926→    })();
+   927→    return () => {
+   928→      cancelled = true;
+   929→      unsub?.();
+   930→    };
+   931→  }, [marketAddress, apply]);
+   932→
+   933→  const reset = useCallback(() => {
+   934→    const fresh = createMarket(CANONICAL_SCENARIO, { no: "0042" });
+   935→    ref.current = fresh;
+   936→    setMarketState(fresh);
+   937→    setDemo({ running: false, stage: null, log: [] });
+   938→    setProgress(IDLE_PROGRESS);
+   939→    setProof({ checking: false, result: null });
+   940→    persist(fresh);
+   941→  }, []);
+   942→
+   943→  /* ── Derived ─────────────────────────────────────────────────────── */
+   944→
+   945→  const derived = useMemo(() => {
+   946→    const m = market;
+   947→    if (!m || m.status === "DRAFT" || m.status === "CREATED") {
+   948→      return { positions: null, canAgree: false, meetPoint: null, countersLeft: {} as Record<string, number> };
+   949→    }
+   950→    return {
+   951→      positions: currentPositions(m),
+   952→      canAgree: canAgree(m),
+   953→      meetPoint: meetPoint(m),
+   954→      countersLeft: Object.fromEntries(
+   955→        m.participants.map((p) => [p.id, countersRemaining(m, p.id)]),
+   956→      ),
+   957→    };
+   958→  }, [market]);
+   959→
+   960→  const chainValue = useMemo(
+   961→    () => ({
+   962→      adapterId: adapterInfo.adapterId,
+   963→      network: adapterInfo.network,
+   964→      isLiveChain: adapterInfo.isLiveChain,
+   965→      progress,
+   966→      busy:
+   967→        (progress.op !== null && progress.stage !== null && progress.stage !== "COMPLETE") ||
+   968→        chainBusyRef.current ||
+   969→        demo.running,
+   970→      proof,
+   971→      requiresWallet: adapterInfo.adapterId === "pmamm" && walletStatus !== "connected",
+   972→    }),
+   973→    [adapterInfo, progress, proof, demo.running, walletStatus],
+   974→  );
+   975→
+   976→  const value = useMemo<StoreValue>(
+   977→    () => ({
+   978→      hydrated,
+   979→      market,
+   980→      demo,
+   981→      chain: chainValue,
+   982→      derived,
+   983→      actions: {
+   984→        forge,
+   985→        openNegotiation,
+   986→        offer,
+   987→        lock,
+   988→        fallback,
+   989→        commit,
+   990→        runFullResolution,
+   991→        resumeFinalization,
+   992→        mintReceipt,
+   993→        retryChain,
+   994→        verifyProof: verifyProofAction,
+   995→        reset,
+   996→      },
+   997→    }),
+   998→    [hydrated, market, demo, chainValue, derived, forge, openNegotiation, offer, lock, fallback, commit, runFullResolution, resumeFinalization, mintReceipt, retryChain, verifyProofAction, reset],
+   999→  );
+  1000→
+  1001→  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  1002→}
+  1003→
+  1004→export function useMarket(): StoreValue {
+  1005→  const ctx = useContext(StoreContext);
+  1006→  if (!ctx) throw new Error("useMarket must be used inside <MarketProvider>.");
+  1007→  return ctx;
+  1008→}
+  1009→

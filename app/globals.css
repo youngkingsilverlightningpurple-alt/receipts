@@ -123,6 +123,37 @@ body {
     color: rgba(255, 255, 255, 0.55);
   }
 
+  /* Skip link — invisible until keyboard focus asks for it */
+  .skip-link {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    z-index: 100;
+    transform: translate(-50%, -240%);
+    border-radius: 999px;
+    background: rgba(124, 92, 255, 0.92);
+    color: #ffffff;
+    padding: 10px 22px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    box-shadow: 0 12px 40px -10px rgba(124, 92, 255, 0.8);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .skip-link:focus-visible {
+    transform: translate(-50%, 0);
+    outline: none;
+  }
+
+  /* Coarse pointers get honest touch targets (WCAG 2.5.8) —
+     fine pointers keep their dense, precise chrome untouched. */
+  @media (pointer: coarse) {
+    .touch-target {
+      min-height: 44px;
+    }
+  }
+
   /* Financial precision numerals */
   .tnum {
     font-variant-numeric: tabular-nums;
@@ -427,6 +458,7 @@ input:focus-visible, textarea:focus-visible {
 /* ── TIMELINE INTELLIGENCE · certainty has motion language ───────────
    Unknown      soft, barely present
    Pending      breathing, waiting
+   Current      the room's attention — a steady violet ring, no motion
    Verified     firm — no motion, only light
    Resolved     stable — settled glow
    Receipt      immutable — a steady gold halo, never pulsing      */
@@ -438,6 +470,11 @@ input:focus-visible, textarea:focus-visible {
 
 ol li[data-tl-state="future"] .tl-node-dot {
   animation: tlPendingBreath 5.2s ease-in-out infinite;
+}
+
+ol li[data-tl-state="current"] .tl-node-dot {
+  box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.14), 0 0 18px -2px rgba(124, 92, 255, 0.5);
+  transition: box-shadow 1.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ol li[data-tl-state="done"] .tl-node-dot {
@@ -460,8 +497,10 @@ ol li[data-tl-key="RECEIPT"][data-tl-state="done"] .tl-node-dot {
   .motion-breath-layer,
   .edge-glow::before,
   .animate-pulse-violet::after,
-  .animate-pulse-gold::after {
+  .animate-pulse-gold::after,
+  .skip-link {
     animation: none !important;
+    transition: none !important;
   }
   /* stillness keeps a calm constant glow instead of a frozen mid-pulse */
   .animate-pulse-violet::after { opacity: 0.55; }

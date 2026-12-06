@@ -8,6 +8,7 @@
 
 import { motion } from "framer-motion";
 import { EASE } from "@/lib/motion";
+import { useMotionIntel } from "@/lib/motion-intel/engine";
 import type { TimelineNode } from "@/lib/social/types";
 import { stampOf } from "@/lib/social/world";
 import { IconBolt, IconDoc, IconFlame, IconPlus, IconShieldCheck, IconSpark, IconTrophy, IconUsers, IconClock, IconAnchor } from "./icons";
@@ -29,10 +30,11 @@ function toneOfNode(n: TimelineNode): { dot: string; text: string; glow: string 
     return { dot: "bg-gold-soft", text: "text-gold-soft", glow: "rgba(239,201,138,0.55)" };
   if (n.state === "current") return { dot: "bg-violet-neon", text: "text-violet-neon", glow: "rgba(167,139,250,0.55)" };
   if (n.state === "done") return { dot: "bg-white/50", text: "text-white/70", glow: "rgba(255,255,255,0.12)" };
-  return { dot: "bg-white/15", text: "text-white/30", glow: "rgba(255,255,255,0.04)" };
+  return { dot: "bg-white/15", text: "text-white/40", glow: "rgba(255,255,255,0.04)" };
 }
 
 export default function ArgumentTimeline({ nodes }: { nodes: TimelineNode[] }) {
+  const { snap } = useMotionIntel();
   return (
     <div className="relative">
       {/* the spine */}
@@ -62,9 +64,10 @@ export default function ArgumentTimeline({ nodes }: { nodes: TimelineNode[] }) {
               transition={{ duration: 0.6, delay: i * 0.06, ease: EASE }}
               className="relative flex gap-4 sm:gap-5"
             >
-              {/* node */}
+              {/* node — the current ring pings once the room is awake;
+                    stillness preferences get the steady CSS ring instead */}
               <span className="relative z-10 mt-3 grid h-8 w-8 shrink-0 place-items-center sm:h-10 sm:w-10" aria-hidden>
-                {n.state === "current" && (
+                {n.state === "current" && !snap.reducedMotion && (
                   <motion.span
                     className="tl-node-ring absolute inset-0 rounded-full"
                     style={{ boxShadow: `0 0 0 1px ${tone.glow}` }}
@@ -102,11 +105,11 @@ export default function ArgumentTimeline({ nodes }: { nodes: TimelineNode[] }) {
                   <p className={`font-mono text-[10px] tracking-[0.28em] uppercase ${tone.text}`}>
                     {n.label}
                   </p>
-                  <p className="tnum font-mono text-[9px] tracking-[0.16em] text-white/30">
+                  <p className="tnum font-mono text-[9px] tracking-[0.16em] text-white/45">
                     {n.at ? stampOf(n.at) : future ? "PENDING" : ""}
                   </p>
                 </div>
-                <p className={`mt-1.5 font-display text-[15px] font-medium leading-snug tracking-tight ${future ? "text-white/40" : "text-white/88"}`}>
+                <p className={`mt-1.5 font-display text-[15px] font-medium leading-snug tracking-tight ${future ? "text-white/45" : "text-white/88"}`}>
                   {n.title}
                 </p>
                 <p className="mt-1 text-[12px] leading-relaxed text-white/45">{n.detail}</p>

@@ -9,6 +9,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useRef, useState } from "react";
 import { EASE } from "@/lib/motion";
+import { useMotionIntel } from "@/lib/motion-intel/engine";
 import { BottomSheet } from "./Sheet";
 import { EvidenceGlyph, IconAnchor, IconPlus, IconShieldCheck, IconLink } from "./icons";
 import { useSocial } from "@/lib/social/store";
@@ -33,6 +34,8 @@ function kindFromUrl(url: string): EvidenceKind {
 /* ── one evidence card ─────────────────────────────────────────────── */
 
 function EvidenceCardView({ card }: { card: EvidenceCard }) {
+  const { snap } = useMotionIntel();
+  const snapReduced = snap.reducedMotion;
   return (
     <motion.div
       id={`ev-${card.id}`}
@@ -47,8 +50,9 @@ function EvidenceCardView({ card }: { card: EvidenceCard }) {
         boxShadow: "0 20px 45px -22px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.06)",
       }}
     >
-      {/* verification flash — brief gold bloom when freshly anchored */}
-      {card.verified && (
+      {/* verification flash — brief gold bloom when freshly anchored;
+            a stillness preference sees the verified badge, not theater */}
+      {card.verified && !snapReduced && (
         <motion.span
           initial={{ opacity: 0.9, scale: 0.6 }}
           animate={{ opacity: 0, scale: 1.4 }}
@@ -94,7 +98,7 @@ function EvidenceCardView({ card }: { card: EvidenceCard }) {
       <div className="rule-dashed mt-3.5 space-y-1.5 pt-3 font-mono text-[9px] tracking-[0.14em]">
         <div className="flex items-center justify-between gap-3">
           <span className="text-white/40">{card.source.toUpperCase()}</span>
-          <span className="tnum text-white/30">{stampOf(card.time)}</span>
+          <span className="tnum text-white/45">{stampOf(card.time)}</span>
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-violet-neon/70">
@@ -124,21 +128,36 @@ function AttachSheet({
   const [url, setUrl] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
+  /* The anchoring choreography's cadence comes from the room's motion
+     language (the converge intent), never from arbitrary hardcoded
+     timers — an intense room hashes visibly faster, a calm room slower. */
+  const { intent, snap } = useMotionIntel();
+  const converge = intent("converge");
+  const stageMs = Math.max(420, Math.round(converge.duration * 1000 * 0.55));
+  const anchorMs = stageMs * 2;
+  const settleMs = stageMs * 3;
+
   const addStaged = useCallback((kind: EvidenceKind, title: string, detail: string, source: string) => {
     // every staged item carries its own id — same-titled files never collide
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    if (snap.reducedMotion) {
+      // stillness: no theater — the record simply gains the entry
+      onAttach({ kind, title, detail, source });
+      return;
+    }
     setStaging((s) => [...s, { id, kind, title, detail, source, stage: "hashing" }]);
     window.setTimeout(() => {
       setStaging((s) => s.map((x) => (x.id === id ? { ...x, stage: "anchoring" } : x)));
-    }, 700);
+    }, stageMs);
     window.setTimeout(() => {
       setStaging((s) => s.map((x) => (x.id === id ? { ...x, stage: "done" } : x)));
-    }, 1600);
+    }, anchorMs);
     window.setTimeout(() => {
       onAttach({ kind, title, detail, source });
       setStaging((s) => s.filter((x) => x.id !== id));
-    }, 2200);
-  }, [onAttach]);
+    }, settleMs);
+    // pacing derives from the current motion language, not the clock
+  }, [onAttach, stageMs, anchorMs, settleMs, snap.reducedMotion]);
 
   const handleFiles = useCallback(
     (files: FileList | null) => {
@@ -204,7 +223,7 @@ function AttachSheet({
           <p className="mt-3 font-display text-[15px] font-medium text-white/85">
             {over ? "Release to anchor" : "Drop screenshots, documents, anything true"}
           </p>
-          <p className="mt-1.5 font-mono text-[9px] tracking-[0.22em] text-white/35">
+          <p className="mt-1.5 font-mono text-[9px] tracking-[0.22em] text-white/45">
             IMAGES · TWEETS · LINKS · DOCUMENTS · PDFS
           </p>
         </motion.div>
@@ -276,7 +295,7 @@ function AttachSheet({
         ))}
       </AnimatePresence>
 
-      <p className="mt-4 text-center font-mono text-[9px] leading-relaxed tracking-[0.2em] text-white/30">
+      <p className="mt-4 text-center font-mono text-[9px] leading-relaxed tracking-[0.2em] text-white/45">
         EVIDENCE IS ANCHORED, NEVER EDITED · FALSE CLAIMS COST BONDS
       </p>
     </BottomSheet>

@@ -1,6 +1,9 @@
 /* ── Receipts · Social layer · icon set ──────────────────────────────
    Hand-drawn 1.5px stroke icons in the existing visual language.
-   No emoji anywhere — glyphs only.                                    */
+   One family, one grid: 24px viewBox, 1.5 stroke, round joins —
+   1.3 stays legal ONLY for inner detail paths that must read lighter
+   than the outline (flame core, spark arm, wallet latch), 1.4 for the
+   torn-receipt brand glyph. No emoji anywhere — glyphs only.          */
 
 import type { SVGProps } from "react";
 
@@ -51,7 +54,7 @@ export const IconCopy = (p: P) => (
 
 export const IconCheck = (p: P) => (
   <svg {...base(p)}>
-    <path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -78,7 +81,7 @@ export const IconLink = (p: P) => (
 
 export const IconXPost = (p: P) => (
   <svg {...base(p)}>
-    <path d="M4.5 4.5 19 19.5M19 4.5 4.5 19.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    <path d="M4.5 4.5 19 19.5M19 4.5 4.5 19.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 
@@ -157,13 +160,13 @@ export const IconTrophy = (p: P) => (
 
 export const IconPlus = (p: P) => (
   <svg {...base(p)}>
-    <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 
 export const IconClose = (p: P) => (
   <svg {...base(p)}>
-    <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 

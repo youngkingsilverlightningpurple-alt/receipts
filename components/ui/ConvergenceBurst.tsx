@@ -84,6 +84,25 @@ export default function ConvergenceBurst({
     const start = performance.now();
     const DUR = 1900;
 
+    /* Halo sprites — one pre-rendered radial gradient per tone. The old
+       loop allocated up to 110 gradients per frame; two tiny canvases
+       make the burst paint-cheap at any particle count. */
+    const SPR = 64;
+    const sprites = [base, base2].map((col) => {
+      const s = document.createElement("canvas");
+      s.width = SPR * 2;
+      s.height = SPR * 2;
+      const sc = s.getContext("2d");
+      if (sc) {
+        const g = sc.createRadialGradient(SPR, SPR, 0, SPR, SPR, SPR);
+        g.addColorStop(0, `rgba(${col.join(",")}, 0.55)`);
+        g.addColorStop(1, `rgba(${col.join(",")}, 0)`);
+        sc.fillStyle = g;
+        sc.fillRect(0, 0, SPR * 2, SPR * 2);
+      }
+      return s;
+    });
+
     const frame = (now: number) => {
       const t = (now - start) / 1000;
       ctx.clearRect(0, 0, w, h);
@@ -105,14 +124,11 @@ export default function ConvergenceBurst({
         const alpha = (0.85 * fade).toFixed(3);
         const r = p.r * (1 - e * 0.55);
 
-        // halo
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
-        g.addColorStop(0, `rgba(${col.join(",")}, ${alpha})`);
-        g.addColorStop(1, `rgba(${col.join(",")}, 0)`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, r * 5, 0, Math.PI * 2);
-        ctx.fill();
+        // halo — sprite blit, no per-frame gradient allocation
+        const haloR = r * 5;
+        ctx.globalAlpha = Math.min(1, fade * 1.55);
+        ctx.drawImage(sprites[p.toneIdx], x - haloR, y - haloR, haloR * 2, haloR * 2);
+        ctx.globalAlpha = 1;
 
         ctx.fillStyle = `rgba(${col.join(",")}, ${alpha})`;
         ctx.beginPath();

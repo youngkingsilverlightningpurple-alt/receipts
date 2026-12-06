@@ -8,6 +8,7 @@
 import { memo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { EASE } from "@/lib/motion";
+import { useMotionIntel } from "@/lib/motion-intel/engine";
 import { countdown } from "@/lib/social/world";
 
 /* ── rolling number: digits glide when value changes ───────────────── */
@@ -60,16 +61,21 @@ export const ProbabilityMeter = memo(function ProbabilityMeter({
       {showLabels && (
         <div className="flex items-baseline justify-between">
           <span className="flex items-baseline gap-1.5">
-            <span className="font-mono text-[9px] tracking-[0.22em] text-white/40">YES</span>
+            <span className="font-mono text-[9px] tracking-[0.22em] text-white/45">YES</span>
             <RollNumber value={Math.round(p)} className="font-mono text-[13px] font-medium text-violet-neon" />
           </span>
           <span className="flex items-baseline gap-1.5">
             <RollNumber value={Math.round(100 - p)} className="font-mono text-[13px] font-medium text-white/70" />
-            <span className="font-mono text-[9px] tracking-[0.22em] text-white/40">NO</span>
+            <span className="font-mono text-[9px] tracking-[0.22em] text-white/45">NO</span>
           </span>
         </div>
       )}
       <div
+        role="meter"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(p)}
+        aria-label={`Market odds — YES ${Math.round(p)}%, NO ${Math.round(100 - p)}%`}
         className="relative mt-2 w-full overflow-hidden rounded-full"
         style={{ height, background: "rgba(255,255,255,0.07)" }}
       >
@@ -91,18 +97,35 @@ export const ProbabilityMeter = memo(function ProbabilityMeter({
           animate={{ width: `${100 - p}%` }}
           transition={{ duration: 1.1, ease: EASE }}
         />
-        {negotiating && (
-          <motion.span
-            className="absolute top-0 bottom-0 w-[2px] rounded-full bg-gold-soft"
-            style={{ boxShadow: "0 0 12px 2px rgba(239,201,138,0.6)" }}
-            animate={{ left: ["18%", "74%", "40%", "60%", "18%"] }}
-            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-          />
-        )}
+        {negotiating && <NegotiationProbe />}
       </div>
     </div>
   );
 });
+
+/* The negotiation probe — the meeting point still being fought over.
+   Its path is the negotiation state's signature, its pace the room's
+   breath; under a stillness preference it simply rests at the midpoint. */
+function NegotiationProbe() {
+  const { snap } = useMotionIntel();
+  if (snap.reducedMotion) {
+    return <span aria-hidden className="absolute top-0 bottom-0 left-1/2 w-[2px] rounded-full bg-gold-soft/70" style={{ boxShadow: "0 0 12px 2px rgba(239,201,138,0.45)" }} />;
+  }
+  return (
+    <motion.span
+      aria-hidden
+      className="absolute top-0 bottom-0 w-[2px] rounded-full bg-gold-soft"
+      style={{ boxShadow: "0 0 12px 2px rgba(239,201,138,0.6)" }}
+      animate={{ left: ["18%", "74%", "40%", "60%", "18%"] }}
+      transition={{
+        /* pace follows the room's motion language — intense rooms argue faster */
+        duration: Math.max(6, 14 / Math.max(0.45, snap.language.motionScale)),
+        repeat: Infinity,
+        ease: "easeInOut",
+      }}
+    />
+  );
+}
 
 /* ── the countdown chip ────────────────────────────────────────────── */
 
@@ -118,7 +141,7 @@ export const CountdownChip = memo(function CountdownChip({
   if (resolved) {
     return (
       <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] text-gold-soft/80">
-        <span className="h-1.5 w-1.5 rounded-full bg-gold-soft shadow-[0_0_8px_2px_rgba(239,201,138,0.5)]" />
+        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gold-soft shadow-[0_0_8px_2px_rgba(239,201,138,0.5)]" />
         SETTLED
       </span>
     );
@@ -133,6 +156,7 @@ export const CountdownChip = memo(function CountdownChip({
       }`}
     >
       <span
+        aria-hidden
         className={`h-1.5 w-1.5 rounded-full ${
           urgent
             ? "bg-danger-soft shadow-[0_0_8px_2px_rgba(255,107,107,0.55)]"
@@ -149,6 +173,7 @@ export const CountdownChip = memo(function CountdownChip({
 /* ── activity pulse — the heartbeat of a living market ─────────────── */
 
 export const ActivityPulse = memo(function ActivityPulse({ hot = false }: { hot?: boolean }) {
+  const { snap } = useMotionIntel();
   const bars = [0.5, 0.9, 0.6, 1, 0.45];
   return (
     <span className="flex h-3.5 items-end gap-[2.5px]" aria-hidden>
@@ -156,8 +181,8 @@ export const ActivityPulse = memo(function ActivityPulse({ hot = false }: { hot?
         <motion.span
           key={i}
           className={`w-[2.5px] rounded-full ${hot ? "bg-violet-neon" : "bg-white/30"}`}
-          style={hot ? { boxShadow: "0 0 6px rgba(167,139,250,0.6)" } : undefined}
-          animate={{ height: [`${h * 40}%`, "100%", `${h * 45}%`] }}
+          style={{ height: `${h * 72}%`, ...(hot ? { boxShadow: "0 0 6px rgba(167,139,250,0.6)" } : {}) }}
+          animate={snap.reducedMotion ? undefined : { height: [`${h * 40}%`, "100%", `${h * 45}%`] }}
           transition={{
             duration: hot ? 1.4 + i * 0.22 : 3.2 + i * 0.5,
             repeat: Infinity,

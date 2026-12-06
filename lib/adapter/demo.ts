@@ -54,6 +54,9 @@ interface DemoLedgerEntry {
   positions: MarketPosition[];
   /** Failure-injection memory: publish fails on first attempt when enabled. */
   injectedFailures: Record<string, number>;
+  /** Which settlement kind the settle signature covers — a PAYOUT sweep can
+   *  never be answered with a REFUND signature, or the other way around. */
+  settleKind?: "PAYOUT" | "REFUND" | null;
 }
 
 type DemoLedger = Record<string, DemoLedgerEntry>; // key: marketAddress
@@ -327,6 +330,16 @@ export class DemoAdapter implements MarketAdapter {
     const ledger = loadLedger();
     const entry = this.ensureEntry(ledger, req.marketId);
     if (entry.signatures.settle && entry.settlementAddress) {
+      // The vault can only be swept once, and the recorded signature covers
+      // exactly one kind. A mismatched request is refused loudly — never
+      // answered with a receipt that contradicts the ledger.
+      if (entry.settleKind && entry.settleKind !== req.kind) {
+        throw new AdapterError("ADAPTER_UNAVAILABLE", {
+          userMessage: `This market already settled as ${entry.settleKind} — a ${req.kind} sweep is impossible.`,
+          hint: "The vault can only be swept once. Refresh the receipt to read the recorded outcome.",
+          detail: `ledger settleKind=${entry.settleKind} · request kind=${req.kind}`,
+        });
+      }
       return this.replaySettle(entry, onProgress);
     }
 
@@ -342,6 +355,7 @@ export class DemoAdapter implements MarketAdapter {
 
     entry.signatures.settle = signature;
     entry.signatures.refund = req.kind === "REFUND" ? signature : entry.signatures.refund;
+    entry.settleKind = req.kind;
     entry.memos.settle =
       req.kind === "PAYOUT"
         ? `RECEIPTS|SETTLE|v1|${req.marketId}|kind=PAYOUT|winner=${req.winnerId ?? "—"}`
@@ -497,6 +511,7 @@ export class DemoAdapter implements MarketAdapter {
       createdAt: now,
       positions: [],
       injectedFailures: {},
+      settleKind: null,
     };
     ledger[marketAddress] = fresh;
     saveLedger(ledger);

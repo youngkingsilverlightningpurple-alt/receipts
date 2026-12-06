@@ -69,6 +69,20 @@ function seedParticipants(ps: Market["participants"]): [ParticipantSeed, Partici
 }
 
 const STORAGE_KEY = "receipts.demo.v1";
+/** Monotonic receipt numbering — three forges must never mint two RCP-0042s. */
+const COUNTER_KEY = "receipts.demo.counter.v1";
+
+function nextReceiptNo(): string {
+  try {
+    const raw = window.localStorage.getItem(COUNTER_KEY);
+    const n = Number.isFinite(Number(raw)) ? Math.max(42, Number(raw)) : 42;
+    const next = n + 1;
+    window.localStorage.setItem(COUNTER_KEY, String(next));
+    return String(next).padStart(4, "0");
+  } catch {
+    return "0043"; // storage unavailable — old two-number behavior
+  }
+}
 
 export interface DemoLogEntry {
   stage: string;
@@ -180,9 +194,20 @@ function loadStored(): Market | null {
       m.participants.every(
         (p) => p && typeof p.id === "string" && typeof p.stake === "number" && Number.isFinite(p.stake) && p.stake > 0,
       ) &&
-      !!m.negotiation && typeof m.negotiation === "object" && Array.isArray(m.negotiation.offers);
-    if (ok) return m;
-    return null;
+      !!m.negotiation && typeof m.negotiation === "object" && Array.isArray(m.negotiation.offers) &&
+      (!m.chain || (typeof m.chain === "object" && !!m.chain.signatures && typeof m.chain.signatures === "object"));
+    if (!ok) return null;
+    // Receipt integrity: a hand-edited receipt must never render as truth.
+    // The proof recomputes from the committed content — any mismatch means
+    // the whole blob is discarded and the canonical scenario re-seeds.
+    if (m.receipt) {
+      const shapeOk =
+        typeof m.receipt.proof === "string" &&
+        typeof m.receipt.content === "string" &&
+        m.receipt.content.includes(`"no":"${m.no}"`);
+      if (!shapeOk || !verifyReceipt(m.receipt).ok) return null;
+    }
+    return m;
   } catch {
     return null;
   }
@@ -212,6 +237,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const ref = useRef<Market | null>(null);
   const runningRef = useRef(false);
   const chainBusyRef = useRef(false);
+  const autoAnchorRef = useRef<string | null>(null);
 
   /* Hydrate once on mount. No market stored → seed the canonical
      demo market so every locked screen renders its locked content. */
@@ -233,6 +259,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     const cur = ref.current;
     if (!cur) return null;
     const next = fn(cur);
+    if (next === cur) return cur; // no-op — no re-render, no storage write
     ref.current = next;
     setMarketState(next);
     persist(next);
@@ -450,9 +477,13 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   /* ── Actions ─────────────────────────────────────────────────────── */
 
-  /** Anchor an already-minted market with the adapter (idempotent). */
+  /** Anchor an already-minted market with the adapter (idempotent).
+   *  Serialized by chainBusyRef like every other chain op — a settle in
+   *  flight and an anchor can never interleave writes to one progress. */
   const anchorCreation = useCallback(
     async (mkt: Market) => {
+      if (chainBusyRef.current) return;
+      chainBusyRef.current = true;
       try {
         const adapter = await getAdapter();
         const cfg = adapter.config();
@@ -485,6 +516,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         // Local state stays CREATED — valid. Retry anchors it later.
         failProgress("create", e);
+      } finally {
+        chainBusyRef.current = false;
       }
     },
     [attachChain, failProgress, sink],
@@ -496,7 +529,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
      otherwise settle and mint receipts whose verify step honestly reports
      "no creation commitment". One idempotent anchor attempt per market,
      silent on failure (the manual retry path still exists).            */
-  const autoAnchorRef = useRef<string | null>(null);
   useEffect(() => {
     const m = market;
     if (!hydrated || !m || m.status !== "CREATED") return;
@@ -510,11 +542,14 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     async (argument: string) => {
       const text = argument.trim() || CANONICAL_SCENARIO.argument;
       const s = matchScenario(text);
-      const prev = ref.current;
-      const no = prev?.receipt ? "0043" : "0042";
+      const no = nextReceiptNo();
 
       // 1 · THE ENGINE MINTS — pure, instant, always (DRAFT → CREATED).
       const draft = s ? createMarket(s, { no }) : createCustomMarket(text, { no });
+      // Claim the anchor slot BEFORE the state lands: forgeInternal awaits
+      // anchorCreation itself, so the auto-anchor effect below must not
+      // fire a second createMarket for the same fresh market.
+      autoAnchorRef.current = draft.id;
       ref.current = draft;
       setMarketState(draft);
       persist(draft);
@@ -583,8 +618,12 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const cfg = adapter.config();
       const mkt = ref.current;
       // Identity guard: a market forged while the wallet popup was open
-      // must never receive another market's chain facts.
-      if (!mkt || mkt.status !== "LOCKED" || mkt.id !== marketId) return;
+      // must never receive another market's chain facts. The early exit
+      // still clears progress — a stranded PREPARING would freeze chain.busy.
+      if (!mkt || mkt.status !== "LOCKED" || mkt.id !== marketId) {
+        setProgress(IDLE_PROGRESS);
+        return;
+      }
 
       // 1 · The agreement anchors on-chain (off-chain negotiation, on-chain fact).
       try {
@@ -909,19 +948,24 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       const adapter = await getAdapter().catch(() => null);
       if (!adapter || cancelled) return;
       unsub = adapter.subscribeMarket(marketAddress, (snapshot) => {
-        apply((m) =>
-          m.chain && m.chain.marketAddress === snapshot.marketAddress
-            ? {
-                ...m,
-                chain: {
-                  ...m.chain,
-                  chainStatus: snapshot.chainStatus,
-                  vaultAddress: snapshot.vaultAddress ?? m.chain.vaultAddress,
-                  confirmedAt: snapshot.confirmedAt ?? m.chain.confirmedAt,
-                },
-              }
-            : m,
-        );
+        apply((m) => {
+          if (!m.chain || m.chain.marketAddress !== snapshot.marketAddress) return m;
+          // Emit only real deltas — a poll that reports no change must not
+          // re-render the tree or rewrite storage every 4 seconds.
+          const statusChanged = m.chain.chainStatus !== snapshot.chainStatus;
+          const vaultChanged = snapshot.vaultAddress != null && m.chain.vaultAddress !== snapshot.vaultAddress;
+          const timeChanged = snapshot.confirmedAt != null && m.chain.confirmedAt !== snapshot.confirmedAt;
+          if (!statusChanged && !vaultChanged && !timeChanged) return m;
+          return {
+            ...m,
+            chain: {
+              ...m.chain,
+              chainStatus: snapshot.chainStatus,
+              vaultAddress: snapshot.vaultAddress ?? m.chain.vaultAddress,
+              confirmedAt: snapshot.confirmedAt ?? m.chain.confirmedAt,
+            },
+          };
+        });
       });
     })();
     return () => {
@@ -938,6 +982,11 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     setProgress(IDLE_PROGRESS);
     setProof({ checking: false, result: null });
     persist(fresh);
+    try {
+      window.localStorage.setItem(COUNTER_KEY, "42"); // the demo restarts its story
+    } catch {
+      /* storage unavailable — numbering simply continues */
+    }
   }, []);
 
   /* ── Derived ─────────────────────────────────────────────────────── */

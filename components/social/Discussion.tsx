@@ -37,7 +37,7 @@ function ReactionPills({
           onClick={() => onReact(k)}
           title={label}
           aria-label={`${label} — ${counts[k]}`}
-          className="group flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-white/40 transition-all duration-300 hover:bg-white/[0.05] hover:text-white/80"
+          className="touch-target group flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-white/45 transition-all duration-300 hover:bg-white/[0.05] hover:text-white/80"
           style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}
         >
           <Icon className={`h-3 w-3 transition-colors duration-300 ${counts[k] > 4 ? tint : ""}`} />
@@ -45,7 +45,7 @@ function ReactionPills({
         </button>
       ))}
       {!compact && counts.insight + counts.shield + counts.flame > 12 && (
-        <span className="font-mono text-[9px] tracking-[0.2em] text-white/25">HOT THREAD</span>
+        <span className="font-mono text-[9px] tracking-[0.2em] text-white/40">HOT THREAD</span>
       )}
     </div>
   );
@@ -76,12 +76,14 @@ function ThreadCard({
   evidence,
   onReact,
   onQuoteClick,
+  now,
   depth = 0,
 }: {
   t: DiscussionThread;
   evidence: EvidenceCard[];
   onReact: (threadId: string, k: ReactionKind, isReply?: boolean, replyId?: string) => void;
   onQuoteClick: (evId: string) => void;
+  now: number;
   depth?: number;
 }) {
   const quoted = t.quotesEvidence ? evidence.find((e) => e.id === t.quotesEvidence) ?? null : null;
@@ -124,7 +126,7 @@ function ThreadCard({
               </span>
             </span>
           </span>
-          <span className="shrink-0 font-mono text-[9px] tracking-[0.14em] text-white/30">{relTime(t.time, Date.now())}</span>
+          <span className="shrink-0 font-mono text-[9px] tracking-[0.14em] text-white/45">{relTime(t.time, now)}</span>
         </div>
 
         <p className="mt-2.5 text-[14px] leading-relaxed text-white/70">{t.body}</p>
@@ -133,7 +135,7 @@ function ThreadCard({
 
         <div className="mt-3 flex items-center justify-between gap-3">
           <ReactionPills counts={t.reactions} onReact={(k) => onReact(t.id, k)} />
-          <span className="font-mono text-[9px] tracking-[0.2em] text-white/25">
+          <span className="font-mono text-[9px] tracking-[0.2em] text-white/40">
             {t.replies.length > 0 ? `${t.replies.length} REPL${t.replies.length > 1 ? "IES" : "Y"}` : ""}
           </span>
         </div>
@@ -159,7 +161,7 @@ function ThreadCard({
                       <span className="truncate font-display text-[12px] font-medium text-white/80">{r.name}</span>
                       <span className="truncate font-mono text-[9px] text-white/40">{r.handle}</span>
                     </span>
-                    <span className="shrink-0 font-mono text-[9px] text-white/30">{relTime(r.time, Date.now())}</span>
+                    <span className="shrink-0 font-mono text-[9px] text-white/45">{relTime(r.time, now)}</span>
                   </div>
                   <p className="mt-2 text-[13px] leading-relaxed text-white/65">{r.body}</p>
                   {rq && <EvidenceQuote card={rq} onClick={() => onQuoteClick(rq.id)} />}
@@ -185,7 +187,7 @@ export default function Discussion({
   threads: DiscussionThread[];
   evidence: EvidenceCard[];
 }) {
-  const { postComment, react } = useSocial();
+  const { postComment, react, now } = useSocial();
   const [draft, setDraft] = useState("");
   const [quote, setQuote] = useState<string | null>(null);
 
@@ -214,10 +216,10 @@ export default function Discussion({
   return (
     <div className="space-y-3">
       {pinned.map((t) => (
-        <ThreadCard key={t.id} t={t} evidence={evidence} onReact={onThreadReact} onQuoteClick={scrollToEvidence} />
+        <ThreadCard key={t.id} t={t} now={now} evidence={evidence} onReact={onThreadReact} onQuoteClick={scrollToEvidence} />
       ))}
       {rest.map((t) => (
-        <ThreadCard key={t.id} t={t} evidence={evidence} onReact={onThreadReact} onQuoteClick={scrollToEvidence} />
+        <ThreadCard key={t.id} t={t} now={now} evidence={evidence} onReact={onThreadReact} onQuoteClick={scrollToEvidence} />
       ))}
 
       {/* composer */}
