@@ -19,7 +19,7 @@ function short(addr: string): string {
 
 export default function ChainPills() {
   const wallet = useWallet();
-  const [open, setOpen] = useState<"wallet" | "config" | null>(null);
+  const [open, setOpen] = useState<"wallet" | "config" | "pick" | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   // close on outside click — and on Escape, from anywhere
@@ -52,7 +52,7 @@ export default function ChainPills() {
       <button
         type="button"
         onClick={() => setOpen((o) => (o === "config" ? null : "config"))}
-        className="flex items-center gap-2 rounded-full bg-white/[0.05] px-3 py-1.5 font-mono text-[9.5px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:text-white"
+        className="flex min-h-[34px] items-center gap-2 rounded-full bg-white/[0.05] px-3 py-2 font-mono text-[10px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:text-white"
         aria-label="Switch market adapter and network"
       >
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${netDot}`} />
@@ -65,9 +65,10 @@ export default function ChainPills() {
         type="button"
         onClick={() => {
           if (wallet.status === "connected") setOpen((o) => (o === "wallet" ? null : "wallet"));
+          else if (wallet.detected.length > 1) setOpen((o) => (o === "pick" ? null : "pick"));
           else void wallet.actions.connect();
         }}
-        className={`shrink-0 rounded-full px-3.5 py-1.5 font-mono text-[9.5px] tracking-[0.24em] transition-all duration-400 ${
+        className={`flex min-h-[34px] shrink-0 items-center rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.24em] transition-all duration-400 ${
           wallet.status === "connected"
             ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(239,201,138,0.35)]"
             : wallet.status === "error"
@@ -94,13 +95,48 @@ export default function ChainPills() {
 
       {/* ── Popovers ── */}
       <AnimatePresence>
+        {open === "pick" && wallet.status !== "connected" && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 6, filter: "blur(4px)" }}
+            transition={{ duration: 0.35, ease: EASE }}
+            role="dialog"
+            aria-label="Choose a wallet"
+            className="absolute right-0 top-12 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+          >
+            <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">CONNECT · CHOOSE A WALLET</p>
+            <div className="mt-3 space-y-1.5">
+              {wallet.detected.map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => {
+                    setOpen(null);
+                    void wallet.actions.connect(w.id);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl bg-white/[0.035] px-3 py-2.5 text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] transition-all duration-300 hover:bg-white/[0.07]"
+                >
+                  <span className="font-mono text-[10px] tracking-[0.22em] text-white/75">{w.name.toUpperCase()}</span>
+                  <span aria-hidden className="font-mono text-[10px] tracking-[0.22em] text-violet-neon/70">→</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/30">
+              DETECTED FROM YOUR BROWSER · ANY WALLET-STANDARD PROVIDER WORKS.
+            </p>
+          </motion.div>
+        )}
+
         {open === "config" && (
           <motion.div
             initial={{ opacity: 0, y: 8, filter: "blur(6px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 6, filter: "blur(4px)" }}
             transition={{ duration: 0.35, ease: EASE }}
-            className="absolute right-0 top-11 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+            role="dialog"
+            aria-label="Market layer configuration"
+            className="absolute right-0 top-12 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
             <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">MARKET LAYER · CONFIGURATION</p>
             <div className="mt-3 space-y-1.5">
@@ -133,7 +169,7 @@ export default function ChainPills() {
                 );
               })}
             </div>
-            <p className="mt-3 font-mono text-[8.5px] leading-relaxed tracking-[0.14em] text-white/30">
+            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/30">
               SWAPPING RELOADS THE APP. THE UI NEVER CHANGES — ONLY THE ENGINE BELOW IT.
             </p>
           </motion.div>
@@ -145,7 +181,9 @@ export default function ChainPills() {
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: 6, filter: "blur(4px)" }}
             transition={{ duration: 0.35, ease: EASE }}
-            className="absolute right-0 top-11 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+            role="dialog"
+            aria-label="Wallet details"
+            className="absolute right-0 top-12 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
             <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">{(wallet.walletName ?? "WALLET").toUpperCase()}</p>
             <p className="tnum mt-2 break-all font-mono text-[11px] leading-relaxed text-white/80">{wallet.address}</p>
@@ -178,18 +216,20 @@ export default function ChainPills() {
         )}
       </AnimatePresence>
 
-      {/* ── Graceful issue toast — human text only ── */}
+      {/* ── Graceful issue toast — human text only. Also covers the
+             provider-side disconnect: the pill resets to idle, but the
+             reason still surfaces with one-tap reconnect. ── */}
       <AnimatePresence>
-        {wallet.issue && wallet.status === "error" && (
+        {wallet.issue && (wallet.status === "error" || wallet.issue.code === "WALLET_DISCONNECTED") && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.4, ease: EASE }}
-            className="absolute right-0 top-11 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.3),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+            className="absolute right-0 top-12 z-50 w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.3),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
             <p className="font-mono text-[9px] tracking-[0.3em] text-danger-soft/80">WALLET</p>
-            <p className="mt-2 text-[12.5px] leading-relaxed text-white/80">{wallet.issue.userMessage}</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-white/80">{wallet.issue.userMessage}</p>
             {wallet.issue.hint && (
               <p className="mt-1.5 text-[11px] leading-relaxed text-white/45">{wallet.issue.hint}</p>
             )}

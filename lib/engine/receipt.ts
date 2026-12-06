@@ -177,8 +177,3 @@ export function verifyReceipt(receipt: Receipt): { ok: boolean; expected: string
   const expected = signatureLike(`RCP|${receipt.content}`);
   return { ok: expected === receipt.proof, expected };
 }
-
-/** Short display form for the UI ("5Kd9xR7vN2pQz…aQf7Y" shape). */
-export function proofLabel(receipt: Receipt): string {
-  return shortProof(receipt.proof);
-}

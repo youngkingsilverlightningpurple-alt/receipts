@@ -1,24 +1,14 @@
 import Link from "next/link";
 import StatusIndicator, { type StatusKind } from "./StatusIndicator";
+import { ReceiptGlyph } from "@/components/social/icons";
 import type { WallReceipt } from "@/lib/data";
 
 /* ── ReceiptCard ─────────────────────────────────────────────────────
    The compact artifact. A museum piece, not a list row.
-   Used on the landing floats and the Receipt Wall.                     */
+   Used on the landing floats and the Receipt Wall. The brand glyph is
+   re-exported from the canonical icon set — one drawing everywhere.   */
 
-export function ReceiptGlyph({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <path
-        d="M6 3.5h12v16.2l-2.4-1.8-2.4 1.8-2.4-1.8-2.4 1.8L6 19.7V3.5Z"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-      <path d="M9 8h6M9 11.4h6M9 14.8h3.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  );
-}
+export { ReceiptGlyph };
 
 export default function ReceiptCard({
   r,

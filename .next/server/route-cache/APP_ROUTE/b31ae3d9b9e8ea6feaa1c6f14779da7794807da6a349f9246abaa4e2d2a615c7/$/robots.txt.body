@@ -1,0 +1,12 @@
+User-Agent: *
+Allow: /
+Allow: /wall
+Allow: /discover
+Allow: /receipt
+Allow: /market/
+Disallow: /create
+Disallow: /negotiate
+Disallow: /resolve
+Disallow: /profile/
+
+Sitemap: http://localhost:3000/sitemap.xml

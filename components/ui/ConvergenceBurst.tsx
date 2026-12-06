@@ -26,6 +26,11 @@ export default function ConvergenceBurst({
     if (!ctx) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      /* stillness honors the request before the first frame — no flash */
+      ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      return;
+    }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let w = 0;
     let h = 0;

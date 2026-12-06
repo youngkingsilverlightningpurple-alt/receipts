@@ -15,7 +15,7 @@
 
 import type { GuardResult, Market, Resolution, VerdictKind } from "./types";
 import { transition } from "./stateMachine";
-import { anchorFor, signatureLike } from "./hash";
+import { anchorFor } from "./hash";
 
 export const EVIDENCE_MINIMUM = 2;
 /** Demo settlement fee — mirrors the locked UI's 0.0995 payout on a 0.1 pool. */
@@ -239,10 +239,4 @@ export function finalize(
 
   const resolved = { ...market, resolution };
   return transition(resolved, "RESOLVED", resolution.kind === "PAYOUT" ? "Guards passed — truth settled, payout authorized." : "A guard failed — refund invariant enforced, stakes returned.", at);
-}
-
-/** Deterministic settlement anchor for the resolved market. */
-export function settlementAnchor(market: Market): string {
-  if (!market.resolution) throw new ResolutionError("Market is not resolved.");
-  return signatureLike(`${market.id}|${market.resolution.kind}|${market.resolution.at}|${market.finalOdds}`);
 }

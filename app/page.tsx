@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import GlowButton from "@/components/ui/GlowButton";
 import ReceiptCard, { ReceiptGlyph } from "@/components/ui/ReceiptCard";
+import { IconArrowRight } from "@/components/social/icons";
 import { WALL, JOURNEY } from "@/lib/data";
 import { EASE } from "@/lib/motion";
 import { LiveFeedSection } from "@/components/social/LiveFeed";
@@ -62,7 +63,7 @@ export default function Landing() {
         >
           Every argument leaves a{" "}
           <span className="relative inline-block">
-            <span className="bg-[linear-gradient(115deg,#f7dcab_10%,#efc98a_45%,#c9baff_90%)] bg-clip-text text-transparent">
+            <span className="hero-ink">
               receipt.
             </span>
             <motion.span
@@ -98,9 +99,7 @@ export default function Landing() {
         >
           <GlowButton href="/create" size="lg">
             Create a Receipt
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
-              <path d="M3 8h9m0 0-3.4-3.4M12 8l-3.4 3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <IconArrowRight className="h-3.5 w-3.5" />
           </GlowButton>
           <GlowButton href="/wall" variant="ghost" size="lg">
             Explore Resolved Arguments
@@ -117,7 +116,7 @@ export default function Landing() {
           {JOURNEY.map((s, i) => (
             <span key={s} className="flex items-center">
               <span
-                className={`rounded-md px-2.5 py-1 font-mono text-[9.5px] tracking-[0.22em] uppercase ${
+                className={`rounded-md px-2.5 py-1 font-mono text-[10px] tracking-[0.22em] uppercase ${
                   s === "Truth" || s === "Memory"
                     ? "bg-gold-soft/[0.08] text-gold-soft/80"
                     : "bg-white/[0.045] text-white/45"

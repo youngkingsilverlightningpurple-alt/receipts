@@ -814,6 +814,10 @@ export function seedWorld(now: number): World {
 
 /* ── persistence ───────────────────────────────────────────────────── */
 
+/** The settled-receipts floor the world is seeded on top of. One number,
+    one home — every "RECEIPTS MINTED" surface adds its live deltas to it. */
+export const RECEIPTS_MINTED_BASE = 41;
+
 const STORAGE_KEY = "receipts.social.v1";
 
 export function saveWorld(w: World): void {

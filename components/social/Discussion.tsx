@@ -37,7 +37,7 @@ function ReactionPills({
           onClick={() => onReact(k)}
           title={label}
           aria-label={`${label} — ${counts[k]}`}
-          className="group flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[9.5px] tracking-[0.12em] text-white/40 transition-all duration-300 hover:bg-white/[0.05] hover:text-white/80"
+          className="group flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-white/40 transition-all duration-300 hover:bg-white/[0.05] hover:text-white/80"
           style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}
         >
           <Icon className={`h-3 w-3 transition-colors duration-300 ${counts[k] > 4 ? tint : ""}`} />
@@ -45,7 +45,7 @@ function ReactionPills({
         </button>
       ))}
       {!compact && counts.insight + counts.shield + counts.flame > 12 && (
-        <span className="font-mono text-[8.5px] tracking-[0.2em] text-white/25">HOT THREAD</span>
+        <span className="font-mono text-[9px] tracking-[0.2em] text-white/25">HOT THREAD</span>
       )}
     </div>
   );
@@ -109,7 +109,7 @@ function ThreadCard({
         }}
       >
         {t.pinned && (
-          <p className="mb-2.5 flex items-center gap-1.5 font-mono text-[8.5px] tracking-[0.26em] text-gold-soft/80">
+          <p className="mb-2.5 flex items-center gap-1.5 font-mono text-[9px] tracking-[0.26em] text-gold-soft/80">
             <IconPin className="h-3 w-3" />
             {t.mod ? "PINNED · QUORUM NOTE" : "PINNED"}
           </p>
@@ -120,20 +120,20 @@ function ThreadCard({
             <span className="min-w-0 leading-tight">
               <span className="flex items-center gap-2">
                 <span className="truncate font-display text-[13px] font-medium text-white/85">{t.name}</span>
-                <span className="truncate font-mono text-[9.5px] text-white/40">{t.handle}</span>
+                <span className="truncate font-mono text-[10px] text-white/40">{t.handle}</span>
               </span>
             </span>
           </span>
           <span className="shrink-0 font-mono text-[9px] tracking-[0.14em] text-white/30">{relTime(t.time, Date.now())}</span>
         </div>
 
-        <p className="mt-2.5 text-[13.5px] leading-relaxed text-white/70">{t.body}</p>
+        <p className="mt-2.5 text-[14px] leading-relaxed text-white/70">{t.body}</p>
 
         {quoted && <EvidenceQuote card={quoted} onClick={() => onQuoteClick(quoted.id)} />}
 
         <div className="mt-3 flex items-center justify-between gap-3">
           <ReactionPills counts={t.reactions} onReact={(k) => onReact(t.id, k)} />
-          <span className="font-mono text-[8.5px] tracking-[0.2em] text-white/25">
+          <span className="font-mono text-[9px] tracking-[0.2em] text-white/25">
             {t.replies.length > 0 ? `${t.replies.length} REPL${t.replies.length > 1 ? "IES" : "Y"}` : ""}
           </span>
         </div>
@@ -161,7 +161,7 @@ function ThreadCard({
                     </span>
                     <span className="shrink-0 font-mono text-[9px] text-white/30">{relTime(r.time, Date.now())}</span>
                   </div>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-white/65">{r.body}</p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-white/65">{r.body}</p>
                   {rq && <EvidenceQuote card={rq} onClick={() => onQuoteClick(rq.id)} />}
                   <div className="mt-2.5">
                     <ReactionPills counts={r.reactions} onReact={(k) => onReact(t.id, k, true, r.id)} compact />
@@ -242,7 +242,7 @@ export default function Discussion({
               if (e.key === "Enter") submit();
             }}
             placeholder="Add to the debate — receipts are watching…"
-            className="min-w-0 flex-1 bg-transparent font-sans text-[13.5px] text-white placeholder:text-white/30 focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent font-sans text-[14px] text-white placeholder:text-white/30 focus:outline-none"
             aria-label="Add a comment"
           />
           <motion.button
@@ -250,11 +250,7 @@ export default function Discussion({
             whileTap={{ scale: 0.94 }}
             disabled={!draft.trim()}
             onClick={submit}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white transition-all duration-300 disabled:opacity-40"
-            style={{
-              background: "linear-gradient(160deg, #8f6dff, #7c5cff 55%, #6040e8)",
-              boxShadow: "0 0 0 1px rgba(167,139,250,0.4), 0 8px 24px -8px rgba(124,92,255,0.6)",
-            }}
+            className="btn-primary-bg grid h-9 w-9 shrink-0 place-items-center rounded-full text-white shadow-[0_0_0_1px_rgba(167,139,250,0.4),0_8px_24px_-8px_rgba(124,92,255,0.6)] transition-all duration-300 disabled:opacity-40"
             aria-label="Post comment"
           >
             <IconSend className="h-4 w-4" />

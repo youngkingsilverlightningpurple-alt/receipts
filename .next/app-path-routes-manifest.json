@@ -1,6 +1,10 @@
 {
   "/_not-found/page": "/_not-found",
   "/icon.svg/route": "/icon.svg",
+  "/manifest.webmanifest/route": "/manifest.webmanifest",
+  "/robots.txt/route": "/robots.txt",
+  "/sitemap.xml/route": "/sitemap.xml",
+  "/apple-icon/route": "/apple-icon",
   "/opengraph-image/route": "/opengraph-image",
   "/create/page": "/create",
   "/discover/page": "/discover",

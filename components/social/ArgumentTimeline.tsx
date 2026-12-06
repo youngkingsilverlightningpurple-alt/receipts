@@ -99,19 +99,19 @@ export default function ArgumentTimeline({ nodes }: { nodes: TimelineNode[] }) {
                 }}
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <p className={`font-mono text-[9.5px] tracking-[0.28em] uppercase ${tone.text}`}>
+                  <p className={`font-mono text-[10px] tracking-[0.28em] uppercase ${tone.text}`}>
                     {n.label}
                   </p>
                   <p className="tnum font-mono text-[9px] tracking-[0.16em] text-white/30">
                     {n.at ? stampOf(n.at) : future ? "PENDING" : ""}
                   </p>
                 </div>
-                <p className={`mt-1.5 font-display text-[14.5px] font-medium leading-snug tracking-tight ${future ? "text-white/40" : "text-white/88"}`}>
+                <p className={`mt-1.5 font-display text-[15px] font-medium leading-snug tracking-tight ${future ? "text-white/40" : "text-white/88"}`}>
                   {n.title}
                 </p>
                 <p className="mt-1 text-[12px] leading-relaxed text-white/45">{n.detail}</p>
                 {n.key === "RECEIPT" && n.state === "done" && (
-                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-soft/[0.08] px-2.5 py-1 font-mono text-[8.5px] tracking-[0.24em] text-gold-soft/90">
+                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-soft/[0.08] px-2.5 py-1 font-mono text-[9px] tracking-[0.24em] text-gold-soft/90">
                     <IconShieldCheck className="h-3 w-3" />
                     ON-CHAIN · PERMANENT
                   </span>

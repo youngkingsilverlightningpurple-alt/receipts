@@ -42,16 +42,10 @@ function ShareButton({
 }) {
   const cls =
     tone === "primary"
-      ? "text-white"
+      ? "btn-primary-bg text-white shadow-[0_0_0_1px_rgba(167,139,250,0.4),0_8px_26px_-8px_rgba(124,92,255,0.6)]"
       : tone === "gold"
-        ? "text-obsidian"
+        ? "btn-gold-bg text-obsidian shadow-[0_0_0_1px_rgba(247,220,171,0.5),0_8px_26px_-8px_rgba(239,201,138,0.5)]"
         : "text-white/75 bg-white/[0.045] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.09] hover:text-white";
-  const style =
-    tone === "primary"
-      ? { background: "linear-gradient(160deg, #8f6dff, #7c5cff 55%, #6040e8)", boxShadow: "0 0 0 1px rgba(167,139,250,0.4), 0 8px 26px -8px rgba(124,92,255,0.6)" }
-      : tone === "gold"
-        ? { background: "linear-gradient(160deg, #f7dcab, #efc98a 55%, #dfb271)", boxShadow: "0 0 0 1px rgba(247,220,171,0.5), 0 8px 26px -8px rgba(239,201,138,0.5)" }
-        : undefined;
 
   const inner = (
     <>
@@ -60,7 +54,7 @@ function ShareButton({
     </>
   );
 
-  const baseCls = `flex h-11 items-center justify-center gap-2.5 rounded-2xl px-5 transition-all duration-400 ${cls} ${disabled ? "cursor-not-allowed opacity-50" : ""}`;
+  const baseCls = `flex h-11 items-center justify-center gap-2.5 rounded-full px-5 transition-all duration-400 ${cls} ${disabled ? "cursor-not-allowed opacity-50" : ""}`;
 
   if (href) {
     return (
@@ -72,7 +66,6 @@ function ShareButton({
         whileTap={{ scale: 0.97 }}
         transition={{ duration: 0.4, ease: EASE }}
         className={baseCls}
-        style={style}
         aria-disabled={disabled || undefined}
       >
         {inner}
@@ -90,7 +83,6 @@ function ShareButton({
       whileTap={{ scale: disabled ? 1 : 0.97 }}
       transition={{ duration: 0.4, ease: EASE }}
       className={baseCls}
-      style={style}
       disabled={disabled}
     >
       {inner}
@@ -132,7 +124,26 @@ export default function ShareReceipt({
   const [imgDone, setImgDone] = useState<CopyState>("idle");
   const [exporting, setExporting] = useState(false);
 
-  const shareUrl = `${shareUrlBase}?receipt=${data.no}`;
+  /* The share link carries the receipt itself — compact JSON in the URL,
+     base64url-free (transparent, debuggable). No server, no database:
+     whoever opens the link sees THE receipt that was shared, not their
+     own engine state. Same fields the share card renders. */
+  const payload = {
+    no: data.no,
+    arg: data.argument,
+    v: data.verdict,
+    k: data.kind,
+    w: data.winner,
+    l: data.loser,
+    p: data.payout,
+    ppl: data.participantsLine,
+    odds: data.lockedOdds,
+    proof: data.proofShort,
+    net: data.networkLabel,
+    t: data.timestampLabel,
+    ev: data.evidenceCount,
+  };
+  const shareUrl = `${shareUrlBase}?r=${encodeURIComponent(JSON.stringify(payload))}`;
   const shareText = `“${data.argument}” — settled. ${data.verdict}. Receipt Nº ${data.no} · proof ${data.proofShort}`;
 
   const onCopyLink = async () => {
@@ -171,10 +182,12 @@ export default function ShareReceipt({
 
   return (
     <div
-      className="relative overflow-hidden rounded-[26px] px-6 py-6 sm:px-8"
+      className="relative overflow-hidden rounded-[28px] px-6 py-6 sm:px-8"
       style={{
         background: "linear-gradient(160deg, rgba(255,255,255,0.045), rgba(255,255,255,0.012) 55%, rgba(255,255,255,0.03))",
         border: "1px solid rgba(255,255,255,0.09)",
+        backdropFilter: "blur(22px)",
+        WebkitBackdropFilter: "blur(22px)",
         boxShadow: "0 30px 70px -30px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.07)",
       }}
     >
@@ -239,7 +252,7 @@ export default function ShareReceipt({
       </motion.div>
 
       <div className="rule-dashed mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4">
-        <span className="flex min-w-0 items-center gap-2 font-mono text-[9.5px] tracking-[0.18em] text-white/35">
+        <span className="flex min-w-0 items-center gap-2 font-mono text-[10px] tracking-[0.18em] text-white/35">
           <IconCopy className="h-3.5 w-3.5" />
           <span className="tnum truncate">{shareUrl}</span>
         </span>

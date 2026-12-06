@@ -8,6 +8,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
 import { EASE } from "@/lib/motion";
+import { IconXSmall, ReceiptGlyph } from "./icons";
 
 export function BottomSheet({
   open,
@@ -123,9 +124,7 @@ export function BottomSheet({
                 className="grid h-9 w-9 place-items-center rounded-full text-white/50 transition-colors duration-300 hover:bg-white/[0.06] hover:text-white"
                 aria-label="Close"
               >
-                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
-                  <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
+                <IconXSmall className="h-3.5 w-3.5" />
               </button>
             </div>
             {children}
@@ -167,10 +166,7 @@ export function EmptyState({
           animate={{ y: [0, -8, 0], rotate: [0, 4, 0] }}
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
         >
-          <svg viewBox="0 0 24 24" fill="none" className="h-9 w-9">
-            <path d="M6 3.5h12v16.2l-2.4-1.8-2.4 1.8-2.4-1.8-2.4 1.8L6 19.7V3.5Z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-            <path d="M9 8h6M9 11.4h6M9 14.8h3.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
+          <ReceiptGlyph className="h-9 w-9" />
         </motion.span>
         {variant === "search" && (
           <>

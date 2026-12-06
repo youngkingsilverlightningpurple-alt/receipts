@@ -35,7 +35,7 @@ import type {
   AdapterSigner,
   TxResult,
 } from "./types";
-import { DEFAULT_CONFIG, resolveConfig, type AdapterId, type NetworkId, type ReceiptsConfig } from "./config";
+import { DEFAULT_CONFIG, type AdapterId, type NetworkId, type ReceiptsConfig } from "./config";
 import { AdapterError } from "./errors";
 import { signatureLike } from "../engine/hash";
 
@@ -457,6 +457,7 @@ export class DemoAdapter implements MarketAdapter {
 
   subscribeMarket(marketAddress: string, listener: MarketStatusListener): Unsubscribe {
     const emit = () => {
+      if (typeof document !== "undefined" && document.hidden) return; // the tab sleeps, the demo waits
       void this.fetchMarket(marketAddress).then((s) => {
         if (s) listener(s);
       });
@@ -536,9 +537,4 @@ function hashString(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   return h;
-}
-
-/** Factory used by the adapter index — demo resolves config itself when omitted. */
-export function createDemoAdapter(cfg?: ReceiptsConfig): DemoAdapter {
-  return new DemoAdapter(cfg ?? resolveConfig());
 }

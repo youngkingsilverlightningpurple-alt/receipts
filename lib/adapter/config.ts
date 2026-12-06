@@ -182,10 +182,6 @@ export function resolveConfig(): ReceiptsConfig {
   };
 }
 
-export function networkConfig(id: NetworkId): NetworkConfig {
-  return NETWORKS[id];
-}
-
 /** Explorer URL for a transaction signature on the current network. */
 export function txExplorerUrl(network: NetworkId, signature: string): string | null {
   const base = NETWORKS[network].explorerBase;
@@ -193,14 +189,3 @@ export function txExplorerUrl(network: NetworkId, signature: string): string | n
   const cluster = NETWORKS[network].explorerClusterParam ?? "";
   return `${base}/tx/${signature}${cluster}`;
 }
-
-/** Explorer URL for an account / market address on the current network. */
-export function accountExplorerUrl(network: NetworkId, address: string): string | null {
-  const base = NETWORKS[network].explorerBase;
-  if (!base) return null;
-  const cluster = NETWORKS[network].explorerClusterParam ?? "";
-  return `${base}/address/${address}${cluster}`;
-}
-
-export const ALL_NETWORKS: NetworkId[] = ["development", "devnet", "mainnet-beta"];
-export const ALL_ADAPTERS: AdapterId[] = ["demo", "pmamm"];

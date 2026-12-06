@@ -4,7 +4,7 @@
    `hint` is the recovery path. Every failure returns the user to a
    valid state — the store decides, the adapter only reports.           */
 
-import type { AdapterId, NetworkId } from "./config";
+import type { AdapterId } from "./config";
 
 export type AdapterErrorCode =
   | "WALLET_REJECTED"
@@ -130,8 +130,4 @@ export function serializeError(e: unknown): { code: string; userMessage: string;
   if (e instanceof AdapterError) return e.toJSON();
   const mapped = toAdapterError(e);
   return mapped.toJSON();
-}
-
-export function describeAdapter(id: AdapterId, network: NetworkId): string {
-  return `${id} · ${network}`;
 }

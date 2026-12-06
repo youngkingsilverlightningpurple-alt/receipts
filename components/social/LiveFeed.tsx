@@ -10,11 +10,13 @@ import { useEffect, useMemo } from "react";
 import { EASE } from "@/lib/motion";
 import { useMarket } from "@/lib/engine/store";
 import { useSocial } from "@/lib/social/store";
+import { RECEIPTS_MINTED_BASE } from "@/lib/social/world";
 import { useMotionMemory } from "@/lib/motion-intel/engine";
 import type { FeedMarket } from "@/lib/social/types";
 import { heatOf, joinsOf } from "@/lib/social/world";
 import { FeedCard, InFlightCard } from "./FeedCard";
 import GlowButton from "@/components/ui/GlowButton";
+import { IconArrowRight } from "./icons";
 
 export type FeedSort = "trending" | "newest" | "ending" | "active" | "pools" | "friends";
 
@@ -87,11 +89,13 @@ const COUNTERS = [
 ] as const;
 
 function StatValue({ kind, world, now }: { kind: (typeof COUNTERS)[number]["key"]; world: NonNullable<ReturnType<typeof useSocial>["world"]>; now: number }) {
+  const { market: engineMarket } = useMarket();
   let value = 0;
   if (kind === "live") value = world.markets.filter((m) => m.status !== "RESOLVED").length;
   if (kind === "pool") value = world.markets.reduce((s, m) => s + m.poolSOL, 0);
   if (kind === "people") value = world.statsBase.participantsToday;
-  if (kind === "receipts") value = 41 + world.statsBase.receiptsToday;
+  // the base floor + the world's own history + the live engine receipt
+  if (kind === "receipts") value = RECEIPTS_MINTED_BASE + world.statsBase.receiptsToday + (engineMarket?.receipt ? 1 : 0);
   const display = kind === "pool" ? value.toFixed(1) : String(value);
   return (
     <span className="tnum font-display text-[clamp(1.4rem,3vw,1.9rem)] font-semibold tracking-tight text-white">
@@ -168,9 +172,7 @@ export function LiveFeedSection() {
         </div>
         <GlowButton href="/discover" variant="ghost" size="md">
           Enter the floor
-          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
-            <path d="M3 8h9m0 0-3.4-3.4M12 8l-3.4 3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <IconArrowRight className="h-3.5 w-3.5" />
         </GlowButton>
       </motion.div>
 

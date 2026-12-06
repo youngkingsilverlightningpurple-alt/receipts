@@ -49,7 +49,7 @@ export default function SiteHeader() {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`whitespace-nowrap rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] uppercase transition-all duration-400 min-[480px]:px-4 min-[480px]:tracking-[0.24em] ${
+                className={`flex min-h-[36px] items-center whitespace-nowrap rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] uppercase transition-all duration-400 min-[480px]:px-4 min-[480px]:tracking-[0.24em] ${
                   active
                     ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
                     : "text-white/50 hover:bg-white/[0.05] hover:text-white/85"
@@ -62,11 +62,7 @@ export default function SiteHeader() {
           <ChainPills />
           <Link
             href="/create"
-            className="ml-2 hidden rounded-full px-5 py-2 font-mono text-[10px] tracking-[0.24em] uppercase text-white transition-all duration-400 sm:block"
-            style={{
-              background: "linear-gradient(160deg, #8f6dff, #7c5cff 55%, #6040e8)",
-              boxShadow: "0 0 0 1px rgba(167,139,250,0.4), 0 8px 26px -8px rgba(124,92,255,0.6)",
-            }}
+            className="btn-primary-bg ml-2 hidden rounded-full px-5 py-2 font-mono text-[10px] tracking-[0.24em] uppercase text-white shadow-[0_0_0_1px_rgba(167,139,250,0.4),0_8px_26px_-8px_rgba(124,92,255,0.6)] transition-all duration-400 min-h-[36px] sm:block"
           >
             Create a Receipt
           </Link>

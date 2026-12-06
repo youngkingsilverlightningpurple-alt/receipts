@@ -10,7 +10,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useSocial } from "@/lib/social/store";
 import { EASE } from "@/lib/motion";
-import { IconBolt, IconChart, IconChat, IconClock, IconFlame, IconPlus, IconShieldCheck, IconSpark, IconTrophy, IconUsers } from "./icons";
+import { IconBolt, IconChart, IconChat, IconClock, IconFlame, IconPlus, IconShieldCheck, IconSpark, IconTrophy, IconUsers, IconXSmall } from "./icons";
 import type { ActivityKind } from "@/lib/social/types";
 
 const ICONS: Record<ActivityKind, { el: (p: { className?: string }) => React.ReactElement; tint: string; ring: string }> = {
@@ -69,12 +69,12 @@ export default function ActivityToasts() {
                     <Link
                       href={`/market/${ev.marketId}`}
                       onClick={() => dismissToast(ev.id)}
-                      className="mt-0.5 block truncate text-[11.5px] leading-snug text-white/50 transition-colors duration-300 hover:text-violet-neon/90"
+                      className="mt-0.5 block truncate text-[12px] leading-snug text-white/50 transition-colors duration-300 hover:text-violet-neon/90"
                     >
                       {ev.context}
                     </Link>
                   ) : (
-                    <span className="mt-0.5 block truncate text-[11.5px] leading-snug text-white/50">{ev.context}</span>
+                    <span className="mt-0.5 block truncate text-[12px] leading-snug text-white/50">{ev.context}</span>
                   )}
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
@@ -88,9 +88,7 @@ export default function ActivityToasts() {
                     className="-m-1.5 rounded-md p-2.5 text-white/30 transition-colors duration-300 hover:text-white/70"
                     aria-label="Dismiss notification"
                   >
-                    <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" aria-hidden>
-                      <path d="m2.5 2.5 7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                    </svg>
+                    <IconXSmall className="h-3 w-3" />
                   </button>
                 </span>
               </div>

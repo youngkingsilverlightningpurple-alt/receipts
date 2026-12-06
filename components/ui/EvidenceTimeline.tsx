@@ -35,6 +35,7 @@ export default function EvidenceTimeline({
         {entries.map((e, i) => (
           <motion.li
             key={`${e.title}-${i}`}
+            data-tl-state={i === entries.length - 1 ? "current" : "done"}
             initial={{ opacity: 0, x: -12, filter: "blur(4px)" }}
             animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
             transition={{ duration: 0.55, ease: EASE }}
@@ -42,7 +43,7 @@ export default function EvidenceTimeline({
           >
             <span className="relative z-10 mt-1 grid h-[15px] w-[15px] shrink-0 place-items-center">
               <span
-                className="h-[9px] w-[9px] rounded-full"
+                className="tl-node-dot h-[9px] w-[9px] rounded-full"
                 style={{
                   background: i === entries.length - 1 ? "#efc98a" : "#a78bfa",
                   boxShadow:

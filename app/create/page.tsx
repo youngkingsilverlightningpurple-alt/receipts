@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import GlassCard from "@/components/ui/GlassCard";
 import GlowButton from "@/components/ui/GlowButton";
 import ResolutionStamp from "@/components/ui/ResolutionStamp";
+import { IconArrowRight } from "@/components/social/icons";
 import { EASE } from "@/lib/motion";
 import { DEMO } from "@/lib/data";
 import { useMarket } from "@/lib/engine/store";
@@ -181,7 +182,7 @@ export default function CreatePage() {
                         className="mt-6 rounded-2xl bg-white/[0.035] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
                       >
                         <p className="label-micro">Resolution Rules · Generated</p>
-                        <p className="mt-3 text-[13.5px] leading-relaxed text-white/70">
+                        <p className="mt-3 text-[14px] leading-relaxed text-white/70">
                           {market?.rules ?? DEMO.resolutionRule}
                         </p>
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
@@ -206,7 +207,7 @@ export default function CreatePage() {
                                   type="button"
                                   onClick={() => void actions.retryChain()}
                                   disabled={chain.busy}
-                                  className="rounded-full bg-white/[0.06] px-3.5 py-1.5 text-[9.5px] tracking-[0.24em] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
+                                  className="rounded-full bg-white/[0.06] px-3.5 py-1.5 text-[10px] tracking-[0.24em] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
                                 >
                                   {chain.busy ? "ANCHORING…" : "RETRY ANCHOR"}
                                 </button>
@@ -237,9 +238,7 @@ export default function CreatePage() {
                         </p>
                         <GlowButton href="/negotiate" variant="gold">
                           Enter the negotiation
-                          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
-                            <path d="M3 8h9m0 0-3.4-3.4M12 8l-3.4 3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
+                          <IconArrowRight className="h-3.5 w-3.5" />
                         </GlowButton>
                       </motion.div>
                     )}

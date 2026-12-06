@@ -239,7 +239,7 @@ export default function MarketPage() {
           </div>
 
           {/* social proof strip */}
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 font-mono text-[9.5px] tracking-[0.16em] text-white/40">
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 font-mono text-[10px] tracking-[0.16em] text-white/40">
             {top && (
               <span className="flex items-center gap-2">
                 <IconSpark className="h-3.5 w-3.5 text-gold-soft/80" />
@@ -297,7 +297,7 @@ export default function MarketPage() {
           className="mt-8"
         >
           <div
-            className="relative overflow-hidden rounded-[26px] px-6 py-7 sm:px-9"
+            className="relative overflow-hidden rounded-[28px] px-6 py-7 sm:px-9"
             style={{
               background:
                 m.resolved.kind === "PAYOUT"
@@ -306,7 +306,7 @@ export default function MarketPage() {
               border: m.resolved.kind === "PAYOUT" ? "1px solid rgba(239,201,138,0.3)" : "1px solid rgba(167,139,250,0.35)",
             }}
           >
-            <p className="font-mono text-[9.5px] tracking-[0.3em] text-white/45">
+            <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">
               {m.resolved.kind === "PAYOUT" ? "RESOLUTION — PAID THE TRUTH TAX" : "RESOLUTION — REFUND INVARIANT HELD"}
             </p>
             <p
@@ -320,8 +320,8 @@ export default function MarketPage() {
                 <Link href={`/profile/${m.resolved.winnerHandle.replace("@", "")}`} className="flex items-center gap-3 rounded-2xl bg-gold-soft/[0.08] px-4 py-2.5 shadow-[inset_0_0_0_1px_rgba(239,201,138,0.3)] transition-transform duration-500 hover:-translate-y-0.5">
                   <Avatar handle={m.resolved.winnerHandle} name={m.resolved.winnerName ?? ""} size="sm" />
                   <span className="leading-tight">
-                    <span className="block font-mono text-[8.5px] tracking-[0.24em] text-gold-soft/70">WINNER</span>
-                    <span className="block font-display text-[13.5px] font-medium text-gold-soft">
+                    <span className="block font-mono text-[9px] tracking-[0.24em] text-gold-soft/70">WINNER</span>
+                    <span className="block font-display text-[14px] font-medium text-gold-soft">
                       {m.resolved.winnerName} · {m.resolved.payoutLabel}
                     </span>
                   </span>
@@ -331,8 +331,8 @@ export default function MarketPage() {
                 <Link href={`/profile/${m.resolved.loserHandle.replace("@", "")}`} className="flex items-center gap-3 rounded-2xl bg-white/[0.03] px-4 py-2.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-transform duration-500 hover:-translate-y-0.5">
                   <Avatar handle={m.resolved.loserHandle} name={m.resolved.loserName ?? ""} size="sm" />
                   <span className="leading-tight">
-                    <span className="block font-mono text-[8.5px] tracking-[0.24em] text-white/40">PAID THE TRUTH TAX</span>
-                    <span className="block font-display text-[13.5px] font-medium text-white/75">
+                    <span className="block font-mono text-[9px] tracking-[0.24em] text-white/40">PAID THE TRUTH TAX</span>
+                    <span className="block font-display text-[14px] font-medium text-white/75">
                       {m.resolved.loserName} · RESPECT EARNED
                     </span>
                   </span>
@@ -436,7 +436,7 @@ function SectionHead({ kicker, title, note }: { kicker: string; title: string; n
           {title}
         </h2>
       </div>
-      {note && <span className="font-mono text-[9.5px] tracking-[0.22em] text-white/35">{note.toUpperCase()}</span>}
+      {note && <span className="font-mono text-[10px] tracking-[0.22em] text-white/35">{note.toUpperCase()}</span>}
     </motion.div>
   );
 }
@@ -469,13 +469,15 @@ function JoinSheet({
       </div>
 
       {/* side picker */}
-      <div className="mt-6 grid grid-cols-2 gap-3">
+      <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Choose a side">
         {(["YES", "NO"] as const).map((s) => {
           const active = side === s;
           return (
             <button
               key={s}
               type="button"
+              role="radio"
+              aria-checked={active}
               onClick={() => setSide(s)}
               className={`rounded-2xl px-4 py-5 text-center transition-all duration-400 ${
                 active
@@ -497,11 +499,11 @@ function JoinSheet({
       </div>
 
       <div className="mt-5 rounded-2xl bg-white/[0.02] px-4 py-3.5" style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[9.5px] tracking-[0.18em] text-white/45">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.18em] text-white/45">
           <span>DEMO STAKE</span>
           <span className="tnum text-white/75">0.10 SOL</span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[9.5px] tracking-[0.18em] text-white/45">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.18em] text-white/45">
           <span>SETTLEMENT</span>
           <span className="text-right text-white/75">COMMITMENT VAULT · REFUND INVARIANT</span>
         </div>
@@ -515,7 +517,6 @@ function JoinSheet({
           DEMO POOL · NO REAL FUNDS MOVE
         </p>
       </div>
-      <span className="hidden" />
     </BottomSheet>
   );
 }

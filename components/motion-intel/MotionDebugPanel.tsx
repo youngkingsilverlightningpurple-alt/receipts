@@ -70,7 +70,7 @@ export default function MotionDebugPanel() {
   const Row = ({ k, v, tone }: { k: string; v: string; tone?: string }) => (
     <div className="flex items-baseline justify-between gap-4">
       <span className="font-mono text-[9px] tracking-[0.18em] text-white/40">{k}</span>
-      <span className={`font-mono text-[10.5px] ${tone ?? "text-white/80"}`}>{v}</span>
+      <span className={`font-mono text-[11px] ${tone ?? "text-white/80"}`}>{v}</span>
     </div>
   );
 
@@ -109,13 +109,13 @@ export default function MotionDebugPanel() {
       </div>
 
       <div className="rule-dashed mt-3 pt-3">
-        <p className="font-mono text-[8.5px] tracking-[0.24em] text-white/35">SWITCH EMOTIONAL STATE</p>
+        <p className="font-mono text-[9px] tracking-[0.24em] text-white/35">SWITCH EMOTIONAL STATE</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {EMOTIONS.map((e) => (
             <button
               key={e}
               onClick={() => setOverride(override === e ? null : e)}
-              className={`rounded-full px-2 py-1 font-mono text-[8.5px] tracking-[0.14em] uppercase transition-colors duration-300 ${
+              className={`rounded-full px-2 py-1 font-mono text-[9px] tracking-[0.14em] uppercase transition-colors duration-300 ${
                 override === e
                   ? "bg-violet-electric/30 text-white shadow-[inset_0_0_0_1px_rgba(167,139,250,0.6)]"
                   : "bg-white/[0.05] text-white/50 hover:text-white/85"

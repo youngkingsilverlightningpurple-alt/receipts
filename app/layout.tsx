@@ -36,6 +36,13 @@ export const metadata: Metadata = {
   title: "Receipts — Every argument leaves a receipt.",
   description:
     "Turn disagreements into markets. Prove who was right. The truth engine where internet arguments become undeniable moments.",
+  manifest: "/manifest.webmanifest",
+  alternates: { canonical: "/" },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Receipts",
+  },
   openGraph: {
     title: "Receipts — Every argument leaves a receipt.",
     description:

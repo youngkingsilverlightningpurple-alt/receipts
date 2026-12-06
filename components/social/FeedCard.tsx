@@ -30,7 +30,7 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
   return (
     <Link
       href={`/market/${m.id}`}
-      className="group relative block rounded-3xl focus-visible:outline-none"
+      className="group relative block rounded-3xl"
       aria-label={`${m.argument} — ${st.label} market`}
     >
       <motion.div
@@ -60,7 +60,7 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
         </div>
 
         {/* argument */}
-        <p className="mt-3.5 line-clamp-2 font-display text-[16.5px] font-medium leading-snug tracking-tight text-white/92 transition-colors duration-500 group-hover:text-white">
+        <p className="mt-3.5 line-clamp-2 font-display text-[17px] font-medium leading-snug tracking-tight text-white/92 transition-colors duration-500 group-hover:text-white">
           <span className="text-violet-neon/80">“</span>
           {m.argument}
           <span className="text-violet-neon/80">”</span>
@@ -111,7 +111,7 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
             )}
           </span>
           <span className="flex items-baseline gap-1.5">
-            <span className="tnum font-mono text-[12.5px] font-medium text-white/85">{fmtSOL(m.poolSOL)}</span>
+            <span className="tnum font-mono text-[13px] font-medium text-white/85">{fmtSOL(m.poolSOL)}</span>
             <span className="font-mono text-[9px] tracking-[0.18em] text-white/35">SOL POOL</span>
           </span>
         </div>
@@ -136,7 +136,7 @@ export const FeedCard = memo(FeedCardInner);
 
 export function InFlightCard({ m, href, tag }: { m: { argument: string; status: string; odds: number | null; poolSOL: number; participants: Array<{ name: string; handle: string; side: string; stake: number }> }; href: string; tag: string }) {
   return (
-    <Link href={href} className="group relative block rounded-3xl focus-visible:outline-none" aria-label={m.argument}>
+    <Link href={href} className="group relative block rounded-3xl" aria-label={m.argument}>
       <motion.div
         whileHover={{ y: -3 }}
         transition={{ duration: 0.5, ease: EASE }}
@@ -160,7 +160,7 @@ export function InFlightCard({ m, href, tag }: { m: { argument: string; status: 
           </span>
           <ActivityPulse hot />
         </div>
-        <p className="mt-3.5 line-clamp-2 font-display text-[16.5px] font-medium leading-snug tracking-tight text-white">
+        <p className="mt-3.5 line-clamp-2 font-display text-[17px] font-medium leading-snug tracking-tight text-white">
           <span className="text-violet-neon/80">“</span>
           {m.argument}
           <span className="text-violet-neon/80">”</span>

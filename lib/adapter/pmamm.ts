@@ -62,7 +62,7 @@ import type {
   AdapterSigner,
   TxResult,
 } from "./types";
-import { DEFAULT_CONFIG, txExplorerUrl, type AdapterId, type NetworkId, type ReceiptsConfig } from "./config";
+import { txExplorerUrl, type AdapterId, type NetworkId, type ReceiptsConfig } from "./config";
 import { AdapterError, toAdapterError } from "./errors";
 import { getConnection } from "./rpc";
 
@@ -129,7 +129,13 @@ async function sha256Hex(input: string): Promise<string> {
   return (h1.toString(16) + h2.toString(16)).padEnd(64, "0");
 }
 
-/* ── Vault escrow keypair (browser-held; production = program PDA) ─── */
+/* ── Vault escrow keypair (browser-held; production = program PDA) ────
+   HACKATHON SCOPE, DOCUMENTED: the demo escrow keypair lives in
+   localStorage because this build has no on-chain program to hold a
+   PDA. On mainnet-beta this vault is REAL SOL held by a browser-held
+   key — fine for a judge's own pocket stakes, never for custody.
+   The production path swaps this module for a program-derived vault;
+   the adapter's public surface does not change.                        */
 
 function vaultSecretKey(marketId: string): Uint8Array | null {
   if (typeof window === "undefined") return null;
@@ -154,6 +160,26 @@ function vaultKeypair(marketId: string): Keypair | null {
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+/* Wallet popups can be dismissed into a hung state — if the promise never
+   settles, every chain op in the app bricks. A resolving sentinel keeps the
+   losing timer un-rejected; the winner decides the outcome. */
+const SIGN_TIMEOUT_SENTINEL = Symbol("wallet-sign-timeout");
+function withSignTimeout<T>(p: Promise<T>, what: string): Promise<T> {
+  return Promise.race([
+    p,
+    sleep(120_000).then(() => SIGN_TIMEOUT_SENTINEL as unknown as T),
+  ]).then((v) => {
+    if (v === (SIGN_TIMEOUT_SENTINEL as unknown)) {
+      throw new AdapterError("TIMEOUT", {
+        userMessage: "The wallet did not respond in time.",
+        hint: "Check whether the wallet popup is still open, then retry.",
+        detail: `${what} timeout 120s`,
+      });
+    }
+    return v;
+  });
+}
 
 export class PmAmmAdapter implements MarketAdapter {
   readonly id: AdapterId = "pmamm";
@@ -305,12 +331,12 @@ export class PmAmmAdapter implements MarketAdapter {
       try {
         if (wallet.signAndSend && !opts.extraSigners) {
           // Wallet-broadcast path: signing and sending happen in the wallet.
-          const sent = await wallet.signAndSend(tx);
+          const sent = await withSignTimeout(wallet.signAndSend(tx), "signAndSendTransaction");
           signature = sent.signature;
           progress?.({ op, stage: "CONFIRMING", label: "Confirming…", signature });
           return await this.confirm(connection, op, signature, blockhash, lastValidBlockHeight, progress);
         }
-        const signed = (await wallet.sign(tx)) as VersionedTransaction;
+        const signed = (await withSignTimeout(wallet.sign(tx), "signTransaction")) as VersionedTransaction;
         const serialized = signed.serialize();
 
         progress?.({ op, stage: "BROADCASTING", label: "Broadcasting…", detail: opts.memo.slice(0, 42) });
@@ -791,11 +817,17 @@ export class PmAmmAdapter implements MarketAdapter {
       }
     }
 
+    // A funded vault is a live market, whatever stale text the registry holds.
+    let chainStatus = entry.chainStatus;
+    if (vaultLamports !== null && vaultLamports > 0 && chainStatus !== "LIVE") {
+      chainStatus = "LIVE";
+    }
+
     return {
       marketId: entry.marketId,
       marketAddress: entry.marketAddress,
       vaultAddress: entry.vaultAddress,
-      chainStatus: entry.chainStatus,
+      chainStatus,
       signatures: entry.signatures,
       confirmedAt: entry.confirmedAt,
     };
@@ -890,9 +922,14 @@ export class PmAmmAdapter implements MarketAdapter {
 
     const emit = () => {
       if (disposed) return;
-      void this.fetchMarket(marketAddress).then((s) => {
-        if (s && !disposed) listener(s);
-      });
+      if (typeof document !== "undefined" && document.hidden) return; // the tab sleeps, the poll waits
+      this.fetchMarket(marketAddress)
+        .then((s) => {
+          if (s && !disposed) listener(s);
+        })
+        .catch(() => {
+          /* RPC hiccup — the next tick retries; never an unhandled rejection */
+        });
     };
 
     emit();
@@ -1006,8 +1043,4 @@ function sha256HexSync(input: string): string {
     h2 = Math.imul(h2 + input.charCodeAt(i), 0x85ebca6b) >>> 0;
   }
   return h1.toString(16) + h2.toString(16) + h1.toString(16) + h2.toString(16);
-}
-
-export function createPmAmmAdapter(cfg?: ReceiptsConfig): PmAmmAdapter {
-  return new PmAmmAdapter(cfg ?? DEFAULT_CONFIG);
 }

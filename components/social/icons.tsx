@@ -198,3 +198,34 @@ export function EvidenceGlyph({ kind, className }: { kind: string; className?: s
   if (kind === "screenshot") return <IconCamera className={className} />;
   return <IconLink className={className} />;
 }
+
+/* ── 16px chrome glyphs — one drawing, everywhere ──────────────────── */
+
+/** The action arrow — "continue the story". Used in every CTA pair. */
+export const IconArrowRight = ({ className = "h-3.5 w-3.5", ...rest }: P) => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden className={className} {...rest}>
+    <path d="M3 8h9m0 0-3.4-3.4M12 8l-3.4 3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** Compact close glyph for dense chrome (sheets, toasts). */
+export const IconXSmall = ({ className = "h-3.5 w-3.5", ...rest }: P) => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden className={className} {...rest}>
+    <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+
+/* ── The brand glyph — the torn-bottom receipt ────────────────────────
+   Canonical drawing: 24px grid, 1.4 stroke, violet→gold by context.    */
+
+export const ReceiptGlyph = ({ className = "h-4 w-4" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
+    <path
+      d="M6 3.5h12v16.2l-2.4-1.8-2.4 1.8-2.4-1.8-2.4 1.8L6 19.7V3.5Z"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+    <path d="M9 8h6M9 11.4h6M9 14.8h3.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+);

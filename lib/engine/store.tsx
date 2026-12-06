@@ -41,7 +41,6 @@ import {
   meetPoint,
   currentPositions,
   countersRemaining,
-  AGREEMENT_THRESHOLD,
 } from "./negotiation";
 import {
   openResolution,
@@ -559,6 +558,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     if (!start || start.status !== "LOCKED" || chainBusyRef.current) return;
     chainBusyRef.current = true;
     const marketId = start.id;
+    // The op label follows the actual step in flight — errors never misname themselves.
+    let currentOp: "seed" | "publish" = "seed";
     setProgress({ ...IDLE_PROGRESS, op: "seed", stage: "PREPARING", label: "Creating pool…" });
 
     try {
@@ -588,6 +589,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       }
 
       // 2 · Liquidity — the commitment vault fills. Creating pool… Funding…
+      currentOp = "seed";
       const total = mkt.participants.reduce((s, p) => s + p.stake, 0);
       const seed = await adapter.seedLiquidity(
         {
@@ -619,6 +621,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         );
 
         // 4 · PUBLISH — pool live at the negotiated odds.
+        currentOp = "publish";
         const pub = await adapter.publishMarket(
           {
             marketId: mkt.id,
@@ -658,7 +661,8 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       // Local state stays LOCKED (valid) — the market is negotiated and
       // anchored, publication simply hasn't landed. Retry completes it.
-      failProgress("seed", e);
+      // The label names the op that actually failed — never a guess.
+      failProgress(currentOp, e);
     } finally {
       chainBusyRef.current = false;
     }

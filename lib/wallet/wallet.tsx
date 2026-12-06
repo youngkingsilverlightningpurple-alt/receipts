@@ -2,9 +2,10 @@
 
 /* ── Receipts · Wallet Layer ──────────────────────────────────────────
    Modern Solana wallet support against the injected-provider standard
-   (Phantom / Solflare / Backpack) — without dragging any wallet SDK
-   into UI components. Components see status and actions; everything
-   blockchain lives here and in the adapter layer.
+   (Phantom / Solflare / Backpack / Glow / Nightly / Coinbase / Trust /
+   OKX / any wallet-standard compatible extension) — without dragging
+   any wallet SDK into UI components. Components see status and actions;
+   everything blockchain lives here and in the adapter layer.
 
    Capabilities the phase demands, all covered:
    connect · disconnect · reconnect (silent auto + manual) · wallet
@@ -22,7 +23,7 @@ import {
   type ReactNode,
 } from "react";
 import type { VersionedTransaction } from "@solana/web3.js";
-import { resolveConfig, saveConfigOverride } from "@/lib/adapter/config";
+import { resolveConfig, saveConfigOverride, CONFIG_STORAGE_KEY } from "@/lib/adapter/config";
 import { getAdapter } from "@/lib/adapter";
 import { AdapterError, serializeError, toAdapterError, type AdapterErrorCode } from "@/lib/adapter/errors";
 import { getBalanceSOL, probeNetwork } from "@/lib/adapter/rpc";
@@ -101,14 +102,26 @@ function detectWallets(): DetectedWallet[] {
     found.push({ id, name, api });
   };
   const w = window as unknown as Record<string, unknown>;
+  /* Injected-provider standard — well-known globals, then the generic
+     window.solana alias. Multichain roots (nightly, trustwallet) are
+     descended into; the dedupe set collapses alias collisions. */
   const phantom = w.phantom as { solana?: WalletProviderAPI } | undefined;
   push("phantom", "Phantom", phantom?.solana);
   const solflare = w.solflare as WalletProviderAPI | undefined;
   push("solflare", "Solflare", solflare);
   const backpack = w.backpack as WalletProviderAPI | undefined;
   push("backpack", "Backpack", backpack);
+  const glow = w.glow as { solana?: WalletProviderAPI } | undefined;
+  push("glow", "Glow", glow?.solana ?? (w.glowSolana as WalletProviderAPI | undefined));
+  const nightly = w.nightly as { solana?: WalletProviderAPI } | undefined;
+  push("nightly", "Nightly", nightly?.solana);
+  push("coinbase", "Coinbase Wallet", w.coinbaseSolana as WalletProviderAPI | undefined);
+  const trust = w.trustwallet as { solana?: WalletProviderAPI } | undefined;
+  push("trust", "Trust Wallet", trust?.solana);
+  const okx = w.okxwallet as { solana?: WalletProviderAPI } | undefined;
+  push("okx", "OKX Wallet", okx?.solana);
   const generic = w.solana as WalletProviderAPI | undefined;
-  push("solana", generic?.isConnected !== undefined ? "Solana Wallet" : "Solana Wallet", generic);
+  push("solana", "Solana Wallet", generic);
   return found;
 }
 
@@ -150,37 +163,58 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  /* ── Detection + silent auto-reconnect, once ─────────────────────── */
+  /* ── Detection + silent auto-reconnect ───────────────────────────── */
   useEffect(() => {
     refreshConfig();
-    const wallets = detectWallets();
-    setDetected(wallets.map((w) => ({ id: w.id, name: w.name })));
+    let cancelled = false;
 
     // Silent reconnect: only trusted sessions. Failures stay graceful.
-    let cancelled = false;
-    (async () => {
-      try {
-        const raw = window.localStorage.getItem(LAST_WALLET_KEY);
-        if (!raw) return;
-        const { id } = JSON.parse(raw) as { id: string };
-        const target = wallets.find((w) => w.id === id) ?? null;
-        if (!target || cancelled) return;
-        const pk = await target.api.connect({ onlyIfTrusted: true }).catch(() => null);
-        if (cancelled || !pk) return;
-        const pub = extractAddress(pk) ?? extractAddress(target.api.publicKey);
-        if (!pub) return;
-        providerRef.current = target.api;
-        setStatus("connected");
-        setWalletName(target.name);
-        setAddress(pub);
-        void refreshBalanceFor(pub);
-      } catch {
-        /* silent reconnect is best-effort by design */
-      }
-    })();
+    const trySilentReconnect = (wallets: DetectedWallet[]) => {
+      (async () => {
+        try {
+          const raw = window.localStorage.getItem(LAST_WALLET_KEY);
+          if (!raw) return;
+          const { id } = JSON.parse(raw) as { id: string };
+          const target = wallets.find((w) => w.id === id) ?? null;
+          if (!target || cancelled) return;
+          const pk = await target.api.connect({ onlyIfTrusted: true }).catch(() => null);
+          if (cancelled || !pk) return;
+          const pub = extractAddress(pk) ?? extractAddress(target.api.publicKey);
+          if (!pub) return;
+          providerRef.current = target.api;
+          setStatus("connected");
+          setWalletName(target.name);
+          setAddress(pub);
+          void refreshBalanceFor(pub);
+        } catch {
+          /* silent reconnect is best-effort by design */
+        }
+      })();
+    };
+
+    const scan = () => {
+      const wallets = detectWallets();
+      setDetected(wallets.map((w) => ({ id: w.id, name: w.name })));
+      return wallets;
+    };
+
+    const first = scan();
+    trySilentReconnect(first);
+
+    /* Wallet Standard: extensions can register AFTER first paint (MV3
+       service workers inject late). Re-scan whenever one arrives so the
+       picker and the silent reconnect both see the full room. */
+    const onStandardWallet = () => {
+      if (cancelled) return;
+      const next = scan();
+      if (activeAddress.current) return; // already connected — nothing to recover
+      trySilentReconnect(next);
+    };
+    window.addEventListener("wallet-standard:app-registered", onStandardWallet);
 
     return () => {
       cancelled = true;
+      window.removeEventListener("wallet-standard:app-registered", onStandardWallet);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -225,7 +259,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setIssue({
           code: "WALLET_NOT_FOUND",
           userMessage: "No Solana wallet detected in this browser.",
-          hint: "Install Phantom or Solflare, then connect. The demo works without one.",
+          hint: "Install Phantom, Solflare, or Backpack — any Solana wallet-standard wallet works. The demo runs without one.",
           retryable: false,
         });
         setStatus("error");
@@ -389,8 +423,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     };
     const onDisconnected = () => {
       // Graceful: the market state on screen is untouched, the session ends.
+      // The pill resets and a gentle issue offers one-tap reconnect.
+      providerRef.current = null;
       setStatus("idle");
-      setWalletName((n) => n);
       setIssue({
         code: "WALLET_DISCONNECTED",
         userMessage: "Your wallet disconnected.",
@@ -411,7 +446,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   /* ── Config pill reload hook ─────────────────────────────────────── */
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === "receipts.config.v1") refreshConfig();
+      if (e.key === CONFIG_STORAGE_KEY) refreshConfig();
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -469,6 +504,10 @@ export function useWallet(): WalletContextValue {
 /** Config pill helper: persist a switch then reload — instant swap, no UI change. */
 export function switchConfiguration(next: { adapter?: "demo" | "pmamm"; network?: "development" | "devnet" | "mainnet-beta" }): void {
   saveConfigOverride(next);
-  void import("@/lib/adapter").then((m) => m.resetAdapter());
+  void import("@/lib/adapter")
+    .then((m) => m.resetAdapter())
+    .catch(() => {
+      /* the reload below re-resolves the adapter from scratch anyway */
+    });
   if (typeof window !== "undefined") window.location.reload();
 }

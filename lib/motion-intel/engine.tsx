@@ -36,6 +36,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 import { useMarket } from "@/lib/engine/store";
 import { useSocial } from "@/lib/social/store";
 import {
@@ -410,7 +411,6 @@ export function MotionProvider({ children }: { children: ReactNode }) {
          so writing them as CSS would be dead weight every frame. */
       const root = document.documentElement;
       const nowMs = performance.now();
-      const effScale = c.motionScale * c.perfScale * c.batteryScale * (c.reduced ? 0.35 : 1);
       /* atmosphere identity — always honest, even in stillness */
       const atmoAttr = root.getAttribute("data-atmo");
       if (atmoAttr !== atmosphere) root.setAttribute("data-atmo", atmosphere);
@@ -419,7 +419,6 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       if (nowMs - lastWrite > 33 && !c.reduced) {
         lastWrite = nowMs;
         setVar(root, "--breath-ms", Math.round(c.breathPeriod * 1000) + "ms", 1);
-        setVar(root, "--motion-scale", effScale.toFixed(3), EPS.css);
         setVar(root, "--atmo-glow", c.glowStrength.toFixed(3), EPS.css);
         setVar(root, "--atmo-warm", c.warmth.toFixed(3), EPS.css);
         setVar(root, "--fog-depth", c.fogDepth.toFixed(3), EPS.css);
@@ -457,7 +456,14 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     [getSnap, intentFn, override]
   );
 
-  return <MotionIntelContext.Provider value={value}>{children}</MotionIntelContext.Provider>;
+  /* reducedMotion="user" — every framer animation in the tree defers to
+     prefers-reduced-motion. The CSS kill-switch handles stylesheets; this
+     handles the JS half. One switch, whole room. */
+  return (
+    <MotionIntelContext.Provider value={value}>
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    </MotionIntelContext.Provider>
+  );
 }
 
 export function useMotionIntel(): MotionIntelValue {

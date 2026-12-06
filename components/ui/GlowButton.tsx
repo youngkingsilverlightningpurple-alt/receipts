@@ -29,9 +29,8 @@ const sizes: Record<Size, string> = {
 };
 
 const bg: Record<Variant, string> = {
-  primary:
-    "bg-[linear-gradient(160deg,#8f6dff_0%,#7c5cff_45%,#6040e8_100%)] hover:brightness-110",
-  gold: "bg-[linear-gradient(160deg,#f7dcab_0%,#efc98a_55%,#dfb271_100%)] hover:brightness-105",
+  primary: "btn-primary-bg hover:brightness-110",
+  gold: "btn-gold-bg hover:brightness-105",
   ghost: "bg-transparent",
 };
 

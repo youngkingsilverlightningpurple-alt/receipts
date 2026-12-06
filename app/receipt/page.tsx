@@ -6,6 +6,7 @@ import ConvergenceBurst from "@/components/ui/ConvergenceBurst";
 import ResolutionStamp from "@/components/ui/ResolutionStamp";
 import GlowButton from "@/components/ui/GlowButton";
 import ShareReceipt from "@/components/social/ShareReceipt";
+import { ReceiptGlyph } from "@/components/social/icons";
 import { EASE } from "@/lib/motion";
 import { useMarket } from "@/lib/engine/store";
 import { useReceiptAssembly } from "@/lib/motion-intel/engine";
@@ -32,8 +33,8 @@ function stampFmt(iso: string): string {
 
 const row = (k: string, v: React.ReactNode) => (
   <div className="flex items-baseline justify-between gap-6">
-    <span className="font-mono text-[9.5px] tracking-[0.3em] text-white/50">{k}</span>
-    <span className="min-w-0 text-right font-mono text-[11.5px] leading-relaxed text-white/75">
+    <span className="font-mono text-[10px] tracking-[0.3em] text-white/50">{k}</span>
+    <span className="min-w-0 text-right font-mono text-[12px] leading-relaxed text-white/75">
       {v}
     </span>
   </div>
@@ -46,6 +47,59 @@ const item = (children: React.ReactNode) => (
     {children}
   </motion.div>
 );
+
+/* ── Shared receipts · the artifact travels inside the link ──────────
+   A share link carries a compact copy of the receipt itself. Whoever
+   opens it sees THE receipt — no server, no database, no local state
+   required. Parsed defensively; garbage renders the honest empty path. */
+
+interface SharedReceipt {
+  no: string;
+  arg: string;
+  v: string;
+  k: "PAYOUT" | "REFUND";
+  w: string | null;
+  l: string | null;
+  p: string | null;
+  ppl: string;
+  odds: number;
+  proof: string;
+  net: string;
+  t: string;
+  ev: number;
+}
+
+function parseSharedReceipt(raw: string | null): SharedReceipt | null {
+  if (!raw || raw.length > 4000) return null;
+  try {
+    const o = JSON.parse(raw) as Partial<SharedReceipt>;
+    if (
+      typeof o.no !== "string" ||
+      typeof o.arg !== "string" ||
+      typeof o.v !== "string" ||
+      (o.k !== "PAYOUT" && o.k !== "REFUND")
+    ) {
+      return null;
+    }
+    return {
+      no: o.no,
+      arg: o.arg,
+      v: o.v,
+      k: o.k,
+      w: typeof o.w === "string" ? o.w : null,
+      l: typeof o.l === "string" ? o.l : null,
+      p: typeof o.p === "string" ? o.p : null,
+      ppl: typeof o.ppl === "string" ? o.ppl : "",
+      odds: typeof o.odds === "number" && Number.isFinite(o.odds) ? o.odds : 50,
+      proof: typeof o.proof === "string" ? o.proof : "—",
+      net: typeof o.net === "string" ? o.net : "SOLANA",
+      t: typeof o.t === "string" ? o.t : "",
+      ev: typeof o.ev === "number" && Number.isFinite(o.ev) ? o.ev : 0,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export default function ReceiptPage() {
   const { market: m, hydrated, chain, actions } = useMarket();
@@ -60,6 +114,9 @@ export default function ReceiptPage() {
   const rc = receipt?.chain ?? null;
   const proofCheck = chain.proof.result;
 
+  // a receipt that arrived inside a share link, if any
+  const [shared, setShared] = useState<SharedReceipt | null>(null);
+
   const networkLabel = rc
     ? rc.network === "development"
       ? "DEVELOPMENT · SIMULATED LEDGER"
@@ -71,7 +128,115 @@ export default function ReceiptPage() {
   const [shareOrigin, setShareOrigin] = useState("");
   useEffect(() => {
     setShareOrigin(window.location.origin + "/receipt");
+    /* A shared link arrives with its receipt on board (?r=…). The link
+       is the explicit intent — it outranks whatever local engine state
+       this browser happens to hold. */
+    const params = new URLSearchParams(window.location.search);
+    setShared(parseSharedReceipt(params.get("r")));
   }, []);
+
+  /* ── The guest view: a receipt that traveled to this browser ── */
+  if (shared) {
+    const guestPayout = shared.k === "PAYOUT";
+    return (
+      <div className="relative mx-auto max-w-3xl px-5 pb-16 pt-28 sm:px-8 sm:pt-32">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, ease: EASE }}
+          className="text-center"
+        >
+          <p className="label-micro">The Artifact · SHARED COPY</p>
+        </motion.div>
+
+        <div className="relative mt-10">
+          <ConvergenceBurst active tone={guestPayout ? "gold" : "violet"} className="z-0" />
+          <motion.div
+            initial={{ opacity: 0, y: 40, scale: 0.94, rotate: -1.2, filter: "blur(14px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, rotate: -0.6, filter: "blur(0px)" }}
+            transition={{ duration: 1.1, ease: EASE }}
+            className="receipt-cut relative z-10 mx-auto w-full max-w-[440px] rounded-t-[22px]"
+            style={{
+              background:
+                "linear-gradient(168deg, rgba(24,24,30,0.92) 0%, rgba(12,12,15,0.94) 48%, rgba(17,17,22,0.92) 100%)",
+              border: "1px solid rgba(255,255,255,0.1)",
+              borderBottom: "none",
+              backdropFilter: "blur(26px)",
+              boxShadow:
+                "0 60px 120px -40px rgba(0,0,0,0.95), 0 0 70px -18px rgba(124,92,255,0.28), inset 0 1px 0 rgba(255,255,255,0.08)",
+            }}
+          >
+            <div className="px-7 pb-14 pt-8 sm:px-9">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2.5">
+                  <ReceiptGlyph className="h-5 w-5 text-violet-neon" />
+                  <span className="font-mono text-[11px] tracking-[0.34em] text-white/60">
+                    RECEIPT Nº {shared.no}
+                  </span>
+                </span>
+                <span className="font-mono text-[9px] tracking-[0.26em] text-white/45">
+                  TRUTH ENGINE · SOLANA
+                </span>
+              </div>
+
+              <div className="rule-dashed mt-5" />
+
+              <h1 className="mt-6 font-display text-[20px] font-medium leading-snug tracking-tight text-white sm:text-[22px]">
+                “{shared.arg}”
+              </h1>
+
+              <div className="mt-7 space-y-3.5">
+                {shared.ppl && item(row("PARTICIPANTS", <span className="uppercase">{shared.ppl}</span>))}
+                {item(row("LOCKED AT", <span className="text-violet-neon">YES {Math.round(shared.odds)}% · NO {100 - Math.round(shared.odds)}%</span>))}
+                {item(row("EVIDENCE", <span>{shared.ev} SNAPSHOTS ON THE RECORD</span>))}
+                {shared.t && item(row("TIMESTAMP", <span className="tnum">{shared.t}</span>))}
+                {item(row("NETWORK", <span className={guestPayout ? "text-gold-soft/90" : "text-white/60"}>{shared.net}</span>))}
+                {item(row("PROOF", <span className="text-violet-neon/90">{shared.proof}</span>))}
+              </div>
+
+              <div className="rule-dashed mt-7 pt-7">
+                <p className="font-mono text-[10px] tracking-[0.3em] text-white/50">
+                  {guestPayout ? "FINAL OUTCOME" : "FINAL DISPOSITION"}
+                </p>
+                <p
+                  className={`mt-3 font-display text-[clamp(1.35rem,4.2vw,1.75rem)] font-semibold tracking-tight ${guestPayout ? "text-gold-soft" : "text-white"}`}
+                  style={{
+                    textShadow: guestPayout
+                      ? "0 0 34px rgba(239,201,138,0.35)"
+                      : "0 0 34px rgba(124,92,255,0.4)",
+                  }}
+                >
+                  {guestPayout ? shared.v : "Refunded — no wrongful payout."}
+                </p>
+                {!guestPayout && shared.v && (
+                  <p className="mt-2 font-mono text-[10px] tracking-[0.2em] text-white/50">{shared.v.toUpperCase()}</p>
+                )}
+              </div>
+
+              <p className="mt-8 text-center font-mono text-[9px] leading-relaxed tracking-[0.2em] text-white/35">
+                THIS COPY TRAVELED INSIDE THE LINK ITSELF · NO SERVER, NO DATABASE —
+                THE PROOF HASH IS THE ARTIFACT
+              </p>
+            </div>
+          </motion.div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.9, ease: EASE }}
+          className="mt-10 flex flex-wrap items-center justify-center gap-4"
+        >
+          <GlowButton href="/wall" variant="primary" size="lg">
+            Read the Wall
+          </GlowButton>
+          <GlowButton href="/create" variant="ghost" size="lg">
+            Forge your own argument
+          </GlowButton>
+        </motion.div>
+      </div>
+    );
+  }
 
   if (hydrated && !receipt) {
     // No receipt yet — the engine refuses to render a fake one.
@@ -90,7 +255,7 @@ export default function ReceiptPage() {
           <p className="mx-auto mt-5 max-w-[24ch] font-display text-[clamp(1.5rem,4vw,2.2rem)] font-semibold tracking-tight text-white">
             The receipt mints when truth settles.
           </p>
-          <p className="mx-auto mt-4 max-w-md text-[13.5px] leading-relaxed text-white/55">
+          <p className="mx-auto mt-4 max-w-md text-[14px] leading-relaxed text-white/55">
             {m
               ? `This market is ${m.status}. The receipt is generated only from a settled resolution — never sooner.`
               : "No market in flight. Forge an argument first."}
@@ -171,10 +336,7 @@ export default function ReceiptPage() {
               className="flex items-center justify-between"
             >
               <span className="flex items-center gap-2.5">
-                <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 text-violet-neon" aria-hidden>
-                  <path d="M6 3.5h12v16.2l-2.4-1.8-2.4 1.8-2.4-1.8-2.4 1.8L6 19.7V3.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-                  <path d="M9 8h6M9 11.4h6M9 14.8h3.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                </svg>
+                <ReceiptGlyph className="h-5 w-5 text-violet-neon" />
                 <span className="font-mono text-[11px] tracking-[0.34em] text-white/60">
                   RECEIPT Nº {receipt.no}
                 </span>
@@ -247,7 +409,7 @@ export default function ReceiptPage() {
               transition={{ duration: 0.8, ease: EASE }}
               className="rule-dashed mt-7 pt-7"
             >
-              <p className="font-mono text-[9.5px] tracking-[0.3em] text-white/50">
+              <p className="font-mono text-[10px] tracking-[0.3em] text-white/50">
                 {isPayout ? "FINAL OUTCOME" : "FINAL DISPOSITION"}
               </p>
               <p
@@ -342,13 +504,13 @@ export default function ReceiptPage() {
                 <div className="text-right">
                   {proofCheck && (
                     <span
-                      className={`font-mono text-[9.5px] tracking-[0.22em] ${proofCheck.ok ? "text-gold-soft/90" : "text-danger-soft"}`}
+                      className={`font-mono text-[10px] tracking-[0.22em] ${proofCheck.ok ? "text-gold-soft/90" : "text-danger-soft"}`}
                     >
                       {proofCheck.ok ? "PROOF VERIFIED · HASH + CHAIN + IDENTITY" : "VERIFICATION FAILED"}
                     </span>
                   )}
                   {proofCheck && (
-                    <div className="mt-1.5 space-y-0.5 font-mono text-[8.5px] leading-relaxed tracking-[0.16em]">
+                    <div className="mt-1.5 space-y-0.5 font-mono text-[9px] leading-relaxed tracking-[0.16em]">
                       <p className={proofCheck.receiptHashOk ? "text-white/45" : "text-danger-soft/80"}>
                         {proofCheck.receiptHashOk ? "✓ HASH MATCHES CONTENT" : "✗ HASH MISMATCH — RECEIPT TAMPERED"}
                       </p>

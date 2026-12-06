@@ -111,7 +111,7 @@ function Badge({ kind }: { kind: string }) {
   const Icon = cfg.icon;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[8.5px] tracking-[0.22em] ${
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[9px] tracking-[0.22em] ${
         cfg.gold ? "bg-gold-soft/[0.09] text-gold-soft/90" : "bg-violet-electric/[0.12] text-violet-neon/90"
       }`}
       style={{ boxShadow: `inset 0 0 0 1px ${cfg.gold ? "rgba(239,201,138,0.3)" : "rgba(167,139,250,0.3)"}` }}
@@ -232,9 +232,9 @@ export default function ProfilePage() {
                 </span>
               </div>
               <p className="mt-1 font-mono text-[12px] tracking-[0.1em] text-violet-neon/85">{profile.handle}</p>
-              <p className="mt-3 max-w-md text-[13.5px] leading-relaxed text-white/55">{profile.bio}</p>
+              <p className="mt-3 max-w-md text-[14px] leading-relaxed text-white/55">{profile.bio}</p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[9.5px] tracking-[0.16em] text-white/40">
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-[0.16em] text-white/40">
                 <span className="flex items-center gap-2">
                   <IconWallet className="h-3.5 w-3.5 text-white/35" />
                   {profile.wallet.toUpperCase()}
@@ -376,7 +376,7 @@ export default function ProfilePage() {
               {profile.name}'s receipts.
             </h2>
           </div>
-          <span className="font-mono text-[9.5px] tracking-[0.22em] text-white/35">
+          <span className="font-mono text-[10px] tracking-[0.22em] text-white/35">
             {receipts.length} ON THE WALL · COLLECTIBLE
           </span>
         </div>

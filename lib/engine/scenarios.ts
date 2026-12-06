@@ -314,8 +314,3 @@ export function scriptFor(scenarioId: string): Scenario["evidenceScript"] {
   const s = SCENARIOS.find((x) => x.id === scenarioId);
   return s ? s.evidenceScript : GENERIC_SCRIPT;
 }
-
-/** Scenario lookup by id. */
-export function scenarioById(id: string): Scenario | null {
-  return SCENARIOS.find((x) => x.id === id) ?? null;
-}

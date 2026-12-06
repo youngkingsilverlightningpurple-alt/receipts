@@ -1,0 +1,1014 @@
+     1→/* ── Receipts · Market Adapter · PmAmmAdapter (REAL SOLANA) ───────────
+     2→   The real market layer. Every market event below is a REAL Solana
+     3→   transaction the user can open in an explorer:
+     4→
+     5→     create   → SPL-Memo commitment of the market's canonical facts
+     6→     lock     → SPL-Memo commitment of the negotiated agreement
+     7→     seed     → REAL System-Program transfer funding the commitment
+     8→                vault (a browser-held escrow keypair per market)
+     9→     publish  → SPL-Memo publication anchor (pool live at seed odds)
+    10→     settle   → vault keypair sweeps the pool to the winner
+    11→     refund   → vault keypair returns stakes — the invariant, on-chain
+    12→     close    → final close anchor
+    13→
+    14→   pm-AMM notes (Paradigm design / sponsor SDK patterns):
+    15→   · Custom seed odds travel as basis points, 1–9900 (the pm-AMM
+    16→     seed range), and are committed in the publish memo.
+    17→   · Pool initialization instructions follow the sponsor SDK pattern
+    18→     (wallet → client → instructions → sign → send). When
+    19→     NEXT_PUBLIC_PMAMM_PROGRAM_ID names a deployed program this
+    20→     adapter is the wiring point for the program client; without it,
+    21→     the commitment-vault escrow below is already fully on-chain.
+    22→   · No financial logic is invented here — the adapter only anchors
+    23→     and moves what the Truth Engine already decided.
+    24→
+    25→   Error surface: typed AdapterErrors with human messages; raw stack
+    26→   traces never cross this boundary. Every failure is recoverable:
+    27→   an idempotent tx-log replays confirmed operations instead of
+    28→   re-burning fees on duplicate submissions.                          */
+    29→
+    30→import bs58 from "bs58";
+    31→import {
+    32→  ComputeBudgetProgram,
+    33→  Connection,
+    34→  Keypair,
+    35→  LAMPORTS_PER_SOL,
+    36→  PublicKey,
+    37→  SystemProgram,
+    38→  TransactionInstruction,
+    39→  TransactionMessage,
+    40→  VersionedTransaction,
+    41→} from "@solana/web3.js";
+    42→import type {
+    43→  ChainSnapshot,
+    44→  ChainSignatureSet,
+    45→  CloseRequest,
+    46→  CreateMarketRequest,
+    47→  CreateMarketResult,
+    48→  LockNegotiationRequest,
+    49→  MarketAdapter,
+    50→  MarketPosition,
+    51→  MarketStatusListener,
+    52→  ProgressSink,
+    53→  PublishMarketRequest,
+    54→  SeedLiquidityRequest,
+    55→  SeedLiquidityResult,
+    56→  SettleRequest,
+    57→  SettleResult,
+    58→  TransactionInfo,
+    59→  Unsubscribe,
+    60→  VerifyProofRequest,
+    61→  ProofCheck,
+    62→  AdapterSigner,
+    63→  TxResult,
+    64→} from "./types";
+    65→import { DEFAULT_CONFIG, txExplorerUrl, type AdapterId, type NetworkId, type ReceiptsConfig } from "./config";
+    66→import { AdapterError, toAdapterError } from "./errors";
+    67→import { getConnection } from "./rpc";
+    68→
+    69→const MEMO_PROGRAM_ID = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"); // SPL Memo v2
+    70→
+    71→/* ── Local registries (browser state, refresh-safe) ────────────────── */
+    72→
+    73→const REGISTRY_KEY = "receipts.pmamm.registry.v1";
+    74→const VAULT_KEY_PREFIX = "receipts.pmamm.vault.";
+    75→const TXLOG_KEY = "receipts.pmamm.txlog.v1";
+    76→
+    77→interface RegistryEntry {
+    78→  marketId: string;
+    79→  marketAddress: string;
+    80→  vaultAddress: string | null;
+    81→  payerAddress: string;
+    82→  chainStatus: "PENDING" | "LIVE" | "SETTLED" | "REFUNDED" | "CLOSED";
+    83→  signatures: ChainSignatureSet;
+    84→  memos: Record<string, string>;
+    85→  seedOddsBps: number | null;
+    86→  confirmedAt: number | null;
+    87→  createdAt: number;
+    88→  positions: MarketPosition[];
+    89→}
+    90→
+    91→type Registry = Record<string, RegistryEntry>; // key: marketAddress
+    92→type TxLog = Record<string, { signature: string; at: number }>; // key: `${marketId}:${op}`
+    93→
+    94→function loadJson<T>(key: string, fallback: T): T {
+    95→  if (typeof window === "undefined") return fallback;
+    96→  try {
+    97→    const raw = window.localStorage.getItem(key);
+    98→    return raw ? (JSON.parse(raw) as T) : fallback;
+    99→  } catch {
+   100→    return fallback;
+   101→  }
+   102→}
+   103→
+   104→function saveJson(key: string, value: unknown): void {
+   105→  if (typeof window === "undefined") return;
+   106→  try {
+   107→    window.localStorage.setItem(key, JSON.stringify(value));
+   108→  } catch {
+   109→    /* registry degrades to in-memory */
+   110→  }
+   111→}
+   112→
+   113→/* ── Commitment hashing — real SHA-256, browser WebCrypto ──────────── */
+   114→
+   115→async function sha256Hex(input: string): Promise<string> {
+   116→  if (typeof crypto !== "undefined" && crypto.subtle) {
+   117→    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+   118→    return Array.from(new Uint8Array(buf))
+   119→      .map((b) => b.toString(16).padStart(2, "0"))
+   120→      .join("");
+   121→  }
+   122→  // Deterministic non-crypto fallback (only on non-secure contexts).
+   123→  let h1 = 0x811c9dc5;
+   124→  let h2 = 0x01000193;
+   125→  for (let i = 0; i < input.length; i++) {
+   126→    h1 = Math.imul(h1 ^ input.charCodeAt(i), 0x01000193) >>> 0;
+   127→    h2 = Math.imul(h2 + input.charCodeAt(i), 0x85ebca6b) >>> 0;
+   128→  }
+   129→  return (h1.toString(16) + h2.toString(16)).padEnd(64, "0");
+   130→}
+   131→
+   132→/* ── Vault escrow keypair (browser-held; production = program PDA) ─── */
+   133→
+   134→function vaultSecretKey(marketId: string): Uint8Array | null {
+   135→  if (typeof window === "undefined") return null;
+   136→  try {
+   137→    const raw = window.localStorage.getItem(VAULT_KEY_PREFIX + marketId);
+   138→    if (raw) return bs58.decode(raw);
+   139→    const kp = Keypair.generate();
+   140→    window.localStorage.setItem(VAULT_KEY_PREFIX + marketId, bs58.encode(kp.secretKey));
+   141→    return kp.secretKey;
+   142→  } catch {
+   143→    return null;
+   144→  }
+   145→}
+   146→
+   147→function vaultKeypair(marketId: string): Keypair | null {
+   148→  const secret = vaultSecretKey(marketId);
+   149→  try {
+   150→    return secret ? Keypair.fromSecretKey(secret) : null;
+   151→  } catch {
+   152→    return null;
+   153→  }
+   154→}
+   155→
+   156→const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+   157→
+   158→export class PmAmmAdapter implements MarketAdapter {
+   159→  readonly id: AdapterId = "pmamm";
+   160→  readonly label = "Real Solana transactions · pm-AMM patterns";
+   161→  private readonly cfg: ReceiptsConfig;
+   162→  private signer: AdapterSigner | null = null;
+   163→
+   164→  constructor(cfg: ReceiptsConfig) {
+   165→    this.cfg = cfg;
+   166→  }
+   167→
+   168→  config(): ReceiptsConfig {
+   169→    return this.cfg;
+   170→  }
+   171→
+   172→  get network(): NetworkId {
+   173→    return this.cfg.network;
+   174→  }
+   175→
+   176→  isLiveChain(): boolean {
+   177→    return true;
+   178→  }
+   179→
+   180→  setSigner(signer: AdapterSigner | null): void {
+   181→    this.signer = signer;
+   182→  }
+   183→
+   184→  getSigner(): AdapterSigner | null {
+   185→    return this.signer;
+   186→  }
+   187→
+   188→  /* ── Connection ──────────────────────────────────────────────────── */
+   189→
+   190→  private conn(): Connection {
+   191→    if (!this.cfg.rpcUrl) {
+   192→      throw new AdapterError("ADAPTER_UNAVAILABLE", {
+   193→        userMessage: "No RPC endpoint configured for this network.",
+   194→        hint: "Set NEXT_PUBLIC_SOLANA_RPC_URL or switch network in the config pill.",
+   195→      });
+   196→    }
+   197→    return getConnection();
+   198→  }
+   199→
+   200→  private requireSigner(): AdapterSigner {
+   201→    if (!this.signer) {
+   202→      throw new AdapterError("WALLET_NOT_CONNECTED", {
+   203→        hint: "Connect a wallet from the header to anchor this market on-chain.",
+   204→      });
+   205→    }
+   206→    return this.signer;
+   207→  }
+   208→
+   209→  /* ── Core tx pipeline ────────────────────────────────────────────── */
+   210→
+   211→  /**
+   212→   * Build, sign, broadcast, confirm one VersionedTransaction.
+   213→   * Streams PREPARING → SIGNING → BROADCASTING → CONFIRMING → COMPLETE.
+   214→   * `extraSigners` are local keypairs (the vault) that sign in-process.
+   215→   */
+   216→  private async runTx(
+   217→    op: "create" | "lock" | "seed" | "publish" | "settle" | "refund" | "close",
+   218→    opts: {
+   219→      payer: PublicKey;
+   220→      instructions: TransactionInstruction[];
+   221→      memo: string;
+   222→      extraSigners?: Keypair[];
+   223→      /** Wallet signs, wallet broadcasts (signAndSendTransaction path). */
+   224→      progress?: ProgressSink;
+   225→      /** lamports the payer must hold (for the pre-flight balance check). */
+   226→      requireLamports?: number;
+   227→      signerWallet?: AdapterSigner | null;
+   228→    },
+   229→  ): Promise<TxResult> {
+   230→    const progress = opts.progress;
+   231→    let connection: Connection;
+   232→    try {
+   233→      connection = this.conn();
+   234→    } catch (e) {
+   235→      throw toAdapterError(e);
+   236→    }
+   237→
+   238→    progress?.({ op, stage: "PREPARING", label: "Preparing…", detail: opts.memo.slice(0, 42) });
+   239→
+   240→    // Pre-flight: balance + RPC reachability in one probe.
+   241→    if (opts.requireLamports && opts.requireLamports > 0) {
+   242→      let balance = -1;
+   243→      try {
+   244→        balance = await connection.getBalance(opts.payer, "confirmed");
+   245→      } catch (e) {
+   246→        throw toAdapterError(e);
+   247→      }
+   248→      const feeBuffer = 20_000;
+   249→      if (balance < opts.requireLamports + feeBuffer) {
+   250→        throw new AdapterError("INSUFFICIENT_BALANCE", {
+   251→          userMessage: "Not enough SOL in the connected wallet to fund this.",
+   252→          hint: `Needed ${(opts.requireLamports / LAMPORTS_PER_SOL).toFixed(3)} SOL plus fees — wallet holds ${(balance / LAMPORTS_PER_SOL).toFixed(4)} SOL.`,
+   253→          detail: `balance ${balance} < required ${opts.requireLamports}`,
+   254→        });
+   255→      }
+   256→    }
+   257→
+   258→    // Blockhash with headroom; expire ⇒ typed BLOCKHASH_EXPIRED on confirm.
+   259→    let blockhash: string;
+   260→    let lastValidBlockHeight: number;
+   261→    try {
+   262→      const bh = await connection.getLatestBlockhash("finalized");
+   263→      blockhash = bh.blockhash;
+   264→      lastValidBlockHeight = bh.lastValidBlockHeight;
+   265→    } catch (e) {
+   266→      throw toAdapterError(e);
+   267→    }
+   268→
+   269→    const memoIx = new TransactionInstruction({
+   270→      programId: MEMO_PROGRAM_ID,
+   271→      keys: [{ pubkey: opts.payer, isSigner: true, isWritable: false }],
+   272→      data: Buffer.from(opts.memo, "utf8"),
+   273→    });
+   274→
+   275→    const message = new TransactionMessage({
+   276→      payerKey: opts.payer,
+   277→      recentBlockhash: blockhash,
+   278→      instructions: [...opts.instructions, memoIx],
+   279→    }).compileToV0Message();
+   280→
+   281→    const tx = new VersionedTransaction(message);
+   282→
+   283→    // SIGNING — wallet popup for user ops; in-process for vault sweeps.
+   284→    progress?.({ op, stage: "SIGNING", label: "Awaiting signature…" });
+   285→    let signature: string;
+   286→    const wallet = opts.signerWallet ?? this.signer;
+   287→
+   288→    if (opts.extraSigners && opts.extraSigners.length > 0 && (!wallet || opts.signerWallet === null)) {
+   289→      // Local-keypair flow (settle / refund / close sweeps) — signs
+   290→      // in-process, broadcasts, confirms. No wallet popup mid-resolution.
+   291→      try {
+   292→        tx.sign(opts.extraSigners);
+   293→        const serialized = tx.serialize();
+   294→        progress?.({ op, stage: "BROADCASTING", label: "Broadcasting…", detail: opts.memo.slice(0, 42) });
+   295→        signature = await connection.sendRawTransaction(serialized, { skipPreflight: false });
+   296→      } catch (e) {
+   297→        throw toAdapterError(e);
+   298→      }
+   299→    } else {
+   300→      if (!wallet) {
+   301→        throw new AdapterError("WALLET_NOT_CONNECTED", {
+   302→          hint: "Connect a wallet from the header to anchor this market on-chain.",
+   303→        });
+   304→      }
+   305→      try {
+   306→        if (wallet.signAndSend && !opts.extraSigners) {
+   307→          // Wallet-broadcast path: signing and sending happen in the wallet.
+   308→          const sent = await wallet.signAndSend(tx);
+   309→          signature = sent.signature;
+   310→          progress?.({ op, stage: "CONFIRMING", label: "Confirming…", signature });
+   311→          return await this.confirm(connection, op, signature, blockhash, lastValidBlockHeight, progress);
+   312→        }
+   313→        const signed = (await wallet.sign(tx)) as VersionedTransaction;
+   314→        const serialized = signed.serialize();
+   315→
+   316→        progress?.({ op, stage: "BROADCASTING", label: "Broadcasting…", detail: opts.memo.slice(0, 42) });
+   317→        try {
+   318→          signature = await connection.sendRawTransaction(serialized, { skipPreflight: false });
+   319→        } catch (e) {
+   320→          throw toAdapterError(e);
+   321→        }
+   322→      } catch (e) {
+   323→        throw toAdapterError(e);
+   324→      }
+   325→    }
+   326→
+   327→    if (!signature) throw new AdapterError("TRANSACTION_FAILED", { detail: "no signature after signing" });
+   328→    progress?.({ op, stage: "BROADCASTING", label: "Broadcasting…", signature });
+   329→    return await this.confirm(connection, op, signature, blockhash, lastValidBlockHeight, progress);
+   330→  }
+   331→
+   332→  private async confirm(
+   333→    connection: Connection,
+   334→    op: "create" | "lock" | "seed" | "publish" | "settle" | "refund" | "close",
+   335→    signature: string,
+   336→    blockhash: string,
+   337→    lastValidBlockHeight: number,
+   338→    progress?: ProgressSink,
+   339→  ): Promise<TxResult> {
+   340→    progress?.({ op, stage: "CONFIRMING", label: "Confirming…", signature });
+   341→    try {
+   342→      const confirmed = await Promise.race([
+   343→        connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, "confirmed"),
+   344→        sleep(60_000).then(() => null),
+   345→      ]);
+   346→      if (confirmed === null) {
+   347→        throw new AdapterError("TIMEOUT", {
+   348→          userMessage: "The network took too long to confirm this transaction.",
+   349→          hint: "Retry — the transaction log replays confirmed steps instead of re-burning fees.",
+   350→          detail: `confirm timeout 60s · ${signature}`,
+   351→        });
+   352→      }
+   353→      const r = confirmed.value;
+   354→      if (r.err) {
+   355→        throw new AdapterError("TRANSACTION_FAILED", {
+   356→          userMessage: "The network rejected this transaction.",
+   357→          hint: "Review the transaction in the explorer, then retry.",
+   358→          detail: `rpc result err ${JSON.stringify(r.err)}`,
+   359→        });
+   360→      }
+   361→    } catch (e) {
+   362→      if (e instanceof AdapterError) throw e;
+   363→      const ae = toAdapterError(e);
+   364→      if (ae.code === "UNKNOWN") {
+   365→        throw new AdapterError("CONFIRMATION_FAILED", { detail: ae.causeDetail ?? ae.message });
+   366→      }
+   367→      throw ae;
+   368→    }
+   369→
+   370→    const confirmedAt = Date.now();
+   371→    progress?.({ op, stage: "COMPLETE", label: "Complete.", signature });
+   372→    return { signature, confirmedAt };
+   373→  }
+   374→
+   375→  /* ── Memo commitment builders ────────────────────────────────────── */
+   376→
+   377→  private async createMemo(req: CreateMarketRequest): Promise<string> {
+   378→    const argHash = await sha256Hex(`RECEIPTS|ARG|${req.argument}`);
+   379→    const rulesHash = await sha256Hex(`RECEIPTS|RULES|${req.rules}`);
+   380→    const parts = [
+   381→      "RECEIPTS|CREATE|v1",
+   382→      req.marketId,
+   383→      `RCP-${req.receiptNo}`,
+   384→      `odds=${req.initialOdds.yes}/${req.initialOdds.no}`,
+   385→      `seed=${req.seededOdds}`,
+   386→      `p1=${req.participants[0].handle}`,
+   387→      `p2=${req.participants[1].handle}`,
+   388→      `arg=${argHash.slice(0, 32)}`,
+   389→      `rules=${rulesHash.slice(0, 32)}`,
+   390→    ];
+   391→    return parts.join("|");
+   392→  }
+   393→
+   394→  /* ── Lifecycle ops ───────────────────────────────────────────────── */
+   395→
+   396→  async createMarket(req: CreateMarketRequest, onProgress?: ProgressSink): Promise<CreateMarketResult> {
+   397→    const signer = this.requireSigner();
+   398→    const payer = new PublicKey(signer.publicKey);
+   399→    const registry = loadJson<Registry>(REGISTRY_KEY, {});
+   400→
+   401→    // MARKET_ALREADY_EXISTS → idempotent recovery.
+   402→    const existingEntry = Object.values(registry).find((e) => e.marketId === req.marketId);
+   403→    if (existingEntry?.signatures.create) {
+   404→      const tx = await this.fetchTransaction(existingEntry.signatures.create);
+   405→      if (tx.exists) {
+   406→        onProgress?.({
+   407→          op: "create",
+   408→          stage: "COMPLETE",
+   409→          label: "Complete.",
+   410→          signature: existingEntry.signatures.create,
+   411→          detail: "market already on-chain — recovered",
+   412→        });
+   413→        return {
+   414→          signature: existingEntry.signatures.create,
+   415→          confirmedAt: existingEntry.confirmedAt ?? Date.now(),
+   416→          marketAddress: existingEntry.marketAddress,
+   417→        };
+   418→      }
+   419→    }
+   420→
+   421→    const memo = await this.createMemo(req);
+   422→
+   423→    // Deterministic market identity address (seed-derived; owned by the
+   424→    // pm-AMM program when one is configured, otherwise System Program).
+   425→    const ownerProgram = this.safeProgramId() ?? SystemProgram.programId;
+   426→    let marketAddress: string;
+   427→    try {
+   428→      marketAddress = (await PublicKey.createWithSeed(payer, `rcpt-${req.marketId}`.slice(0, 32), ownerProgram)).toBase58();
+   429→    } catch {
+   430→      marketAddress = Keypair.generate().publicKey.toBase58();
+   431→    }
+   432→
+   433→    const result = await this.runTx("create", {
+   434→      payer,
+   435→      instructions: [],
+   436→      memo,
+   437→      progress: onProgress,
+   438→      requireLamports: 0, // memo-only commitment
+   439→      signerWallet: signer,
+   440→    });
+   441→
+   442→    const entry: RegistryEntry = {
+   443→      marketId: req.marketId,
+   444→      marketAddress,
+   445→      vaultAddress: null,
+   446→      payerAddress: payer.toBase58(),
+   447→      chainStatus: "PENDING",
+   448→      signatures: { create: result.signature },
+   449→      memos: { create: memo },
+   450→      seedOddsBps: null,
+   451→      confirmedAt: result.confirmedAt,
+   452→      createdAt: Date.now(),
+   453→      positions: req.participants.map((p) => ({
+   454→        participantId: p.id,
+   455→        side: p.side,
+   456→        stakeSOL: p.stakeSOL,
+   457→        shares: Math.round(p.stakeSOL * 1000),
+   458→      })),
+   459→    };
+   460→    registry[entry.marketAddress] = entry;
+   461→    saveJson(REGISTRY_KEY, registry);
+   462→    this.logTx(req.marketId, "create", result.signature);
+   463→
+   464→    return { signature: result.signature, confirmedAt: result.confirmedAt, marketAddress: entry.marketAddress };
+   465→  }
+   466→
+   467→  async lockNegotiation(req: LockNegotiationRequest, onProgress?: ProgressSink): Promise<TxResult> {
+   468→    const signer = this.requireSigner();
+   469→    const payer = new PublicKey(signer.publicKey);
+   470→    const replay = this.replayable(req.marketId, "lock");
+   471→    if (replay) return replay;
+   472→
+   473→    const memo = [
+   474→      "RECEIPTS|LOCK|v1",
+   475→      req.marketId,
+   476→      `odds=${req.agreedOdds}`,
+   477→      `mode=${req.mode}`,
+   478→      `closedBy=${req.closedBy}`,
+   479→    ].join("|");
+   480→
+   481→    const result = await this.runTx("lock", {
+   482→      payer,
+   483→      instructions: [],
+   484→      memo,
+   485→      progress: onProgress,
+   486→      signerWallet: signer,
+   487→    });
+   488→    this.patchEntry(req.marketId, (e) => {
+   489→      e.signatures.lock = result.signature;
+   490→      e.memos.lock = memo;
+   491→      e.confirmedAt = result.confirmedAt;
+   492→    });
+   493→    this.logTx(req.marketId, "lock", result.signature);
+   494→    return result;
+   495→  }
+   496→
+   497→  async seedLiquidity(req: SeedLiquidityRequest, onProgress?: ProgressSink): Promise<SeedLiquidityResult> {
+   498→    const signer = this.requireSigner();
+   499→    const payer = new PublicKey(signer.publicKey);
+   500→    const replay = this.replayableSeed(req.marketId);
+   501→    if (replay) return replay;
+   502→
+   503→    // The commitment vault is real: a fresh escrow keypair held by this
+   504→    // browser for this market (production: program-controlled PDA).
+   505→    const vault = vaultKeypair(req.marketId);
+   506→    if (!vault) {
+   507→      throw new AdapterError("ADAPTER_UNAVAILABLE", {
+   508→        userMessage: "The commitment vault could not be prepared in this browser.",
+   509→        hint: "Retry — vault keys are created locally and never leave the device.",
+   510→      });
+   511→    }
+   512→
+   513→    const lamports = Math.round(req.totalSOL * LAMPORTS_PER_SOL);
+   514→
+   515→    // Double-fund guard: if the vault already holds the commitment, this
+   516→    // seed previously landed — replay, never re-transfer.
+   517→    try {
+   518→      const vaultBalance = await this.conn().getBalance(vault.publicKey, "confirmed");
+   519→      if (vaultBalance >= lamports) {
+   520→        const hit = this.replayableSeed(req.marketId);
+   521→        onProgress?.({
+   522→          op: "seed",
+   523→          stage: "COMPLETE",
+   524→          label: "Confirmed.",
+   525→          detail: "vault already funded — recovered original",
+   526→          signature: hit?.signature,
+   527→        });
+   528→        return {
+   529→          vaultAddress: vault.publicKey.toBase58(),
+   530→          signature: hit?.signature ?? signatureOf(`seed:${req.marketId}`),
+   531→          confirmedAt: hit?.confirmedAt ?? Date.now(),
+   532→        };
+   533→      }
+   534→    } catch (e) {
+   535→      throw toAdapterError(e); // RPC down — fail safely, state stays LOCKED
+   536→    }
+   537→
+   538→    const memo = [
+   539→      "RECEIPTS|SEED|v1",
+   540→      req.marketId,
+   541→      `total=${req.totalSOL.toFixed(3)}`,
+   542→      `odds=${req.odds}`,
+   543→      `vault=${vault.publicKey.toBase58().slice(0, 8)}…`,
+   544→    ].join("|");
+   545→
+   546→    // Liquidity script — the locked copy, on a real chain:
+   547→    onProgress?.({ op: "seed", stage: "PREPARING", label: "Creating pool…", detail: `pm-AMM seed odds ${req.odds}%` });
+   548→    await sleep(260);
+   549→
+   550→    const result = await this.runTx("seed", {
+   551→      payer,
+   552→      instructions: [SystemProgram.transfer({ fromPubkey: payer, toPubkey: vault.publicKey, lamports })],
+   553→      memo,
+   554→      progress: onProgress,
+   555→      requireLamports: lamports,
+   556→      signerWallet: signer,
+   557→    });
+   558→
+   559→    // Post-processing label, matching the locked UX copy.
+   560→    onProgress?.({
+   561→      op: "seed",
+   562→      stage: "COMPLETE",
+   563→      label: "Confirmed.",
+   564→      detail: `${req.totalSOL.toFixed(2)} SOL · vault ${vault.publicKey.toBase58().slice(0, 8)}…`,
+   565→      signature: result.signature,
+   566→    });
+   567→
+   568→    this.patchEntry(req.marketId, (e) => {
+   569→      e.vaultAddress = vault.publicKey.toBase58();
+   570→      e.signatures.seed = result.signature;
+   571→      e.memos.seed = memo;
+   572→      e.confirmedAt = result.confirmedAt;
+   573→    });
+   574→    this.logTx(req.marketId, "seed", result.signature);
+   575→
+   576→    return { vaultAddress: vault.publicKey.toBase58(), signature: result.signature, confirmedAt: result.confirmedAt };
+   577→  }
+   578→
+   579→  async publishMarket(req: PublishMarketRequest, onProgress?: ProgressSink): Promise<TxResult> {
+   580→    const signer = this.requireSigner();
+   581→    const payer = new PublicKey(signer.publicKey);
+   582→    const replay = this.replayable(req.marketId, "publish");
+   583→    if (replay) return replay;
+   584→
+   585→    // pm-AMM seed odds, basis points — the sponsor SDK's seed vocabulary.
+   586→    const seedOddsBps = Math.min(9900, Math.max(1, Math.round(req.odds * 100)));
+   587→    const memo = [
+   588→      "RECEIPTS|PUBLISH|v1",
+   589→      req.marketId,
+   590→      `odds=${req.odds}`,
+   591→      `seedBps=${seedOddsBps}`,
+   592→      req.vaultAddress ? `vault=${req.vaultAddress.slice(0, 8)}…` : null,
+   593→      this.cfg.pmammProgramId ? `pool=${this.cfg.pmammProgramId.slice(0, 8)}…` : "pool=commitment-vault-escrow",
+   594→    ]
+   595→      .filter(Boolean)
+   596→      .join("|");
+   597→
+   598→    const result = await this.runTx("publish", {
+   599→      payer,
+   600→      instructions: [],
+   601→      memo,
+   602→      progress: onProgress,
+   603→      signerWallet: signer,
+   604→    });
+   605→
+   606→    this.patchEntry(req.marketId, (e) => {
+   607→      e.signatures.publish = result.signature;
+   608→      e.memos.publish = memo;
+   609→      e.seedOddsBps = seedOddsBps;
+   610→      e.chainStatus = "LIVE";
+   611→      e.confirmedAt = result.confirmedAt;
+   612→    });
+   613→    this.logTx(req.marketId, "publish", result.signature);
+   614→    return result;
+   615→  }
+   616→
+   617→  async settle(req: SettleRequest, onProgress?: ProgressSink): Promise<SettleResult> {
+   618→    const vault = vaultKeypair(req.marketId);
+   619→    if (!vault) {
+   620→      throw new AdapterError("ADAPTER_UNAVAILABLE", {
+   621→        userMessage: "The commitment vault for this market is not available in this browser.",
+   622→        hint: "The market must be seeded from this device before settlement.",
+   623→      });
+   624→    }
+   625→    const replay = this.replayable(req.marketId, req.kind === "REFUND" ? "refund" : "settle");
+   626→    if (replay) {
+   627→      const entry = this.entryFor(req.marketId);
+   628→      onProgress?.({ op: "settle", stage: "COMPLETE", label: "Complete.", signature: replay.signature });
+   629→      return { signature: replay.signature, settlementAddress: entry?.vaultAddress ?? vault.publicKey.toBase58(), confirmedAt: replay.confirmedAt };
+   630→    }
+   631→
+   632→    let destination: PublicKey;
+   633→    let lamports: number;
+   634→    let memo: string;
+   635→
+   636→    // Pre-flight amount validation — the adapter refuses to move zero,
+   637→    // negative or non-finite value before a signature is ever requested.
+   638→    const amountInvalid =
+   639→      req.kind === "PAYOUT"
+   640→        ? !Number.isFinite(req.payoutSOL ?? NaN) || (req.payoutSOL ?? 0) <= 0
+   641→        : !Number.isFinite(req.refundEachSOL ?? NaN) || (req.refundEachSOL ?? 0) <= 0;
+   642→    if (amountInvalid) {
+   643→      throw new AdapterError("ADAPTER_UNAVAILABLE", {
+   644→        userMessage: "Settlement amount is invalid — the protocol never moves zero or negative value.",
+   645→        hint: "Re-run resolution so the engine can recompute the settlement.",
+   646→        detail: `kind=${req.kind} payoutSOL=${String(req.payoutSOL)} refundEachSOL=${String(req.refundEachSOL)}`,
+   647→      });
+   648→    }
+   649→
+   650→    // Double-sweep guard: an empty vault means settlement already happened.
+   651→    const expectedLamports =
+   652→      req.kind === "PAYOUT"
+   653→        ? Math.round((req.payoutSOL ?? 0) * LAMPORTS_PER_SOL)
+   654→        : (req.refundLines ?? []).filter((l) => Number.isFinite(l.amountSOL) && l.amountSOL > 0).length > 0
+   655→          ? Math.round(req.refundLines!.reduce((s, l) => s + l.amountSOL, 0) * LAMPORTS_PER_SOL)
+   656→          : Math.round((req.refundEachSOL ?? 0) * LAMPORTS_PER_SOL * Math.max(1, req.refundAddresses.length));
+   657→    try {
+   658→      const vaultBalance = await this.conn().getBalance(vault.publicKey, "confirmed");
+   659→      if (vaultBalance < expectedLamports) {
+   660→        const hit = this.replayable(req.marketId, req.kind === "REFUND" ? "refund" : "settle");
+   661→        if (hit) {
+   662→          onProgress?.({ op: "settle", stage: "COMPLETE", label: "Complete.", signature: hit.signature });
+   663→          return { signature: hit.signature, settlementAddress: vault.publicKey.toBase58(), confirmedAt: hit.confirmedAt };
+   664→        }
+   665→        throw new AdapterError("INSUFFICIENT_BALANCE", {
+   666→          userMessage: "The commitment vault no longer holds the stakes — settlement already happened.",
+   667→          hint: "Refresh the receipt; the settled signature is recorded in the transaction log.",
+   668→          detail: `vault balance ${vaultBalance} < expected ${expectedLamports}`,
+   669→        });
+   670→      }
+   671→    } catch (e) {
+   672→      if (e instanceof AdapterError) throw e;
+   673→      throw toAdapterError(e);
+   674→    }
+   675→
+   676→    const parseDestination = (value: string, what: string): PublicKey => {
+   677→      try {
+   678→        return new PublicKey(value);
+   679→      } catch {
+   680→        throw new AdapterError("ADAPTER_UNAVAILABLE", {
+   681→          userMessage: `The ${what} is not a valid Solana address — nothing was signed or sent.`,
+   682→          hint: "Check the stored destination and retry.",
+   683→          detail: value.slice(0, 12) + "…",
+   684→        });
+   685→      }
+   686→    };
+   687→
+   688→    let instructions: ReturnType<typeof SystemProgram.transfer>[];
+   689→    if (req.kind === "PAYOUT") {
+   690→      if (!req.winnerAddress || req.payoutSOL === null) {
+   691→        throw new AdapterError("ADAPTER_UNAVAILABLE", {
+   692→          userMessage: "Settlement is missing a payout destination.",
+   693→          hint: "Retry from the resolution page.",
+   694→        });
+   695→      }
+   696→      destination = parseDestination(req.winnerAddress, "payout destination");
+   697→      lamports = Math.round(req.payoutSOL * LAMPORTS_PER_SOL);
+   698→      instructions = [SystemProgram.transfer({ fromPubkey: vault.publicKey, toPubkey: destination, lamports })];
+   699→      memo = `RECEIPTS|SETTLE|v1|${req.marketId}|kind=PAYOUT|winner=${req.winnerId ?? "—"}`;
+   700→    } else {
+   701→      const dest = req.refundAddresses[0];
+   702→      if (!dest || req.refundEachSOL === null) {
+   703→        throw new AdapterError("ADAPTER_UNAVAILABLE", {
+   704→          userMessage: "Settlement is missing a refund destination.",
+   705→          hint: "Retry from the resolution page.",
+   706→        });
+   707→      }
+   708→      // Exact per-participant sweep when lines are provided — every stake
+   709→      // returns to its own owner; no dust is stranded in the vault.
+   710→      const lines = (req.refundLines ?? []).filter((l) => Number.isFinite(l.amountSOL) && l.amountSOL > 0);
+   711→      const transfers =
+   712→        lines.length > 0
+   713→          ? lines.map((l) => ({
+   714→              to: parseDestination(l.toAddress ?? dest, "refund destination"),
+   715→              lamports: Math.round(l.amountSOL * LAMPORTS_PER_SOL),
+   716→            }))
+   717→          : [{ to: parseDestination(dest, "refund destination"), lamports: Math.round(req.refundEachSOL * LAMPORTS_PER_SOL * req.refundAddresses.length) }];
+   718→      destination = transfers[0].to;
+   719→      lamports = transfers.reduce((s, t) => s + t.lamports, 0);
+   720→      instructions = transfers.map((t) =>
+   721→        SystemProgram.transfer({ fromPubkey: vault.publicKey, toPubkey: t.to, lamports: t.lamports }),
+   722→      );
+   723→      memo = `RECEIPTS|SETTLE|v1|${req.marketId}|kind=REFUND|lines=${transfers.length}|to=${transfers[0].to.toBase58().slice(0, 8)}…`;
+   724→    }
+   725→
+   726→    const op = req.kind === "REFUND" ? "refund" : "settle";
+   727→    const result = await this.runTx(op, {
+   728→      payer: vault.publicKey,
+   729→      instructions,
+   730→      memo,
+   731→      extraSigners: [vault], // vault signs locally — no wallet popup mid-resolution
+   732→      progress: onProgress,
+   733→      requireLamports: 0, // the vault IS the source
+   734→      signerWallet: null,
+   735→    });
+   736→
+   737→    this.patchEntry(req.marketId, (e) => {
+   738→      e.signatures[op] = result.signature;
+   739→      e.memos[op] = memo;
+   740→      e.chainStatus = req.kind === "PAYOUT" ? "SETTLED" : "REFUNDED";
+   741→      e.confirmedAt = result.confirmedAt;
+   742→    });
+   743→    this.logTx(req.marketId, op, result.signature);
+   744→
+   745→    return { signature: result.signature, settlementAddress: destination.toBase58(), confirmedAt: result.confirmedAt };
+   746→  }
+   747→
+   748→  async refund(req: SettleRequest, onProgress?: ProgressSink): Promise<SettleResult> {
+   749→    return this.settle({ ...req, kind: "REFUND" }, onProgress);
+   750→  }
+   751→
+   752→  async close(req: CloseRequest, onProgress?: ProgressSink): Promise<TxResult> {
+   753→    const vault = vaultKeypair(req.marketId);
+   754→    if (!vault) throw new AdapterError("ADAPTER_UNAVAILABLE", { userMessage: "No vault available to close." });
+   755→    const replay = this.replayable(req.marketId, "close");
+   756→    if (replay) return replay;
+   757→
+   758→    const memo = `RECEIPTS|CLOSE|v1|${req.marketId}`;
+   759→    const result = await this.runTx("close", {
+   760→      payer: vault.publicKey,
+   761→      instructions: [],
+   762→      memo,
+   763→      extraSigners: [vault],
+   764→      progress: onProgress,
+   765→      signerWallet: null,
+   766→    });
+   767→    this.patchEntry(req.marketId, (e) => {
+   768→      e.signatures.close = result.signature;
+   769→      e.chainStatus = "CLOSED";
+   770→      e.confirmedAt = result.confirmedAt;
+   771→    });
+   772→    this.logTx(req.marketId, "close", result.signature);
+   773→    return result;
+   774→  }
+   775→
+   776→  /* ── Reads ───────────────────────────────────────────────────────── */
+   777→
+   778→  async fetchMarket(marketAddress: string): Promise<ChainSnapshot | null> {
+   779→    const registry = loadJson<Registry>(REGISTRY_KEY, {});
+   780→    const entry = registry[marketAddress] ?? Object.values(registry).find((e) => e.marketId === marketAddress);
+   781→    if (!entry) return null;
+   782→
+   783→    // Reconcile with the real chain: the vault's existence is truth.
+   784→    let vaultLamports: number | null = null;
+   785→    if (entry.vaultAddress) {
+   786→      try {
+   787→        const info = await this.conn().getAccountInfo(new PublicKey(entry.vaultAddress), "confirmed");
+   788→        vaultLamports = info?.lamports ?? null;
+   789→      } catch {
+   790→        vaultLamports = null; // RPC hiccup — registry state stands, no crash
+   791→      }
+   792→    }
+   793→
+   794→    return {
+   795→      marketId: entry.marketId,
+   796→      marketAddress: entry.marketAddress,
+   797→      vaultAddress: entry.vaultAddress,
+   798→      chainStatus: entry.chainStatus,
+   799→      signatures: entry.signatures,
+   800→      confirmedAt: entry.confirmedAt,
+   801→    };
+   802→  }
+   803→
+   804→  async fetchPositions(marketAddress: string): Promise<MarketPosition[]> {
+   805→    const registry = loadJson<Registry>(REGISTRY_KEY, {});
+   806→    const entry = registry[marketAddress] ?? Object.values(registry).find((e) => e.marketId === marketAddress);
+   807→    return entry ? entry.positions : [];
+   808→  }
+   809→
+   810→  async fetchTransaction(signature: string): Promise<TransactionInfo> {
+   811→    try {
+   812→      const tx = await this.conn().getParsedTransaction(signature, {
+   813→        maxSupportedTransactionVersion: 0,
+   814→        commitment: "confirmed",
+   815→      });
+   816→      if (!tx) return { exists: false, memo: null, slot: null, blockTime: null };
+   817→      let memo: string | null = null;
+   818→      for (const ix of tx.transaction.message.instructions) {
+   819→        const anyIx = ix as { program?: string; programId?: PublicKey; parsed?: string | { memo?: string } };
+   820→        if (anyIx.program === "spl-memo") {
+   821→          const p = anyIx.parsed;
+   822→          memo = typeof p === "string" ? p : (p as { memo?: string })?.memo ?? null;
+   823→        } else if (anyIx.programId?.equals?.(MEMO_PROGRAM_ID)) {
+   824→          memo = decodeMemoData(tx.transaction.message as unknown as { encode?: () => Uint8Array }) ?? memo;
+   825→        }
+   826→      }
+   827→      return { exists: true, memo, slot: tx.slot, blockTime: tx.blockTime ?? null };
+   828→    } catch (e) {
+   829→      // A malformed signature (e.g. a simulated id queried on a real chain)
+   830→      // is a clean NOT-FOUND, not a network failure — explain honestly.
+   831→      const msg = e instanceof Error ? e.message.toLowerCase() : String(e).toLowerCase();
+   832→      if (msg.includes("invalid") || msg.includes("wrongsize") || msg.includes("base58") || msg.includes("not found") || msg.includes("malformed")) {
+   833→        return { exists: false, memo: null, slot: null, blockTime: null };
+   834→      }
+   835→      // RPC unavailable is a real failure state for verification — surface it.
+   836→      throw toAdapterError(e);
+   837→    }
+   838→  }
+   839→
+   840→  async verifyProof(req: VerifyProofRequest): Promise<ProofCheck> {
+   841→    const reasons: string[] = [];
+   842→    const checkedAt = Date.now();
+   843→
+   844→    // Layer 1 — content hash (recomputed by the receipt generator).
+   845→    if (!req.receiptHashOk) reasons.push("Receipt hash does not match its committed content.");
+   846→
+   847→    // Layer 2 — settlement transaction exists on THIS network.
+   848→    let txOk = false;
+   849→    if (!req.settlementSignature) {
+   850→      reasons.push("No settlement transaction reference on this receipt.");
+   851→    } else {
+   852→      try {
+   853→        const tx = await this.fetchTransaction(req.settlementSignature);
+   854→        txOk = tx.exists;
+   855→        if (!tx.exists) {
+   856→          reasons.push(
+   857→            `Transaction ${req.settlementSignature.slice(0, 8)}… not found on ${this.cfg.network.replace("-", " ")} — wrong network or unconfirmed transaction.`,
+   858→          );
+   859→        }
+   860→      } catch (e) {
+   861→        const ae = toAdapterError(e);
+   862→        reasons.push(ae.userMessage);
+   863→      }
+   864→    }
+   865→
+   866→    // Layer 3 — the creation commitment must name this market identity.
+   867→    let marketOk = false;
+   868→    if (!req.createSignature) {
+   869→      reasons.push("No creation commitment reference on this receipt.");
+   870→    } else {
+   871→      try {
+   872→        const tx = await this.fetchTransaction(req.createSignature);
+   873→        marketOk = tx.exists && tx.memo !== null && tx.memo.includes(req.marketId);
+   874→        if (!tx.exists) reasons.push("The creation commitment was not found on this network.");
+   875→        else if (!marketOk) reasons.push("The creation commitment does not carry this market's identity.");
+   876→      } catch (e) {
+   877→        const ae = toAdapterError(e);
+   878→        reasons.push(ae.userMessage);
+   879→      }
+   880→    }
+   881→
+   882→    return { receiptHashOk: req.receiptHashOk, txOk, marketOk, ok: reasons.length === 0, reasons, checkedAt };
+   883→  }
+   884→
+   885→  subscribeMarket(marketAddress: string, listener: MarketStatusListener): Unsubscribe {
+   886→    // Prefer subscriptions: account-change events on the vault.
+   887→    let unsubscribeAccount: (() => void) | null = null;
+   888→    let intervalId: number | null = null;
+   889→    let disposed = false;
+   890→
+   891→    const emit = () => {
+   892→      if (disposed) return;
+   893→      void this.fetchMarket(marketAddress).then((s) => {
+   894→        if (s && !disposed) listener(s);
+   895→      });
+   896→    };
+   897→
+   898→    emit();
+   899→
+   900→    (async () => {
+   901→      const snapshot = await this.fetchMarket(marketAddress);
+   902→      if (disposed) return; // unsubscribed before the first snapshot — nothing to leak
+   903→      if (!snapshot?.vaultAddress) {
+   904→        // No account to subscribe to — efficient refresh interval.
+   905→        intervalId = window.setInterval(emit, 12_000);
+   906→        return;
+   907→      }
+   908→      try {
+   909→        const conn = this.conn();
+   910→        const subId = conn.onAccountChange(new PublicKey(snapshot.vaultAddress), () => emit(), "confirmed");
+   911→        unsubscribeAccount = () => {
+   912→          try {
+   913→            conn.removeAccountChangeListener(subId);
+   914→          } catch {
+   915→            /* already gone */
+   916→          }
+   917→        };
+   918→      } catch {
+   919→        intervalId = window.setInterval(emit, 12_000);
+   920→      }
+   921→    })();
+   922→
+   923→    return () => {
+   924→      disposed = true;
+   925→      unsubscribeAccount?.();
+   926→      if (intervalId !== null) window.clearInterval(intervalId);
+   927→    };
+   928→  }
+   929→
+   930→  /** Explorer URL on the adapter's network (receipt consumption). */
+   931→  explorerTx(signature: string): string | null {
+   932→    return txExplorerUrl(this.cfg.network, signature);
+   933→  }
+   934→
+   935→  /* ── Registry helpers ────────────────────────────────────────────── */
+   936→
+   937→  private safeProgramId(): PublicKey | null {
+   938→    if (!this.cfg.pmammProgramId) return null;
+   939→    try {
+   940→      return new PublicKey(this.cfg.pmammProgramId);
+   941→    } catch {
+   942→      return null;
+   943→    }
+   944→  }
+   945→
+   946→  private entryFor(marketId: string): RegistryEntry | null {
+   947→    const registry = loadJson<Registry>(REGISTRY_KEY, {});
+   948→    return Object.values(registry).find((e) => e.marketId === marketId) ?? null;
+   949→  }
+   950→
+   951→  private patchEntry(marketId: string, patch: (e: RegistryEntry) => void): void {
+   952→    const registry = loadJson<Registry>(REGISTRY_KEY, {});
+   953→    const key = Object.keys(registry).find((k) => registry[k].marketId === marketId);
+   954→    if (!key) return;
+   955→    patch(registry[key]);
+   956→    saveJson(REGISTRY_KEY, registry);
+   957→  }
+   958→
+   959→  private logTx(marketId: string, op: string, signature: string): void {
+   960→    const log = loadJson<TxLog>(TXLOG_KEY, {});
+   961→    log[`${marketId}:${op}`] = { signature, at: Date.now() };
+   962→    saveJson(TXLOG_KEY, log);
+   963→  }
+   964→
+   965→  /** Idempotent replay: a confirmed op never re-burns fees. */
+   966→  private replayable(
+   967→    marketId: string,
+   968→    op: "lock" | "seed" | "publish" | "settle" | "refund" | "close",
+   969→  ): TxResult | null {
+   970→    const log = loadJson<TxLog>(TXLOG_KEY, {});
+   971→    const hit = log[`${marketId}:${op}`];
+   972→    if (!hit) return null;
+   973→    return { signature: hit.signature, confirmedAt: hit.at };
+   974→  }
+   975→
+   976→  private replayableSeed(marketId: string): SeedLiquidityResult | null {
+   977→    const hit = this.replayable(marketId, "seed");
+   978→    const entry = this.entryFor(marketId);
+   979→    if (!hit) return null;
+   980→    return { vaultAddress: entry?.vaultAddress ?? "", signature: hit.signature, confirmedAt: hit.confirmedAt };
+   981→  }
+   982→}
+   983→
+   984→/** Best-effort memo extraction fallback from a raw message. */
+   985→function decodeMemoData(_message: unknown): string | null {
+   986→  return null; // parsed spl-memo is the primary path; raw fallback is out of scope
+   987→}
+   988→
+   989→/** Deterministic 44-char id for synthetic-but-stable signatures. */
+   990→function signatureOf(seed: string): string {
+   991→  const hex = sha256HexSync(seed);
+   992→  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+   993→  let out = "";
+   994→  for (let i = 0; i < 44; i++) {
+   995→    const c = hex.charCodeAt(i % hex.length) + hex.charCodeAt((i * 7 + 3) % hex.length);
+   996→    out += alphabet[c % 58];
+   997→  }
+   998→  return out;
+   999→}
+  1000→
+  1001→function sha256HexSync(input: string): string {
+  1002→  let h1 = 0x811c9dc5;
+  1003→  let h2 = 0x01000193;
+  1004→  for (let i = 0; i < input.length; i++) {
+  1005→    h1 = Math.imul(h1 ^ input.charCodeAt(i), 0x01000193) >>> 0;
+  1006→    h2 = Math.imul(h2 + input.charCodeAt(i), 0x85ebca6b) >>> 0;
+  1007→  }
+  1008→  return h1.toString(16) + h2.toString(16) + h1.toString(16) + h2.toString(16);
+  1009→}
+  1010→
+  1011→export function createPmAmmAdapter(cfg?: ReceiptsConfig): PmAmmAdapter {
+  1012→  return new PmAmmAdapter(cfg ?? DEFAULT_CONFIG);
+  1013→}
+  1014→

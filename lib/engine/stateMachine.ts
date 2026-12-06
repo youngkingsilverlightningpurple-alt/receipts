@@ -22,10 +22,6 @@ export function canTransition(from: MarketStatus, to: MarketStatus): boolean {
   return (TRANSITIONS[from] ?? []).includes(to);
 }
 
-export function allowedNext(from: MarketStatus): MarketStatus[] {
-  return TRANSITIONS[from] ?? [];
-}
-
 export class IllegalTransitionError extends Error {
   constructor(from: MarketStatus, to: MarketStatus) {
     super(`Illegal transition ${from} → ${to}. Allowed: ${(TRANSITIONS[from] ?? []).join(", ") || "none"}`);

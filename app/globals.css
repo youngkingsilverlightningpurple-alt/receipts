@@ -186,6 +186,23 @@ body {
   .btn-shine:hover::after {
     transform: translateX(430%) skewX(-18deg);
   }
+
+  /* ── The two CTA inks — one source of truth, zero drift ──────────────
+     Every gradient action in the product pulls from here. Changing the
+     palette means changing these six lines, nothing else.               */
+  .btn-primary-bg {
+    background: linear-gradient(160deg, #8f6dff 0%, #7c5cff 48%, #6040e8 100%);
+  }
+  .btn-gold-bg {
+    background: linear-gradient(160deg, #f7dcab 0%, #efc98a 52%, #dfb271 100%);
+  }
+  /* Headline ink — the gold→violet gradient text on the hero receipt. */
+  .hero-ink {
+    background: linear-gradient(115deg, #f7dcab 10%, #efc98a 45%, #c9baff 90%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
 
 /* ── Probability slider ───────────────────────────────────────────── */

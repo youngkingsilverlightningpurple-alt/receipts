@@ -7,6 +7,7 @@ import GlowButton from "@/components/ui/GlowButton";
 import ParticipantBadge from "@/components/ui/ParticipantBadge";
 import ProbabilitySlider from "@/components/ui/ProbabilitySlider";
 import ConvergenceBurst from "@/components/ui/ConvergenceBurst";
+import { IconArrowRight } from "@/components/social/icons";
 import { EASE } from "@/lib/motion";
 import { DEMO } from "@/lib/data";
 import { useMarket } from "@/lib/engine/store";
@@ -282,7 +283,7 @@ export default function NegotiatePage() {
                       <GlowButton onClick={() => void actions.retryChain()} variant="primary" size="md" disabled={chain.busy}>
                         {chain.busy ? "Working…" : "Retry publication"}
                       </GlowButton>
-                      <p className="font-mono text-[9.5px] tracking-[0.22em] text-white/40">
+                      <p className="font-mono text-[10px] tracking-[0.22em] text-white/40">
                         {chain.progress.error?.hint?.toUpperCase() ?? "THE MARKET STAYS LOCKED AND FUNDED — NOTHING WAS CORRUPTED"}
                       </p>
                     </motion.div>
@@ -294,9 +295,7 @@ export default function NegotiatePage() {
                   >
                     <GlowButton href="/resolve" variant="gold" size="lg">
                       Take it to the truth
-                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
-                        <path d="M3 8h9m0 0-3.4-3.4M12 8l-3.4 3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
+                      <IconArrowRight className="h-3.5 w-3.5" />
                     </GlowButton>
                   </motion.div>
                 </motion.div>

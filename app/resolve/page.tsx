@@ -7,6 +7,7 @@ import GlowButton from "@/components/ui/GlowButton";
 import EvidenceTimeline from "@/components/ui/EvidenceTimeline";
 import ResolutionStamp from "@/components/ui/ResolutionStamp";
 import ParticipantBadge from "@/components/ui/ParticipantBadge";
+import { IconArrowRight } from "@/components/social/icons";
 import { EASE } from "@/lib/motion";
 import { DEMO } from "@/lib/data";
 import { useMarket, type DemoLogEntry } from "@/lib/engine/store";
@@ -456,7 +457,7 @@ export default function ResolvePage() {
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.45, delay: i * 0.1, ease: EASE }}
-                    className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11.5px] tracking-wider"
+                    className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[12px] tracking-wider"
                   >
                     <span className={g.passed ? "text-white/75" : "text-danger-soft/85"}>
                       <span className={g.passed ? "text-gold-soft/90" : "text-danger-soft"}>
@@ -542,9 +543,7 @@ export default function ResolvePage() {
               >
                 <GlowButton href="/receipt" variant={kind === "PAYOUT" ? "gold" : "primary"} size="lg">
                   {kind === "PAYOUT" ? "Claim the receipt" : "Read the refund receipt"}
-                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
-                    <path d="M3 8h9m0 0-3.4-3.4M12 8l-3.4 3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <IconArrowRight className="h-3.5 w-3.5" />
                 </GlowButton>
               </motion.div>
             </motion.div>

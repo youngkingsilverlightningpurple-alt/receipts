@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import ReceiptCard from "@/components/ui/ReceiptCard";
+import { EmptyState } from "@/components/social/Sheet";
 import { EASE } from "@/lib/motion";
 import { WALL, type WallReceipt } from "@/lib/data";
 import { useMarket } from "@/lib/engine/store";
+import { useSocial } from "@/lib/social/store";
+import { RECEIPTS_MINTED_BASE } from "@/lib/social/world";
 
 /* ── THE RECEIPT WALL ────────────────────────────────────────────────
    A museum, not a dashboard. The internet's memory — every verdict,
@@ -23,6 +26,7 @@ function dateLabel(ts: number): string {
 
 export default function WallPage() {
   const { market: m } = useMarket();
+  const { world } = useSocial();
 
   const live: WallReceipt | null = m
     ? {
@@ -59,7 +63,9 @@ export default function WallPage() {
     ? [live, ...WALL.filter((w) => w.no !== live.no)]
     : WALL;
 
-  const settled = 41 + (live?.status === "resolved" ? 1 : 0);
+  // Same arithmetic as the feed's RECEIPTS MINTED counter — the two
+  // surfaces can never disagree about how many receipts exist.
+  const settled = RECEIPTS_MINTED_BASE + (world?.statsBase.receiptsToday ?? 3) + (m?.receipt ? 1 : 0);
 
   /* the filter chips are real — quiet, honest, functional */
   const FILTERS = ["All", "Resolved", "Pending", "Challenged"] as const;
@@ -147,14 +153,13 @@ export default function WallPage() {
 
       {/* an empty filter is answered honestly, never blank */}
       {visible.length === 0 && (
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.7, ease: EASE }}
-          className="mt-14 text-center font-mono text-[11px] tracking-[0.24em] text-white/50"
-        >
-          NOTHING UNDER THIS ROOF YET — THE FLOOR DECIDES WHAT DESERVES MEMORY.
-        </motion.p>
+        <div className="mt-14">
+          <EmptyState
+            variant="receipts"
+            title="Nothing under this roof yet."
+            body="The floor decides what deserves memory — this shelf fills the moment an argument of this kind settles."
+          />
+        </div>
       )}
 
       {/* closing */}

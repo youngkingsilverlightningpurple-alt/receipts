@@ -8,8 +8,9 @@
 
 const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
-/** FNV-1a 32-bit, hex — fast, deterministic, dependency-free. */
-export function fnv1a(input: string): string {
+/** FNV-1a 32-bit, hex — fast, deterministic, dependency-free.
+    Internal building block of the anchors below. */
+function fnv1a(input: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
     h ^= input.charCodeAt(i);
