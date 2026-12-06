@@ -36,8 +36,9 @@ export default function AnimatedBackground() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reduced = mqReduced.matches;
+    let running = false;
     let w = 0;
     let h = 0;
     let raf = 0;
@@ -70,6 +71,35 @@ export default function AnimatedBackground() {
 
     let pts: P[] = [];
 
+    /* halo sprites — one pre-rendered radial gradient per (tone, warmth
+       bucket). The room's warmth still tint them (warmth animates slowly,
+       so the tiny buckets are invisible), but per-frame gradient
+       allocation — up to ~96 objects every frame — is gone. */
+    const sprites = new Map<string, HTMLCanvasElement>();
+    const haloSprite = (tone: P["tone"], zHigh: boolean, warmth: number): HTMLCanvasElement => {
+      const eff = warmth * (zHigh ? 0.55 : 0.3);
+      const key = `${tone}:${zHigh ? 1 : 0}:${Math.round(eff * 24)}`;
+      let s = sprites.get(key);
+      if (!s) {
+        const R = 64;
+        s = document.createElement("canvas");
+        s.width = R * 2;
+        s.height = R * 2;
+        const sc = s.getContext("2d");
+        if (sc) {
+          const color = baseColor({ tone, z: zHigh ? 1 : 0.4 } as P, eff);
+          const g = sc.createRadialGradient(R, R, 0, R, R, R);
+          g.addColorStop(0, `rgba(${color}, 0.5)`);
+          g.addColorStop(1, `rgba(${color}, 0)`);
+          sc.fillStyle = g;
+          sc.fillRect(0, 0, R * 2, R * 2);
+        }
+        sprites.set(key, s);
+        if (sprites.size > 32) sprites.clear();
+      }
+      return s;
+    };
+
     const seed = () => {
       const n = Math.max(34, Math.min(96, Math.floor((w * h) / 24000)));
       const cols = Math.ceil(Math.sqrt(n * (w / Math.max(h, 1))));
@@ -97,6 +127,7 @@ export default function AnimatedBackground() {
     const resize = () => {
       w = canvas.clientWidth;
       h = canvas.clientHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2); // re-read: zoom & monitor moves
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -233,15 +264,17 @@ export default function AnimatedBackground() {
         const base = baseColor(p, warmth);
         const alpha = p.a * breathe * pa * (0.75 + intel.glowStrength * 0.35) * (intel.reduced ? 0.7 : 1);
 
-        // soft halo
+        // soft halo — blitted sprite, zero per-frame allocation
         const haloR = r * 4.2;
-        const g = ctx.createRadialGradient(px, py, 0, px, py, haloR);
-        g.addColorStop(0, `rgba(${base}, ${(alpha * 0.5).toFixed(3)})`);
-        g.addColorStop(1, `rgba(${base}, 0)`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(px, py, haloR, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.drawImage(
+          haloSprite(p.tone, p.z > 0.6, warmth),
+          px - haloR,
+          py - haloR,
+          haloR * 2,
+          haloR * 2,
+        );
+        ctx.globalAlpha = 1;
 
         // core
         ctx.fillStyle = `rgba(${base}, ${alpha.toFixed(3)})`;
@@ -258,21 +291,43 @@ export default function AnimatedBackground() {
       mouse.y = e.clientY / window.innerHeight;
     };
 
+    const start = () => {
+      if (running || reduced) return;
+      running = true;
+      raf = requestAnimationFrame(draw);
+    };
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+    };
+    const drawOne = () => {
+      draw(); // single static frame — stillness, not death
+      cancelAnimationFrame(raf);
+      running = false;
+    };
+    const onReducedChange = () => {
+      reduced = mqReduced.matches;
+      if (reduced) {
+        stop();
+        drawOne();
+      } else {
+        start();
+      }
+    };
+
     resize();
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMouse);
+    mqReduced.addEventListener?.("change", onReducedChange);
 
-    if (reduced) {
-      draw(); // single static frame — stillness, not death
-      cancelAnimationFrame(raf);
-    } else {
-      raf = requestAnimationFrame(draw);
-    }
+    if (reduced) drawOne();
+    else start();
 
     return () => {
-      cancelAnimationFrame(raf);
+      stop();
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouse);
+      mqReduced.removeEventListener?.("change", onReducedChange);
     };
   }, [continuous]);
 

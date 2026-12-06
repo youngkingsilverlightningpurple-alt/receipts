@@ -633,11 +633,27 @@ export class PmAmmAdapter implements MarketAdapter {
     let lamports: number;
     let memo: string;
 
+    // Pre-flight amount validation — the adapter refuses to move zero,
+    // negative or non-finite value before a signature is ever requested.
+    const amountInvalid =
+      req.kind === "PAYOUT"
+        ? !Number.isFinite(req.payoutSOL ?? NaN) || (req.payoutSOL ?? 0) <= 0
+        : !Number.isFinite(req.refundEachSOL ?? NaN) || (req.refundEachSOL ?? 0) <= 0;
+    if (amountInvalid) {
+      throw new AdapterError("ADAPTER_UNAVAILABLE", {
+        userMessage: "Settlement amount is invalid — the protocol never moves zero or negative value.",
+        hint: "Re-run resolution so the engine can recompute the settlement.",
+        detail: `kind=${req.kind} payoutSOL=${String(req.payoutSOL)} refundEachSOL=${String(req.refundEachSOL)}`,
+      });
+    }
+
     // Double-sweep guard: an empty vault means settlement already happened.
     const expectedLamports =
       req.kind === "PAYOUT"
         ? Math.round((req.payoutSOL ?? 0) * LAMPORTS_PER_SOL)
-        : Math.round((req.refundEachSOL ?? 0) * LAMPORTS_PER_SOL * Math.max(1, req.refundAddresses.length));
+        : (req.refundLines ?? []).filter((l) => Number.isFinite(l.amountSOL) && l.amountSOL > 0).length > 0
+          ? Math.round(req.refundLines!.reduce((s, l) => s + l.amountSOL, 0) * LAMPORTS_PER_SOL)
+          : Math.round((req.refundEachSOL ?? 0) * LAMPORTS_PER_SOL * Math.max(1, req.refundAddresses.length));
     try {
       const vaultBalance = await this.conn().getBalance(vault.publicKey, "confirmed");
       if (vaultBalance < expectedLamports) {
@@ -657,6 +673,19 @@ export class PmAmmAdapter implements MarketAdapter {
       throw toAdapterError(e);
     }
 
+    const parseDestination = (value: string, what: string): PublicKey => {
+      try {
+        return new PublicKey(value);
+      } catch {
+        throw new AdapterError("ADAPTER_UNAVAILABLE", {
+          userMessage: `The ${what} is not a valid Solana address — nothing was signed or sent.`,
+          hint: "Check the stored destination and retry.",
+          detail: value.slice(0, 12) + "…",
+        });
+      }
+    };
+
+    let instructions: ReturnType<typeof SystemProgram.transfer>[];
     if (req.kind === "PAYOUT") {
       if (!req.winnerAddress || req.payoutSOL === null) {
         throw new AdapterError("ADAPTER_UNAVAILABLE", {
@@ -664,8 +693,9 @@ export class PmAmmAdapter implements MarketAdapter {
           hint: "Retry from the resolution page.",
         });
       }
-      destination = new PublicKey(req.winnerAddress);
+      destination = parseDestination(req.winnerAddress, "payout destination");
       lamports = Math.round(req.payoutSOL * LAMPORTS_PER_SOL);
+      instructions = [SystemProgram.transfer({ fromPubkey: vault.publicKey, toPubkey: destination, lamports })];
       memo = `RECEIPTS|SETTLE|v1|${req.marketId}|kind=PAYOUT|winner=${req.winnerId ?? "—"}`;
     } else {
       const dest = req.refundAddresses[0];
@@ -675,15 +705,28 @@ export class PmAmmAdapter implements MarketAdapter {
           hint: "Retry from the resolution page.",
         });
       }
-      destination = new PublicKey(dest);
-      lamports = Math.round(req.refundEachSOL * LAMPORTS_PER_SOL * req.refundAddresses.length);
-      memo = `RECEIPTS|SETTLE|v1|${req.marketId}|kind=REFUND|to=${dest.slice(0, 8)}…`;
+      // Exact per-participant sweep when lines are provided — every stake
+      // returns to its own owner; no dust is stranded in the vault.
+      const lines = (req.refundLines ?? []).filter((l) => Number.isFinite(l.amountSOL) && l.amountSOL > 0);
+      const transfers =
+        lines.length > 0
+          ? lines.map((l) => ({
+              to: parseDestination(l.toAddress ?? dest, "refund destination"),
+              lamports: Math.round(l.amountSOL * LAMPORTS_PER_SOL),
+            }))
+          : [{ to: parseDestination(dest, "refund destination"), lamports: Math.round(req.refundEachSOL * LAMPORTS_PER_SOL * req.refundAddresses.length) }];
+      destination = transfers[0].to;
+      lamports = transfers.reduce((s, t) => s + t.lamports, 0);
+      instructions = transfers.map((t) =>
+        SystemProgram.transfer({ fromPubkey: vault.publicKey, toPubkey: t.to, lamports: t.lamports }),
+      );
+      memo = `RECEIPTS|SETTLE|v1|${req.marketId}|kind=REFUND|lines=${transfers.length}|to=${transfers[0].to.toBase58().slice(0, 8)}…`;
     }
 
     const op = req.kind === "REFUND" ? "refund" : "settle";
     const result = await this.runTx(op, {
       payer: vault.publicKey,
-      instructions: [SystemProgram.transfer({ fromPubkey: vault.publicKey, toPubkey: destination, lamports })],
+      instructions,
       memo,
       extraSigners: [vault], // vault signs locally — no wallet popup mid-resolution
       progress: onProgress,
@@ -856,7 +899,8 @@ export class PmAmmAdapter implements MarketAdapter {
 
     (async () => {
       const snapshot = await this.fetchMarket(marketAddress);
-      if (!snapshot?.vaultAddress || disposed) {
+      if (disposed) return; // unsubscribed before the first snapshot — nothing to leak
+      if (!snapshot?.vaultAddress) {
         // No account to subscribe to — efficient refresh interval.
         intervalId = window.setInterval(emit, 12_000);
         return;

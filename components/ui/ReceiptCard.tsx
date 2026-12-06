@@ -26,19 +26,16 @@ export default function ReceiptCard({
   className = "",
 }: {
   r: WallReceipt;
-  href?: string;
+  /** null = archived artifact with no detail page — renders honestly
+   *  as a museum piece, never as a link that goes nowhere. */
+  href?: string | null;
   className?: string;
 }) {
   const kind: StatusKind =
     r.status === "resolved" ? "resolved" : r.status === "pending" ? "pending" : "challenged";
 
-  return (
-    <Link
-      href={href}
-      className={`group relative block rounded-2xl ${className}`}
-      aria-label={`Receipt ${r.no}: ${r.topic}`}
-    >
-      <div
+  const card = (
+    <div
         className={`rounded-2xl p-5 transition-all duration-500 ease-out group-hover:-translate-y-1.5 ${
           r.status === "pending" ? "animate-pulse-violet" : ""
         } ${r.status === "challenged" ? "shadow-[inset_0_0_0_1px_rgba(255,107,107,0.22)]" : ""}`}
@@ -129,12 +126,29 @@ export default function ReceiptCard({
             <span className="font-mono text-[9px] tracking-[0.28em] text-white/30">
               {r.date}
             </span>
-            <span className="font-mono text-[9px] tracking-[0.28em] text-white/30 transition-colors duration-500 group-hover:text-violet-neon/80">
-              OPEN →
-            </span>
+            {href ? (
+              <span className="font-mono text-[9px] tracking-[0.28em] text-white/30 transition-colors duration-500 group-hover:text-violet-neon/80">
+                OPEN →
+              </span>
+            ) : (
+              <span className="font-mono text-[9px] tracking-[0.28em] text-white/30">ARCHIVED</span>
+            )}
           </div>
         </div>
       </div>
+  );
+
+  if (!href) {
+    return <div className={`relative rounded-2xl ${className}`}>{card}</div>;
+  }
+
+  return (
+    <Link
+      href={href}
+      className={`group relative block rounded-2xl ${className}`}
+      aria-label={`Receipt ${r.no}: ${r.topic}`}
+    >
+      {card}
     </Link>
   );
 }

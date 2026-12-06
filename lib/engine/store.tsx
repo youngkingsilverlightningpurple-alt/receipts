@@ -52,9 +52,10 @@ import {
   finalize,
 } from "./resolution";
 import { generateReceipt, attachReceiptChain, verifyReceipt } from "./receipt";
-import { CANONICAL_SCENARIO, SCENARIOS, matchScenario, scriptFor } from "./scenarios";
+import { CANONICAL_SCENARIO, matchScenario, scriptFor } from "./scenarios";
+import { NegotiationError } from "./negotiation";
 import { getAdapter } from "@/lib/adapter";
-import { serializeError } from "@/lib/adapter/errors";
+import { serializeError, AdapterError } from "@/lib/adapter/errors";
 import { txExplorerUrl, resolveConfig } from "@/lib/adapter/config";
 import type { ChainOp, ProofCheck, ProgressSink, TxStage, ParticipantSeed } from "@/lib/adapter/types";
 import type { ReceiptChain } from "./types";
@@ -127,7 +128,6 @@ interface StoreValue {
   };
   actions: {
     forge: (argument: string) => Promise<void>;
-    forgeScenario: (scenarioId: string) => Promise<void>;
     openNegotiation: () => void;
     offer: (participantId: string, probability: number) => void;
     lock: () => void;
@@ -139,7 +139,6 @@ interface StoreValue {
     /** One retry action, driven by state — always lands on a valid status. */
     retryChain: () => Promise<void>;
     verifyProof: () => Promise<void>;
-    clearProof: () => void;
     reset: () => void;
   };
 }
@@ -157,15 +156,33 @@ function persist(market: Market | null) {
   }
 }
 
+/** Every status the state machine can legally hold — corrupt stored
+ *  markets (old schema, hand-edited, foreign builds) are discarded. */
+const VALID_STATUSES: ReadonlySet<string> = new Set([
+  "DRAFT", "CREATED", "NEGOTIATING", "LOCKED", "LIVE", "RESOLVING", "RESOLVED", "RECEIPT_GENERATED",
+]);
+
 function loadStored(): Market | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { market?: Market };
     const m = parsed.market;
-    if (m && typeof m.id === "string" && typeof m.status === "string" && Array.isArray(m.history)) {
-      return m;
-    }
+    const ok =
+      !!m &&
+      typeof m.id === "string" &&
+      typeof m.no === "string" &&
+      typeof m.argument === "string" &&
+      typeof m.status === "string" && VALID_STATUSES.has(m.status) &&
+      Array.isArray(m.history) &&
+      Array.isArray(m.evidence) &&
+      Array.isArray(m.challenges) &&
+      Array.isArray(m.participants) && m.participants.length === 2 &&
+      m.participants.every(
+        (p) => p && typeof p.id === "string" && typeof p.stake === "number" && Number.isFinite(p.stake) && p.stake > 0,
+      ) &&
+      !!m.negotiation && typeof m.negotiation === "object" && Array.isArray(m.negotiation.offers);
+    if (ok) return m;
     return null;
   } catch {
     return null;
@@ -259,10 +276,13 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  /** Attach chain facts to the local market after a confirmed op. */
+  /** Attach chain facts to the local market after a confirmed op.
+   *  forMarketId: long-running ops must never contaminate a market that
+   *  was forged while the request was in flight. */
   const attachChain = useCallback(
-    (patch: Partial<NonNullable<Market["chain"]>>, opSignatures: Partial<Record<string, string>> = {}) => {
+    (patch: Partial<NonNullable<Market["chain"]>>, opSignatures: Partial<Record<string, string>> = {}, forMarketId?: string) => {
       apply((m) => {
+        if (forMarketId && m.id !== forMarketId) return m;
         const base: Market["chain"] = m.chain ?? {
           adapter: "demo",
           network: "development",
@@ -284,48 +304,79 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     [apply],
   );
 
-  /** The full settlement sweep — adapter call, then receipt mint with chain. */
+  /** The full settlement sweep — adapter call, then receipt mint with chain.
+   *  Reentrancy-safe: chainBusyRef is held for the entire sweep, so fast
+   *  double-clicks can never broadcast two settlements. */
   const settleAndMint = useCallback(
     async (mkt: Market, opts: { simulateFailure?: boolean; log?: boolean } = {}): Promise<boolean> => {
-      if (!mkt.resolution) return false;
-      const kind = mkt.resolution.kind;
-      const adapter = await getAdapter();
-      const cfg = adapter.config();
-
-      if (opts.log) {
-        logStage(
-          "SETTLE",
-          kind === "PAYOUT" ? "SETTLEMENT AUTHORIZED" : "REFUND AUTHORIZED",
-          kind === "PAYOUT" ? "vault sweep → the truth" : "vault sweep → stakes returned",
-        );
-      }
-
-      // In this build the funding wallet is the settlement destination:
-      // both stakes originate from one wallet, so payout and refunds sweep
-      // back to it. When both participants connect wallets, the adapter
-      // already carries real per-participant destinations.
-      const destination = walletAddress ?? null;
-      if (adapter.isLiveChain() && !destination) {
-        failProgress("settle", new Error("wallet missing"));
-        setProgress((prev) => ({
-          ...prev,
-          error: {
-            code: "WALLET_NOT_CONNECTED",
-            userMessage: "Connect the wallet that funded this market to settle on-chain.",
-            hint: "Demo mode settles without a wallet.",
-            retryable: false,
-            op: "settle",
-          },
-        }));
-        return false;
-      }
-
+      if (!mkt.resolution || chainBusyRef.current) return false;
+      chainBusyRef.current = true;
+      const marketId = mkt.id;
       try {
+        const kind = mkt.resolution.kind;
+        const adapter = await getAdapter();
+        const cfg = adapter.config();
+
+        if (opts.log) {
+          logStage(
+            "SETTLE",
+            kind === "PAYOUT" ? "SETTLEMENT AUTHORIZED" : "REFUND AUTHORIZED",
+            kind === "PAYOUT" ? "vault sweep → the truth" : "vault sweep → stakes returned",
+          );
+        }
+
+        // In this build the funding wallet is the settlement destination:
+        // both stakes originate from one wallet, so payout and refunds sweep
+        // back to it. When both participants connect wallets, the adapter
+        // already carries real per-participant destinations.
+        const destination = walletAddress ?? null;
+        if (adapter.isLiveChain() && !destination) {
+          failProgress("settle", new Error("wallet missing"));
+          setProgress((prev) => ({
+            ...prev,
+            error: {
+              code: "WALLET_NOT_CONNECTED",
+              userMessage: "Connect the wallet that funded this market to settle on-chain.",
+              hint: "Demo mode settles without a wallet.",
+              retryable: false,
+              op: "settle",
+            },
+          }));
+          return false;
+        }
+
+        // THE INVARIANT, ON A LIVE CHAIN: this single-wallet build cannot
+        // prove the connected wallet IS the resolved winner. The protocol
+        // refuses to pay a proxy — it fails to pay instead. It can never
+        // wrongfully pay.
+        if (kind === "PAYOUT" && adapter.isLiveChain()) {
+          failProgress(
+            "settle",
+            new AdapterError("ADAPTER_UNAVAILABLE", {
+              userMessage: "Payout needs the resolved winner's own wallet connected.",
+              hint: "The protocol refuses to pay a proxy — the stakes stay vaulted until the winner's wallet signs.",
+              detail: `winnerId=${mkt.resolution.winnerId} cannot be proven to own ${String(destination).slice(0, 8)}…`,
+            }),
+          );
+          return false;
+        }
+
+        // Exact per-participant refund sweep (each stake returns to its
+        // owner) — falls back to the uniform sweep when stakes are equal.
+        const refundLines =
+          kind === "REFUND" && mkt.resolution.refund?.amountsSOL && destination
+            ? Object.entries(mkt.resolution.refund.amountsSOL).map(([participantId, amountSOL]) => ({
+                participantId,
+                amountSOL,
+                toAddress: destination,
+              }))
+            : null;
+
         const result =
           kind === "PAYOUT"
             ? await adapter.settle(
                 {
-                  marketId: mkt.id,
+                  marketId,
                   kind: "PAYOUT",
                   winnerId: mkt.resolution.winnerId,
                   winnerAddress: destination,
@@ -337,13 +388,14 @@ export function MarketProvider({ children }: { children: ReactNode }) {
               )
             : await adapter.refund(
                 {
-                  marketId: mkt.id,
+                  marketId,
                   kind: "REFUND",
                   winnerId: null,
                   winnerAddress: null,
                   payoutSOL: null,
                   refundEachSOL: mkt.resolution.refund?.amountEachSOL ?? null,
                   refundAddresses: destination ? [destination] : [],
+                  refundLines: refundLines ?? undefined,
                 },
                 sink("settle"),
               );
@@ -369,19 +421,29 @@ export function MarketProvider({ children }: { children: ReactNode }) {
             confirmedAt: result.confirmedAt,
           },
           { settle: result.signature },
+          marketId,
         );
 
         if (opts.log) {
           logStage("SETTLE", "SETTLEMENT CONFIRMED", result.signature.slice(0, 12) + "…");
         }
 
-        // 6 · the receipt mints — immutable, proof-committed, chain-sealed
-        apply((m) => (m.receipt ? attachReceiptChain(m, chainBlock) : generateReceipt(m, Date.now(), chainBlock).market));
+        // 6 · the receipt mints — immutable, proof-committed, chain-sealed.
+        //     Identity-guarded: a market forged mid-settlement is untouched.
+        apply((m) =>
+          m.id !== marketId
+            ? m
+            : m.receipt
+              ? attachReceiptChain(m, chainBlock)
+              : generateReceipt(m, Date.now(), chainBlock).market,
+        );
         setProgress(IDLE_PROGRESS);
         return true;
       } catch (e) {
         failProgress("settle", e);
         return false;
+      } finally {
+        chainBusyRef.current = false;
       }
     },
     [apply, attachChain, failProgress, logStage, sink, walletAddress],
@@ -418,6 +480,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
             confirmedAt: result.confirmedAt,
           },
           { create: result.signature },
+          mkt.id,
         );
         setProgress(IDLE_PROGRESS);
       } catch (e) {
@@ -449,15 +512,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     [anchorCreation],
   );
 
-  const forgeScenario = useCallback(
-    async (scenarioId: string) => {
-      const s = SCENARIOS.find((x) => x.id === scenarioId);
-      if (!s) return;
-      await forgeInternal(s.argument);
-    },
-    [forgeInternal],
-  );
-
   const forge = useCallback(
     (argument: string) => forgeInternal(argument),
     [forgeInternal],
@@ -481,8 +535,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
             participantId === m.participants[0].id ? cur.a : participantId === m.participants[1].id ? cur.b : null;
           if (curVal === null || curVal === probability) return m;
           return submitOffer(m, participantId, probability);
-        } catch {
-          return m; // cap reached — UI shows the fallback path
+        } catch (e) {
+          if (e instanceof NegotiationError) return m; // cap reached — UI shows the fallback path
+          throw e; // unknown engine failures must surface, never hide
         }
       });
     },
@@ -503,13 +558,16 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     const start = ref.current;
     if (!start || start.status !== "LOCKED" || chainBusyRef.current) return;
     chainBusyRef.current = true;
+    const marketId = start.id;
     setProgress({ ...IDLE_PROGRESS, op: "seed", stage: "PREPARING", label: "Creating pool…" });
 
     try {
       const adapter = await getAdapter();
       const cfg = adapter.config();
       const mkt = ref.current;
-      if (!mkt || mkt.status !== "LOCKED") return;
+      // Identity guard: a market forged while the wallet popup was open
+      // must never receive another market's chain facts.
+      if (!mkt || mkt.status !== "LOCKED" || mkt.id !== marketId) return;
 
       // 1 · The agreement anchors on-chain (off-chain negotiation, on-chain fact).
       try {
@@ -522,7 +580,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           },
           sink("lock"),
         );
-        attachChain({ adapter: adapter.id, network: cfg.network }, { lock: lock.signature });
+        attachChain({ adapter: adapter.id, network: cfg.network }, { lock: lock.signature }, marketId);
       } catch (e) {
         // The agreement is real regardless; the anchor retries via retryChain.
         failProgress("lock", e);
@@ -545,16 +603,19 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       //     Demo mode: engine commit (LOCKED → LIVE with vault entry).
       if (adapter.isLiveChain()) {
         apply((m) =>
-          seedVault(m, {
-            seededAt: Date.now(),
-            amountEachSOL: m.participants[0].stake,
-            participants: [m.participants[0].id, m.participants[1].id],
-            address: seed.vaultAddress,
-          }),
+          m.id === marketId
+            ? seedVault(m, {
+                seededAt: Date.now(),
+                amountEachSOL: m.participants[0].stake,
+                participants: [m.participants[0].id, m.participants[1].id],
+                address: seed.vaultAddress,
+              })
+            : m,
         );
         attachChain(
           { vaultAddress: seed.vaultAddress, confirmedAt: seed.confirmedAt },
           { seed: seed.signature },
+          marketId,
         );
 
         // 4 · PUBLISH — pool live at the negotiated odds.
@@ -569,16 +630,17 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           sink("publish"),
         );
         apply((m) =>
-          m.status === "LOCKED"
+          m.id === marketId && m.status === "LOCKED"
             ? transition(m, "LIVE", `Commitment vault funded — pool published at ${m.finalOdds}%. Market is live.`, pub.confirmedAt)
             : m,
         );
         attachChain(
           { chainStatus: "LIVE", confirmedAt: pub.confirmedAt },
           { publish: pub.signature },
+          marketId,
         );
       } else {
-        apply((m) => commitToVault(m, seed.confirmedAt));
+        apply((m) => (m.id === marketId ? commitToVault(m, seed.confirmedAt) : m));
         attachChain(
           {
             adapter: adapter.id,
@@ -588,6 +650,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
             confirmedAt: seed.confirmedAt,
           },
           { seed: seed.signature },
+          marketId,
         );
       }
 
@@ -609,8 +672,11 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       if (!start || start.status !== "LIVE" || runningRef.current) return;
       runningRef.current = true;
       setDemo({ running: true, stage: "OPENING", log: [] });
+      const marketId = start.id;
 
-      const step = (fn: (m: Market) => Market) => apply(fn);
+      // Identity-guarded steps: if a new argument is forged mid-run, the
+      // scripted stages never touch the new market — they fail honestly.
+      const step = (fn: (m: Market) => Market) => apply((m) => (m.id === marketId ? fn(m) : m));
 
       try {
         // 1 · LIVE → RESOLVING — the evidence window opens
@@ -623,9 +689,11 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         step((m) => postChallenge(m, { challenger: "@DEXSCEPTIC", bondSOL: 0.02, claim: "Source snapshot is stale" }));
         await sleep(900);
 
-        // 3 · evidence arrives, anchored, one entry at a time
+        // 3 · evidence arrives, anchored, one entry at a time —
+        //     pacing derives from the authored script offsets, never timers
         logStage("EVIDENCE", "EVIDENCE ARRIVED", "");
         const script = scriptFor(start.scenarioId);
+        let lastOffset = 0;
         for (const e of script) {
           step((m) =>
             submitEvidence(m, { label: e.label, title: e.title, detail: e.detail, source: e.source, verified: e.verified }),
@@ -638,7 +706,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
                 : x,
             ),
           }));
-          await sleep(850);
+          const authoredGap = Math.max(0, e.offsetMs - lastOffset);
+          lastOffset = e.offsetMs;
+          await sleep(Math.min(1200, Math.max(500, authoredGap)));
         }
 
         // 4 · verification — the challenge is dismissed, quorum attests
@@ -671,6 +741,14 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           );
         }
         await sleep(600);
+      } catch (e) {
+        // The runner fails loudly-but-calmly: the log records what happened,
+        // local state stays valid, the finally clause releases the runner.
+        logStage(
+          "ERROR",
+          "RESOLUTION PAUSED",
+          e instanceof Error ? e.message : "unexpected error — nothing was corrupted",
+        );
       } finally {
         setDemo((d) => ({ ...d, running: false, stage: null }));
         runningRef.current = false;
@@ -682,28 +760,38 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   /** Recovery for a judge who refreshed mid-resolution. */
   const resumeFinalization = useCallback(
     async (simulateFailure = false) => {
-      if (!ref.current || ref.current.status !== "RESOLVING" || runningRef.current) return;
+      const start = ref.current;
+      if (!start || start.status !== "RESOLVING" || runningRef.current) return;
       runningRef.current = true;
+      const marketId = start.id;
       setDemo({ running: true, stage: "VERDICT", log: [] });
 
       try {
-        let x = apply((m) => {
+        const x = apply((m) => {
+          if (m.id !== marketId) return m;
           const closed = m.challenges.every((c) => c.status !== "OPEN") ? m : closeChallenge(m, "DISMISSED");
           return attestQuorum(closed);
         });
+        if (!x || x.status !== "RESOLVING") return;
 
         logStage("VERIFY", "RESUMED", "Completing verification from persisted state");
         logStage("VERDICT", simulateFailure ? "GUARD FAILED" : "GUARDS PASSED", simulateFailure ? "Refund invariant enforced" : "Payout authorized");
 
-        x = finalize(x!, { simulateFailure });
-        apply(() => x);
+        const settled = finalize(x, { simulateFailure });
+        apply((m) => (m.id === marketId ? settled : m));
 
         const resolved = ref.current;
         if (resolved?.resolution) {
           const ok = await settleAndMint(resolved, { log: true });
           if (!ok) return;
         }
-        logStage("RECEIPT", "RECEIPT GENERATED", `SETTLED · ${x.no}`);
+        logStage("RECEIPT", "RECEIPT GENERATED", `SETTLED · ${settled.no}`);
+      } catch (e) {
+        logStage(
+          "ERROR",
+          "RESOLUTION PAUSED",
+          e instanceof Error ? e.message : "unexpected error — nothing was corrupted",
+        );
       } finally {
         setDemo((d) => ({ ...d, running: false, stage: null }));
         runningRef.current = false;
@@ -790,8 +878,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const clearProof = useCallback(() => setProof({ checking: false, result: null }), []);
-
   /* ── Status sync — subscriptions where supported ─────────────────── */
 
   const marketAddress = market?.chain?.marketAddress ?? null;
@@ -876,7 +962,6 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       derived,
       actions: {
         forge,
-        forgeScenario,
         openNegotiation,
         offer,
         lock,
@@ -887,11 +972,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         mintReceipt,
         retryChain,
         verifyProof: verifyProofAction,
-        clearProof,
         reset,
       },
     }),
-    [hydrated, market, demo, chainValue, derived, forge, forgeScenario, openNegotiation, offer, lock, fallback, commit, runFullResolution, resumeFinalization, mintReceipt, retryChain, verifyProofAction, clearProof, reset],
+    [hydrated, market, demo, chainValue, derived, forge, openNegotiation, offer, lock, fallback, commit, runFullResolution, resumeFinalization, mintReceipt, retryChain, verifyProofAction, reset],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
@@ -901,11 +985,4 @@ export function useMarket(): StoreValue {
   const ctx = useContext(StoreContext);
   if (!ctx) throw new Error("useMarket must be used inside <MarketProvider>.");
   return ctx;
-}
-
-/** Convenience: the active market, throwing if absent (never renders fake state). */
-export function useActiveMarket(): Market {
-  const { market } = useMarket();
-  if (!market) throw new Error("No market in flight.");
-  return market;
 }

@@ -1,0 +1,862 @@
+     1→/* ── Receipts · Social Market Engine · the world ─────────────────────
+     2→   Deterministic seed of the living floor: markets, evidence, debate,
+     3→   resolutions. Pure functions only — the tick loop lives in store.tsx.
+     4→   The world persists to localStorage so a judge refresh lands back in
+     5→   the same living room, minutes later.                                */
+     6→
+     7→import type {
+     8→  Category,
+     9→  CrowdJoiner,
+    10→  DiscussionThread,
+    11→  EvidenceCard,
+    12→  EvidenceKind,
+    13→  FeedMarket,
+    14→  Profile,
+    15→  TimelineNode,
+    16→  World,
+    17→} from "./types";
+    18→import { CROWD_NAMES, ROSTER } from "./roster";
+    19→
+    20→/* ── deterministic randomness ──────────────────────────────────────── */
+    21→
+    22→export function hashStr(s: string): number {
+    23→  let h = 2166136261;
+    24→  for (let i = 0; i < s.length; i++) {
+    25→    h ^= s.charCodeAt(i);
+    26→    h = Math.imul(h, 16777619);
+    27→  }
+    28→  return h >>> 0;
+    29→}
+    30→
+    31→export function mulberry32(seed: number): () => number {
+    32→  let a = seed >>> 0;
+    33→  return () => {
+    34→    a |= 0;
+    35→    a = (a + 0x6d2b79f5) | 0;
+    36→    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    37→    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    38→    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    39→  };
+    40→}
+    41→
+    42→export function pick<T>(rng: () => number, arr: readonly T[]): T {
+    43→  return arr[Math.floor(rng() * arr.length)];
+    44→}
+    45→
+    46→/* ── formatting helpers ────────────────────────────────────────────── */
+    47→
+    48→const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    49→
+    50→export function fmtSOL(n: number): string {
+    51→  return n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2);
+    52→}
+    53→
+    54→export function compact(n: number): string {
+    55→  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+    56→  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+    57→  return String(n);
+    58→}
+    59→
+    60→export function relTime(ts: number, now: number): string {
+    61→  const d = Math.max(0, now - ts);
+    62→  const s = Math.floor(d / 1000);
+    63→  if (s < 5) return "now";
+    64→  if (s < 60) return `${s}s`;
+    65→  const m = Math.floor(s / 60);
+    66→  if (m < 60) return `${m}m`;
+    67→  const h = Math.floor(m / 60);
+    68→  if (h < 24) return `${h}h`;
+    69→  return `${Math.floor(h / 24)}d`;
+    70→}
+    71→
+    72→export function stampOf(ts: number): string {
+    73→  const d = new Date(ts);
+    74→  const p = (n: number) => String(n).padStart(2, "0");
+    75→  return `${MONTHS[d.getUTCMonth()]} ${p(d.getUTCDate())} · ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} UTC`;
+    76→}
+    77→
+    78→export function dateBadgeOf(ts: number): string {
+    79→  const d = new Date(ts);
+    80→  return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, "0")}`;
+    81→}
+    82→
+    83→export function countdown(msLeft: number): string {
+    84→  if (msLeft <= 0) return "settling";
+    85→  const s = Math.floor(msLeft / 1000);
+    86→  const d = Math.floor(s / 86400);
+    87→  const h = Math.floor((s % 86400) / 3600);
+    88→  const m = Math.floor((s % 3600) / 60);
+    89→  const sec = s % 60;
+    90→  const p = (n: number) => String(n).padStart(2, "0");
+    91→  if (d > 0) return `${d}d ${p(h)}:${p(m)}:${p(sec)}`;
+    92→  return `${p(h)}:${p(m)}:${p(sec)}`;
+    93→}
+    94→
+    95→/* ── derived market facts ──────────────────────────────────────────── */
+    96→
+    97→export function joinsOf(m: FeedMarket): number {
+    98→  return 2 + m.crowd.length;
+    99→}
+   100→
+   101→export function heatOf(m: FeedMarket, now: number): number {
+   102→  const recency = Math.max(0, 1 - (now - m.lastActivityAt) / (1000 * 60 * 45));
+   103→  const timeLeft = m.endsAt - now;
+   104→  const endingSoon = timeLeft > 0 && timeLeft < 1000 * 60 * 60 * 3 ? 8 : 0;
+   105→  const resolvedDamp = m.status === "RESOLVED" ? 0.45 : 1;
+   106→  return (
+   107→    (m.poolSOL * 1.0 + joinsOf(m) * 0.5 + discussionCountOf(m) * 0.3 + recency * 6 + endingSoon) *
+   108→    resolvedDamp
+   109→  );
+   110→}
+   111→
+   112→export function topSupporterOf(m: FeedMarket): CrowdJoiner | null {
+   113→  if (m.crowd.length === 0) return null;
+   114→  return m.crowd.reduce((a, b) => (b.stakeSOL > a.stakeSOL ? b : a));
+   115→}
+   116→
+   117→export function crowdStakeOf(m: FeedMarket): number {
+   118→  return m.crowd.reduce((s, c) => s + c.stakeSOL, 0);
+   119→}
+   120→
+   121→export function discussionCountOf(m: FeedMarket): number {
+   122→  return m.discussion.reduce((s, t) => s + 1 + t.replies.length, 0);
+   123→}
+   124→
+   125→/* ── the cinematic argument timeline ───────────────────────────────── */
+   126→
+   127→export function timelineOf(m: FeedMarket, now: number): TimelineNode[] {
+   128→  const rng = mulberry32(hashStr(m.id + "tl"));
+   129→  const negMs = (18 + Math.floor(rng() * 30)) * 60 * 1000;
+   130→  const negAt = m.createdAt + negMs;
+   131→  const lockAt = negAt + (6 + Math.floor(rng() * 10)) * 60 * 1000;
+   132→  const liveAt = lockAt + (3 + Math.floor(rng() * 6)) * 60 * 1000;
+   133→  const resolvedAt = m.resolved?.at ?? null;
+   134→  const challenged = hashStr(m.id) % 2 === 1;
+   135→  const appealOpen = resolvedAt !== null && now - resolvedAt < 1000 * 60 * 60 * 24;
+   136→
+   137→  const done = (at: number | null): "done" | "future" => (at !== null ? "done" : "future");
+   138→
+   139→  const nodes: TimelineNode[] = [
+   140→    {
+   141→      key: "BIRTH",
+   142→      label: "Birth",
+   143→      title: "Argument forged",
+   144→      detail: `Forged by ${m.creatorHandle} · rules drafted by the engine`,
+   145→      at: m.createdAt,
+   146→      state: "done",
+   147→    },
+   148→    {
+   149→      key: "NEGOTIATION",
+   150→      label: "Negotiation",
+   151→      title: "Two people named their number",
+   152→      detail: `${2 + (hashStr(m.id) % 3)} offers each · the gap breathed`,
+   153→      at: negAt,
+   154→      state: m.status === "NEGOTIATING" ? "current" : "done",
+   155→    },
+   156→    {
+   157→      key: "LOCKED",
+   158→      label: "Locked",
+   159→      title: "Reality locked",
+   160→      detail: `Agreed at ${Math.round(m.yesProb)}% · commitment vault seeded`,
+   161→      at: m.status === "NEGOTIATING" ? null : lockAt,
+   162→      state: m.status === "NEGOTIATING" ? "future" : "done",
+   163→    },
+   164→    {
+   165→      key: "LIVE",
+   166→      label: "Live",
+   167→      title: "Market live",
+   168→      detail: `Pool at ${fmtSOL(m.poolSOL)} SOL · ${joinsOf(m)} participants`,
+   169→      at: m.status === "NEGOTIATING" ? null : liveAt,
+   170→      state: m.status === "NEGOTIATING" ? "future" : done(liveAt),
+   171→    },
+   172→    {
+   173→      key: "EVIDENCE",
+   174→      label: "Evidence",
+   175→      title: "Evidence arriving",
+   176→      detail: `${m.evidence.length} entries anchored · sources on the record`,
+   177→      at: m.evidence.length > 0 ? m.evidence[0].time : null,
+   178→      state: m.status === "LIVE" ? "current" : m.status === "RESOLVED" ? "done" : "future",
+   179→    },
+   180→    {
+   181→      key: "CHALLENGE",
+   182→      label: "Challenge",
+   183→      title: challenged ? "Challenge posted" : "No challenge posted",
+   184→      detail: challenged
+   185→        ? "A challenger bonded 0.05 SOL — and was dismissed by quorum"
+   186→        : "The window stays quiet — noise has a price",
+   187→      at: challenged ? (m.status === "RESOLVED" ? resolvedAt! - 3600_000 : now - 3600_000) : null,
+   188→      state:
+   189→        m.status === "RESOLVED"
+   190→          ? "done"
+   191→          : m.status === "LIVE" && challenged
+   192→            ? "current"
+   193→            : "future",
+   194→    },
+   195→    {
+   196→      key: "RESOLUTION",
+   197→      label: "Resolution",
+   198→      title: m.resolved ? m.resolved.verdict : "Guards pending",
+   199→      detail: m.resolved
+   200→        ? m.resolved.method.replace(/_/g, " ").toLowerCase() + " · refund invariant held"
+   201→        : "Payout only when every guard passes — or nobody is paid",
+   202→      at: resolvedAt,
+   203→      state: m.status === "RESOLVED" ? "done" : "future",
+   204→    },
+   205→    {
+   206→      key: "APPEAL",
+   207→      label: "Appeal",
+   208→      title: m.status === "RESOLVED" ? (appealOpen ? "Appeal window open" : "Appeal window closed") : "Appeal window awaits",
+   209→      detail: m.status === "RESOLVED"
+   210→        ? appealOpen
+   211→          ? "24h to challenge the verdict — bonds required"
+   212→          : "Settled beyond dispute"
+   213→        : "Opens after settlement — challenging a verdict costs a bond",
+   214→      at: null,
+   215→      state: m.status === "RESOLVED" ? (appealOpen ? "current" : "done") : "future",
+   216→    },
+   217→    {
+   218→      key: "RECEIPT",
+   219→      label: "Receipt",
+   220→      title: m.resolved ? `Receipt Nº ${m.resolved.receiptNo} minted` : "Receipt pending truth",
+   221→      detail: m.resolved
+   222→        ? "Immutable · permanent · on-chain"
+   223→        : "Mints only when truth settles",
+   224→      at: resolvedAt !== null ? resolvedAt + 60_000 : null,
+   225→      state: m.status === "RESOLVED" ? "done" : "future",
+   226→    },
+   227→  ];
+   228→
+   229→  return nodes;
+   230→}
+   231→
+   232→/* ── content factories ─────────────────────────────────────────────── */
+   233→
+   234→function anchorFor(id: string, salt: string): string {
+   235→  const h = hashStr(id + salt).toString(16).padStart(8, "0");
+   236→  return `0x${h}${hashStr(salt + id).toString(16).padStart(8, "0")}`.slice(0, 18);
+   237→}
+   238→
+   239→function evidenceFor(
+   240→  id: string,
+   241→  kind: EvidenceKind,
+   242→  title: string,
+   243→  detail: string,
+   244→  source: string,
+   245→  time: number,
+   246→  verified: boolean,
+   247→): EvidenceCard {
+   248→  return {
+   249→    id: `${id}-ev-${hashStr(title) % 10000}`,
+   250→    kind,
+   251→    title,
+   252→    detail,
+   253→    source,
+   254→    time,
+   255→    verified,
+   256→    anchor: anchorFor(id, title),
+   257→  };
+   258→}
+   259→
+   260→function reactions(rng: () => number): { insight: number; shield: number; flame: number } {
+   261→  return { insight: Math.floor(rng() * 9) + 1, shield: Math.floor(rng() * 5), flame: Math.floor(rng() * 7) };
+   262→}
+   263→
+   264→function thread(
+   265→  id: string,
+   266→  handle: string,
+   267→  body: string,
+   268→  time: number,
+   269→  rng: () => number,
+   270→  opts: { pinned?: boolean; mod?: boolean; quotesEvidence?: string | null; replies?: DiscussionThread["replies"] } = {},
+   271→): DiscussionThread {
+   272→  const p = ROSTER.find((r) => r.handle === handle);
+   273→  return {
+   274→    id,
+   275→    handle,
+   276→    name: p?.name ?? handle.replace("@", ""),
+   277→    body,
+   278→    time,
+   279→    pinned: opts.pinned ?? false,
+   280→    mod: opts.mod ?? false,
+   281→    quotesEvidence: opts.quotesEvidence ?? null,
+   282→    reactions: opts.mod ? { insight: 12, shield: 9, flame: 0 } : reactions(rng),
+   283→    replies: opts.replies ?? [],
+   284→  };
+   285→}
+   286→
+   287→function reply(
+   288→  id: string,
+   289→  handle: string,
+   290→  body: string,
+   291→  time: number,
+   292→  rng: () => number,
+   293→  quotesEvidence: string | null = null,
+   294→): DiscussionThread["replies"][number] {
+   295→  const p = ROSTER.find((r) => r.handle === handle);
+   296→  return {
+   297→    id,
+   298→    handle,
+   299→    name: p?.name ?? handle.replace("@", ""),
+   300→    body,
+   301→    time,
+   302→    quotesEvidence,
+   303→    reactions: reactions(rng),
+   304→  };
+   305→}
+   306→
+   307→function crowdFor(id: string, now: number, base: number, rng: () => number): CrowdJoiner[] {
+   308→  const n = base + Math.floor(rng() * 4);
+   309→  const out: CrowdJoiner[] = [];
+   310→  for (let i = 0; i < n; i++) {
+   311→    const person = pick(rng, CROWD_NAMES);
+   312→    out.push({
+   313→      handle: person.handle,
+   314→      name: person.name,
+   315→      side: rng() > 0.5 ? "YES" : "NO",
+   316→      stakeSOL: Math.round((0.02 + rng() * rng() * 1.4) * 100) / 100,
+   317→      joinedAt: now - Math.floor(rng() * 1000 * 60 * 60 * 40),
+   318→    });
+   319→  }
+   320→  return out.sort((a, b) => b.joinedAt - a.joinedAt);
+   321→}
+   322→
+   323→/* ── the seed ──────────────────────────────────────────────────────── */
+   324→
+   325→const H = 3600_000;
+   326→const D = 24 * H;
+   327→
+   328→interface MarketSeed {
+   329→  id: string;
+   330→  argument: string;
+   331→  category: Category;
+   332→  creator: string;
+   333→  a: [string, "YES" | "NO", number]; // handle, side, stake
+   334→  b: [string, "YES" | "NO", number];
+   335→  yesProb: number;
+   336→  ageH: number; // hours ago created
+   337→  endsH: number; // hours from now it ends (negative = past)
+   338→  crowdN: number;
+   339→  kind: "LIVE" | "NEGOTIATING" | "RESOLVED";
+   340→  build?: (id: string, now: number, rng: () => number, m: FeedMarket) => Partial<FeedMarket>;
+   341→}
+   342→
+   343→const SEEDS: MarketSeed[] = [
+   344→  {
+   345→    id: "m-1001",
+   346→    argument: "Bitcoin prints $150k before 2027.",
+   347→    category: "Crypto",
+   348→    creator: "@taycharts",
+   349→    a: ["@alexhunt", "YES", 0.5],
+   350→    b: ["@jonasbrr", "NO", 0.5],
+   351→    yesProb: 38,
+   352→    ageH: 216,
+   353→    endsH: -28.8,
+   354→    crowdN: 6,
+   355→    kind: "RESOLVED",
+   356→    build: (id, now, rng) => ({
+   357→      resolved: {
+   358→        kind: "PAYOUT",
+   359→        verdict: "NO — the ceiling held",
+   360→        winnerHandle: "@jonasbrr",
+   361→        winnerName: "Jonas",
+   362→        loserHandle: "@alexhunt",
+   363→        loserName: "Alex",
+   364→        payoutLabel: "+0.94 SOL",
+   365→        method: "SOURCE_VERIFIED",
+   366→        confidence: 91,
+   367→        at: now - 1.1 * D,
+   368→        receiptNo: "0041",
+   369→      },
+   370→      evidence: [
+   371→        evidenceFor(id, "chart", "Price snapshot", "BTC sat at $98.2k at the deadline block — source archived on-chain", "CoinGecko", now - 1.4 * D, true),
+   372→        evidenceFor(id, "doc", "Rule semantics review", "Third-party checker confirmed the $150k close-price rule", "Arbiter quorum", now - 1.3 * D, true),
+   373→        evidenceFor(id, "tweet", "The call, timestamped", "Alex's original claim — preserved, quoted, settled", "X", now - 8.8 * D, true),
+   374→      ],
+   375→      discussion: [
+   376→        thread(id + "-t0", "@rafaquorum", "Quorum note: settlement verified against two independent price feeds. No challenge stood. Paid clean.", now - 1.1 * D, rng, { pinned: true, mod: true }),
+   377→        thread(id + "-t1", "@taycharts", "This is why we timestamp every call. Alex, respect for paying instantly.", now - 1.0 * D, rng, {
+   378→          replies: [reply(id + "-r0", "@alexhunt", "Truth tax paid. The wall remembers. Run it back at $200k.", now - 0.9 * D, rng)],
+   379→        }),
+   380→        thread(id + "-t2", "@novastake", "91% confidence from quorum — the cleanest NO I've seen this month.", now - 0.8 * D, rng, { quotesEvidence: `${id}-ev-${hashStr("Price snapshot") % 10000}` }),
+   381→      ],
+   382→    }),
+   383→  },
+   384→  {
+   385→    id: "m-1002",
+   386→    argument: "The final ends 3–1 or higher.",
+   387→    category: "Sports",
+   388→    creator: "@kofiwins",
+   389→    a: ["@kofiwins", "YES", 0.4],
+   390→    b: ["@efeargs", "NO", 0.4],
+   391→    yesProb: 71,
+   392→    ageH: 168,
+   393→    endsH: -57.6,
+   394→    crowdN: 5,
+   395→    kind: "RESOLVED",
+   396→    build: (id, now, rng) => ({
+   397→      resolved: {
+   398→        kind: "PAYOUT",
+   399→        verdict: "YES — it ended 4–1",
+   400→        winnerHandle: "@kofiwins",
+   401→        winnerName: "Kofi",
+   402→        loserHandle: "@efeargs",
+   403→        loserName: "Efe",
+   404→        payoutLabel: "+0.72 SOL",
+   405→        method: "QUORUM_ATTESTED",
+   406→        confidence: 100,
+   407→        at: now - 2.3 * D,
+   408→        receiptNo: "0040",
+   409→      },
+   410→      evidence: [
+   411→        evidenceFor(id, "screenshot", "Full-time scoreboard", "4–1. The receipt wrote itself.", "League feed", now - 2.35 * D, true),
+   412→        evidenceFor(id, "link", "Match report", "Official report archived before quorum", "Federation", now - 2.3 * D, true),
+   413→      ],
+   414→      discussion: [
+   415→        thread(id + "-t0", "@efeargs", "I said 2–1 would be a good game. The universe said 4–1. Bond paid, no appeal.", now - 2.0 * D, rng),
+   416→        thread(id + "-t1", "@kofiwins", "The name is the record.", now - 1.9 * D, rng, {
+   417→          replies: [reply(id + "-r0", "@lunavotes", "Kofi you are UNBEATABLE on scorelines", now - 1.8 * D, rng)],
+   418→        }),
+   419→      ],
+   420→    }),
+   421→  },
+   422→  {
+   423→    id: "m-1003",
+   424→    argument: "Layer-2 fees drop below $0.01 average by Q1.",
+   425→    category: "Tech",
+   426→    creator: "@priyalogs",
+   427→    a: ["@priyalogs", "YES", 0.3],
+   428→    b: ["@zedline", "NO", 0.3],
+   429→    yesProb: 84,
+   430→    ageH: 120,
+   431→    endsH: -96,
+   432→    crowdN: 4,
+   433→    kind: "RESOLVED",
+   434→    build: (id, now, rng) => ({
+   435→      resolved: {
+   436→        kind: "PAYOUT",
+   437→        verdict: "YES — $0.004 average for 14 straight days",
+   438→        winnerHandle: "@priyalogs",
+   439→        winnerName: "Priya",
+   440→        loserHandle: "@zedline",
+   441→        loserName: "Zed",
+   442→        payoutLabel: "+0.55 SOL",
+   443→        method: "SOURCE_VERIFIED",
+   444→        confidence: 78,
+   445→        at: now - 3.9 * D,
+   446→        receiptNo: "0039",
+   447→      },
+   448→      evidence: [
+   449→        evidenceFor(id, "chart", "30-day fee curve", "Median fee crossed $0.01 on Nov 20 and never came back", "Explorer stats", now - 4.1 * D, true),
+   450→        evidenceFor(id, "doc", "Gas methodology", "Rule defined as 7-day rolling average — quorum verified the window", "Arbiter quorum", now - 4.0 * D, true),
+   451→      ],
+   452→      discussion: [
+   453→        thread(id + "-t0", "@priyalogs", "The logs were the argument. Everyone else was the noise.", now - 3.7 * D, rng),
+   454→        thread(id + "-t1", "@zedline", "Paying the truth tax with grace. Priya called it in October.", now - 3.5 * D, rng, {
+   455→          replies: [reply(id + "-r0", "@deshdev", "Zed, the wall now has a collection of your optimism", now - 3.3 * D, rng)],
+   456→        }),
+   457→      ],
+   458→    }),
+   459→  },
+   460→  {
+   461→    id: "m-1004",
+   462→    argument: "Server uptime stays at 100% for 30 days.",
+   463→    category: "Tech",
+   464→    creator: "@deshdev",
+   465→    a: ["@deshdev", "YES", 0.25],
+   466→    b: ["@marabuilds", "NO", 0.25],
+   467→    yesProb: 17,
+   468→    ageH: 288,
+   469→    endsH: -144,
+   470→    crowdN: 5,
+   471→    kind: "RESOLVED",
+   472→    build: (id, now, rng) => ({
+   473→      resolved: {
+   474→        kind: "PAYOUT",
+   475→        verdict: "NO — 42 minutes of downtime on day 19",
+   476→        winnerHandle: "@marabuilds",
+   477→        winnerName: "Mara",
+   478→        loserHandle: "@deshdev",
+   479→        loserName: "Desh",
+   480→        payoutLabel: "+0.46 SOL",
+   481→        method: "SOURCE_VERIFIED",
+   482→        confidence: 83,
+   483→        at: now - 5.9 * D,
+   484→        receiptNo: "0037",
+   485→      },
+   486→      evidence: [
+   487→        evidenceFor(id, "screenshot", "Incident report #2211", "42 minutes degraded — the log entry Desh hoped nobody would find", "Status page", now - 6.1 * D, true),
+   488→        evidenceFor(id, "tweet", "The brag, preserved", "“100% or I pay” — timestamped Oct 24", "X", now - 12 * D, true),
+   489→      ],
+   490→      discussion: [
+   491→        thread(id + "-t0", "@marabuilds", "Ship first. Brag never. The vault did the talking.", now - 5.7 * D, rng),
+   492→      ],
+   493→    }),
+   494→  },
+   495→  {
+   496→    id: "m-1005",
+   497→    argument: "The trailer drops before Friday.",
+   498→    category: "Fun",
+   499→    creator: "@alexhunt",
+   500→    a: ["@alexhunt", "YES", 0.1],
+   501→    b: ["@kofiwins", "NO", 0.1],
+   502→    yesProb: 12,
+   503→    ageH: 216,
+   504→    endsH: -192,
+   505→    crowdN: 4,
+   506→    kind: "RESOLVED",
+   507→    build: (id, now, rng) => ({
+   508→      resolved: {
+   509→        kind: "PAYOUT",
+   510→        verdict: "NO — Friday came and went, twice",
+   511→        winnerHandle: "@kofiwins",
+   512→        winnerName: "Kofi",
+   513→        loserHandle: "@alexhunt",
+   514→        loserName: "Alex",
+   515→        payoutLabel: "+0.19 SOL",
+   516→        method: "QUORUM_ATTESTED",
+   517→        confidence: 87,
+   518→        at: now - 7.9 * D,
+   519→        receiptNo: "0035",
+   520→      },
+   521→      evidence: [
+   522→        evidenceFor(id, "link", "Studio press page", "No trailer. Not Friday. Not the Friday after.", "Studio", now - 8.2 * D, true),
+   523→      ],
+   524→      discussion: [
+   525→        thread(id + "-t0", "@kofiwins", "Alex, that's three truth taxes this quarter. The vault thanks you for your service.", now - 7.7 * D, rng, {
+   526→          replies: [reply(id + "-r0", "@alexhunt", "I'm building a portfolio of receipts", now - 7.6 * D, rng)],
+   527→        }),
+   528→      ],
+   529→    }),
+   530→  },
+   531→  {
+   532→    id: "m-2001",
+   533→    argument: "Solana fee market stays under $0.001 average for a full month.",
+   534→    category: "Crypto",
+   535→    creator: "@sanaonsun",
+   536→    a: ["@sanaonsun", "YES", 0.75],
+   537→    b: ["@ivopreds", "NO", 0.75],
+   538→    yesProb: 63,
+   539→    ageH: 30,
+   540→    endsH: 108,
+   541→    crowdN: 7,
+   542→    kind: "LIVE",
+   543→    build: (id, now, rng) => ({
+   544→      evidence: [
+   545→        evidenceFor(id, "chart", "Day 12 fee curve", "Running average $0.0007 — inside the rule", "Explorer stats", now - 6 * H, true),
+   546→        evidenceFor(id, "doc", "Rule definition", "Monthly window = 30 consecutive days, verified daily snapshots", "Arbiter quorum", now - 28 * H, true),
+   547→        evidenceFor(id, "tweet", "Sana's original call", "Timestamped at forge time — receipts don't lie", "X", now - 29 * H, true),
+   548→      ],
+   549→      discussion: [
+   550→        thread(id + "-t0", "@rafaquorum", "Quorum note: snapshots verified daily. This one resolves clean either way — the rule leaves no room.", now - 20 * H, rng, { pinned: true, mod: true }),
+   551→        thread(id + "-t1", "@ivopreds", "I took NO at 55. The congestion event last cycle started exactly like this.", now - 18 * H, rng, {
+   552→          replies: [reply(id + "-r0", "@taycharts", "This cycle has 4x the capacity. Not the same tape.", now - 16 * H, rng, `${id}-ev-${hashStr("Day 12 fee curve") % 10000}`)],
+   553→        }),
+   554→        thread(id + "-t2", "@novastake", "Evidence is verified, pool is honest, odds are alive. This is what the product is for.", now - 9 * H, rng),
+   555→      ],
+   556→    }),
+   557→  },
+   558→  {
+   559→    id: "m-2002",
+   560→    argument: "The derby ends scoreless in the first half.",
+   561→    category: "Sports",
+   562→    creator: "@efeargs",
+   563→    a: ["@efeargs", "YES", 0.2],
+   564→    b: ["@lunavotes", "NO", 0.2],
+   565→    yesProb: 44,
+   566→    ageH: 20,
+   567→    endsH: 47 / 60,
+   568→    crowdN: 9,
+   569→    kind: "LIVE",
+   570→    build: (id, now, rng) => ({
+   571→      evidence: [
+   572→        evidenceFor(id, "screenshot", "Team sheets", "Both sides start their full XI — attacking lineups", "League feed", now - 2 * H, true),
+   573→        evidenceFor(id, "chart", "Last 6 derbies", "Four of six were 0–0 at the break", "Match archive", now - 14 * H, true),
+   574→      ],
+   575→      discussion: [
+   576→        thread(id + "-t0", "@jonasbrr", "Six-derby sample says the derby script is written at half-time. Efe read it right.", now - 10 * H, rng, { quotesEvidence: `${id}-ev-${hashStr("Last 6 derbies") % 10000}` }),
+   577→        thread(id + "-t1", "@kofiwins", "Ending soon — this pool is about to pay somebody's weekend.", now - 1 * H, rng),
+   578→      ],
+   579→    }),
+   580→  },
+   581→  {
+   582→    id: "m-2003",
+   583→    argument: "The election debate draws 80M live viewers.",
+   584→    category: "Politics",
+   585→    creator: "@lunavotes",
+   586→    a: ["@lunavotes", "YES", 0.6],
+   587→    b: ["@rafaquorum", "NO", 0.6],
+   588→    yesProb: 57,
+   589→    ageH: 60,
+   590→    endsH: 72,
+   591→    crowdN: 6,
+   592→    kind: "LIVE",
+   593→    build: (id, now, rng) => ({
+   594→      evidence: [
+   595→        evidenceFor(id, "link", "Broadcast projections", "Pre-event forecasts at 74M — the rule needs 80M verified", "Ratings desk", now - 2 * D, true),
+   596→        evidenceFor(id, "tweet", "Network announcement", "Simulcast across nine networks confirmed", "X", now - 2.2 * D, true),
+   597→      ],
+   598→      discussion: [
+   599→        thread(id + "-t0", "@rafaquorum", "Reminder from quorum: verified numbers only. Vibes don't count toward the 80M.", now - 1.5 * D, rng, { pinned: true, mod: true }),
+   600→        thread(id + "-t1", "@lunavotes", "Nine networks, one night. The number is there if people show up.", now - 1.1 * D, rng),
+   601→      ],
+   602→    }),
+   603→  },
+   604→  {
+   605→    id: "m-2004",
+   606→    argument: "Zero-knowledge proofs ship in a mainstream wallet this quarter.",
+   607→    category: "Tech",
+   608→    creator: "@marabuilds",
+   609→    a: ["@marabuilds", "YES", 1.2],
+   610→    b: ["@deshdev", "NO", 1.2],
+   611→    yesProb: 69,
+   612→    ageH: 96,
+   613→    endsH: 216,
+   614→    crowdN: 8,
+   615→    kind: "LIVE",
+   616→    build: (id, now, rng) => ({
+   617→      evidence: [
+   618→        evidenceFor(id, "doc", "Roadmap page (archived)", "Q1 flag named in the public roadmap — archived at forge time", "Vendor", now - 3.5 * D, true),
+   619→        evidenceFor(id, "screenshot", "Testflight build", "Proof mode toggle present in the latest beta", "Community", now - 1.2 * D, true),
+   620→        evidenceFor(id, "tweet", "The dev's own thread", "“Shipping before the quarter ends” — Mara quoted it in the rules", "X", now - 3.8 * D, true),
+   621→      ],
+   622→      discussion: [
+   623→        thread(id + "-t0", "@marabuilds", "The toggle is in the beta. Ship it or pay me.", now - 1.0 * D, rng, {
+   624→          replies: [reply(id + "-r0", "@deshdev", "Betas are not ships. See my uptime receipt for how this ends.", now - 0.9 * D, rng)],
+   625→        }),
+   626→        thread(id + "-t1", "@priyalogs", "Verified testflight screenshot is the strongest evidence type on this floor.", now - 0.6 * D, rng, { quotesEvidence: `${id}-ev-${hashStr("Testflight build") % 10000}` }),
+   627→      ],
+   628→    }),
+   629→  },
+   630→  {
+   631→    id: "m-2005",
+   632→    argument: "The keynote runs past its two-hour slot.",
+   633→    category: "Fun",
+   634→    creator: "@zedline",
+   635→    a: ["@zedline", "YES", 0.15],
+   636→    b: ["@alexhunt", "NO", 0.15],
+   637→    yesProb: 52,
+   638→    ageH: 72,
+   639→    endsH: 22,
+   640→    crowdN: 11,
+   641→    kind: "LIVE",
+   642→    build: (id, now, rng) => ({
+   643→      evidence: [
+   644→        evidenceFor(id, "link", "Agenda v3", "Published agenda: 120 minutes. The agenda is the rule.", "Event desk", now - 2.5 * D, true),
+   645→        evidenceFor(id, "tweet", "Zed's history", "Keynotes average +38 minutes over agenda since 2023", "X", now - 2.8 * D, true),
+   646→      ],
+   647→      discussion: [
+   648→        thread(id + "-t0", "@alexhunt", "Agendas are aspirational documents. I've seen four overruns in a row.", now - 1.8 * D, rng),
+   649→        thread(id + "-t1", "@novastake", "This pool has the most joyful energy on the floor. Everyone wins either way.", now - 0.7 * H, rng),
+   650→      ],
+   651→    }),
+   652→  },
+   653→  {
+   654→    id: "m-2006",
+   655→    argument: "Token-gated group chats replace Discord for the top 20 DAOs.",
+   656→    category: "Crypto",
+   657→    creator: "@novastake",
+   658→    a: ["@novastake", "YES", 0.8],
+   659→    b: ["@sanaonsun", "NO", 0.8],
+   660→    yesProb: 31,
+   661→    ageH: 120,
+   662→    endsH: 288,
+   663→    crowdN: 5,
+   664→    kind: "LIVE",
+   665→    build: (id, now, rng) => ({
+   666→      evidence: [
+   667→        evidenceFor(id, "doc", "Migration tracker", "Three of twenty DAOs running token-gated chats as primary", "Community index", now - 4 * D, true),
+   668→      ],
+   669→      discussion: [
+   670→        thread(id + "-t0", "@sanaonsun", "Discord is muscle memory. Tooling never replaces it, it stacks on top.", now - 3 * D, rng, {
+   671→          replies: [reply(id + "-r0", "@ivopreds", "Twenty DAOs is a low bar. Three down, seventeen to go.", now - 2.7 * D, rng)],
+   672→        }),
+   673→      ],
+   674→    }),
+   675→  },
+   676→  {
+   677→    id: "m-3001",
+   678→    argument: "Both sides stake 0.4 SOL that the altcoin season index flips before February.",
+   679→    category: "Crypto",
+   680→    creator: "@ivopreds",
+   681→    a: ["@ivopreds", "YES", 0.4],
+   682→    b: ["@taycharts", "NO", 0.4],
+   683→    yesProb: 49,
+   684→    ageH: 2,
+   685→    endsH: 0, // filled below — negotiating markets don't end
+   686→    crowdN: 0,
+   687→    kind: "NEGOTIATING",
+   688→  },
+   689→  {
+   690→    id: "m-3002",
+   691→    argument: "The pace car leads lap one of the showcase race.",
+   692→    category: "Sports",
+   693→    creator: "@efeargs",
+   694→    a: ["@efeargs", "YES", 0.3],
+   695→    b: ["@jonasbrr", "NO", 0.3],
+   696→    yesProb: 26,
+   697→    ageH: 1.2,
+   698→    endsH: 0,
+   699→    crowdN: 0,
+   700→    kind: "NEGOTIATING",
+   701→  },
+   702→];
+   703→
+   704→const QUEUE_SEEDS: Array<{
+   705→  argument: string;
+   706→  category: Category;
+   707→  creator: string;
+   708→  a: [string, "YES" | "NO", number];
+   709→  b: [string, "YES" | "NO", number];
+   710→  yesProb: number;
+   711→}> = [
+   712→  {
+   713→    argument: "Firmware 2.0 ships before New Year.",
+   714→    category: "Tech",
+   715→    creator: "@zedline",
+   716→    a: ["@zedline", "YES", 0.35],
+   717→    b: ["@priyalogs", "NO", 0.35],
+   718→    yesProb: 58,
+   719→  },
+   720→  {
+   721→    argument: "The documentary drops before the album.",
+   722→    category: "Fun",
+   723→    creator: "@alexhunt",
+   724→    a: ["@alexhunt", "YES", 0.2],
+   725→    b: ["@miramarks", "NO", 0.2],
+   726→    yesProb: 64,
+   727→  },
+   728→  {
+   729→    argument: "A top-5 exchange lists the token before the summit.",
+   730→    category: "Crypto",
+   731→    creator: "@taycharts",
+   732→    a: ["@taycharts", "YES", 0.9],
+   733→    b: ["@rafaquorum", "NO", 0.9],
+   734→    yesProb: 41,
+   735→  },
+   736→  {
+   737→    argument: "The striker moves clubs before deadline day.",
+   738→    category: "Sports",
+   739→    creator: "@kofiwins",
+   740→    a: ["@kofiwins", "YES", 0.5],
+   741→    b: ["@lunavotes", "NO", 0.5],
+   742→    yesProb: 55,
+   743→  },
+   744→];
+   745→
+   746→function personOf(handle: string, side: "YES" | "NO", stake: number) {
+   747→  const p = ROSTER.find((r) => r.handle === handle);
+   748→  return { name: p?.name ?? handle.replace("@", ""), handle, side, stakeSOL: stake };
+   749→}
+   750→
+   751→export function seedWorld(now: number): World {
+   752→  const rng = mulberry32(0x5eed42);
+   753→  const markets: FeedMarket[] = SEEDS.map((s, si) => {
+   754→    const id = s.id;
+   755→    const createdAt = now - s.ageH * H;
+   756→    const endsAt = s.kind === "NEGOTIATING" ? now + (20 + si * 6) * H : now + s.endsH * H;
+   757→    const participants: FeedMarket["participants"] = [
+   758→      personOf(s.a[0], s.a[1], s.a[2]),
+   759→      personOf(s.b[0], s.b[1], s.b[2]),
+   760→    ];
+   761→    const pool = s.a[2] + s.b[2];
+   762→    const base: FeedMarket = {
+   763→      id,
+   764→      argument: s.argument,
+   765→      category: s.category,
+   766→      creatorHandle: s.creator,
+   767→      participants,
+   768→      crowd: crowdFor(id, now, s.crowdN, rng),
+   769→      poolSOL: pool,
+   770→      yesProb: s.yesProb,
+   771→      momentum: (rng() * 2 - 1) * 0.7,
+   772→      createdAt,
+   773→      endsAt,
+   774→      status: s.kind,
+   775→      evidence: [],
+   776→      discussion: [],
+   777→      resolved: null,
+   778→      lastActivityAt: now - Math.floor(rng() * 1000 * 60 * 25),
+   779→    };
+   780→    const extra = s.build?.(id, now, rng, base) ?? {};
+   781→    const merged: FeedMarket = { ...base, ...extra };
+   782→    merged.poolSOL = pool + crowdStakeOf(merged);
+   783→    return merged;
+   784→  });
+   785→
+   786→  const queue = QUEUE_SEEDS.map((q, i) => {
+   787→    const createdAt = now + i * 60_000; // stamp set when it actually arrives
+   788→    return {
+   789→      argument: q.argument,
+   790→      category: q.category,
+   791→      creatorHandle: q.creator,
+   792→      participants: [personOf(q.a[0], q.a[1], q.a[2]), personOf(q.b[0], q.b[1], q.b[2])] as FeedMarket["participants"],
+   793→      crowd: [] as CrowdJoiner[],
+   794→      poolSOL: q.a[2] + q.b[2],
+   795→      yesProb: q.yesProb,
+   796→      momentum: (rng() * 2 - 1) * 0.6,
+   797→      createdAt,
+   798→      endsAt: createdAt + (18 + i * 9) * H,
+   799→      status: (i % 2 === 0 ? "NEGOTIATING" : "LIVE") as FeedMarket["status"],
+   800→      evidence: [] as EvidenceCard[],
+   801→      discussion: [] as DiscussionThread[],
+   802→      resolved: null,
+   803→      lastActivityAt: createdAt,
+   804→    };
+   805→  });
+   806→
+   807→  return {
+   808→    markets,
+   809→    following: ["@alexhunt", "@marabuilds", "@priyalogs", "@kofiwins"],
+   810→    queue,
+   811→    statsBase: { participantsToday: 1268, receiptsToday: 3 },
+   812→  };
+   813→}
+   814→
+   815→/* ── persistence ───────────────────────────────────────────────────── */
+   816→
+   817→const STORAGE_KEY = "receipts.social.v1";
+   818→
+   819→export function saveWorld(w: World): void {
+   820→  try {
+   821→    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(w));
+   822→  } catch {
+   823→    /* storage unavailable — the world just lives in memory */
+   824→  }
+   825→}
+   826→
+   827→export function loadWorld(): World | null {
+   828→  try {
+   829→    const raw = window.localStorage.getItem(STORAGE_KEY);
+   830→    if (!raw) return null;
+   831→    const w = JSON.parse(raw) as World;
+   832→    if (!Array.isArray(w.markets) || !Array.isArray(w.queue)) return null;
+   833→    const now = Date.now();
+   834→    // sanity gate: a snapshot from an older build (or corrupted clock)
+   835→    // is discarded — the world re-seeds rather than showing nonsense.
+   836→    const sane = w.markets.every(
+   837→      (m) =>
+   838→        Number.isFinite(m.endsAt) &&
+   839→        m.endsAt - now < 60 * D &&
+   840→        now - m.createdAt < 60 * D,
+   841→    );
+   842→    if (!sane) return null;
+   843→    // keep the floor alive: anything that expired while away gets an
+   844→    // extension — the crowd voted. Nothing ever silently "disappears".
+   845→    for (const m of w.markets) {
+   846→      if (m.status === "LIVE" && m.endsAt < now) m.endsAt = now + 2 * H;
+   847→      if (m.status === "NEGOTIATING" && m.endsAt < now) m.endsAt = now + 6 * H;
+   848→    }
+   849→    return w;
+   850→  } catch {
+   851→    return null;
+   852→  }
+   853→}
+   854→
+   855→export function resetWorld(): void {
+   856→  try {
+   857→    window.localStorage.removeItem(STORAGE_KEY);
+   858→  } catch {
+   859→    /* noop */
+   860→  }
+   861→}
+   862→

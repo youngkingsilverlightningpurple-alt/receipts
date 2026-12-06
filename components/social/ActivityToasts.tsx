@@ -85,10 +85,10 @@ export default function ActivityToasts() {
                   <button
                     type="button"
                     onClick={() => dismissToast(ev.id)}
-                    className="rounded-md p-1 text-white/30 transition-colors duration-300 hover:text-white/70"
+                    className="-m-1.5 rounded-md p-2.5 text-white/30 transition-colors duration-300 hover:text-white/70"
                     aria-label="Dismiss notification"
                   >
-                    <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" aria-hidden>
+                    <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" aria-hidden>
                       <path d="m2.5 2.5 7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
                     </svg>
                   </button>

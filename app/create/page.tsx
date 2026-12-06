@@ -117,6 +117,7 @@ export default function CreatePage() {
               onChange={(e) => setInput(e.target.value)}
               disabled={stage !== "idle"}
               rows={3}
+              aria-label="Your argument"
               placeholder={DEMO.argument}
               className="w-full resize-none rounded-2xl bg-white/[0.04] px-5 py-4 font-display text-[18px] leading-relaxed tracking-tight text-white placeholder:text-white/30 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] transition-all duration-500 focus:bg-white/[0.06] focus:shadow-[inset_0_0_0_1px_rgba(167,139,250,0.55)] focus:outline-none disabled:opacity-70 sm:text-[20px]"
             />
@@ -204,9 +205,10 @@ export default function CreatePage() {
                                 <button
                                   type="button"
                                   onClick={() => void actions.retryChain()}
-                                  className="rounded-full bg-white/[0.06] px-3.5 py-1.5 text-[9.5px] tracking-[0.24em] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/[0.1] hover:text-white"
+                                  disabled={chain.busy}
+                                  className="rounded-full bg-white/[0.06] px-3.5 py-1.5 text-[9.5px] tracking-[0.24em] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
                                 >
-                                  RETRY ANCHOR
+                                  {chain.busy ? "ANCHORING…" : "RETRY ANCHOR"}
                                 </button>
                               </div>
                             ) : anchorSig ? (

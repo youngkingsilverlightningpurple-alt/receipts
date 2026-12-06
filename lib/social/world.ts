@@ -184,7 +184,7 @@ export function timelineOf(m: FeedMarket, now: number): TimelineNode[] {
       detail: challenged
         ? "A challenger bonded 0.05 SOL — and was dismissed by quorum"
         : "The window stays quiet — noise has a price",
-      at: challenged ? (m.status === "RESOLVED" ? resolvedAt! - 3600_000 : now - 3600_000) : null,
+      at: challenged ? (m.status === "RESOLVED" ? (resolvedAt ?? now) - 3600_000 : now - 3600_000) : null,
       state:
         m.status === "RESOLVED"
           ? "done"
@@ -817,6 +817,7 @@ export function seedWorld(now: number): World {
 const STORAGE_KEY = "receipts.social.v1";
 
 export function saveWorld(w: World): void {
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(w));
   } catch {
@@ -825,6 +826,7 @@ export function saveWorld(w: World): void {
 }
 
 export function loadWorld(): World | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
@@ -853,6 +855,7 @@ export function loadWorld(): World | null {
 }
 
 export function resetWorld(): void {
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(STORAGE_KEY);
   } catch {

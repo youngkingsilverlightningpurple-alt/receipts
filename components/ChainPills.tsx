@@ -22,13 +22,20 @@ export default function ChainPills() {
   const [open, setOpen] = useState<"wallet" | "config" | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
-  // close on outside click
+  // close on outside click — and on Escape, from anywhere
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(null);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null);
+    };
     window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
 
   const live = wallet.adapterId === "pmamm";

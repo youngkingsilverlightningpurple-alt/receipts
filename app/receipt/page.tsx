@@ -32,7 +32,7 @@ function stampFmt(iso: string): string {
 
 const row = (k: string, v: React.ReactNode) => (
   <div className="flex items-baseline justify-between gap-6">
-    <span className="font-mono text-[9.5px] tracking-[0.3em] text-white/35">{k}</span>
+    <span className="font-mono text-[9.5px] tracking-[0.3em] text-white/50">{k}</span>
     <span className="min-w-0 text-right font-mono text-[11.5px] leading-relaxed text-white/75">
       {v}
     </span>
@@ -106,7 +106,11 @@ export default function ReceiptPage() {
   }
 
   if (!receipt) {
-    return <div className="min-h-[60vh]" />; // brief pre-hydration frame
+    return (
+      <div className="mx-auto max-w-3xl px-5 pb-16 pt-28 sm:px-8 sm:pt-32" aria-hidden>
+        <div className="mx-auto h-[520px] max-w-[440px] animate-pulse rounded-[22px] bg-white/[0.025]" />
+      </div>
+    ); // pre-hydration skeleton — the artifact never pops in blank
   }
 
   const isPayout = receipt.outcome.kind === "PAYOUT";
@@ -175,7 +179,7 @@ export default function ReceiptPage() {
                   RECEIPT Nº {receipt.no}
                 </span>
               </span>
-              <span className="font-mono text-[9px] tracking-[0.26em] text-white/35">
+              <span className="font-mono text-[9px] tracking-[0.26em] text-white/45">
                 TRUTH ENGINE · SOLANA
               </span>
             </motion.div>
@@ -187,15 +191,15 @@ export default function ReceiptPage() {
               className="rule-dashed mt-5 origin-left"
             />
 
-            {/* argument — stage 2 */}
-            <motion.p
+            {/* argument — stage 2 — the receipt's headline */}
+            <motion.h1
               initial={{ opacity: 0, y: 10 }}
               animate={stage >= 2 ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.6, ease: EASE }}
               className="mt-6 font-display text-[20px] font-medium leading-snug tracking-tight text-white sm:text-[22px]"
             >
               “{receipt.argument}”
-            </motion.p>
+            </motion.h1>
 
             {/* metadata rows — stage 3, the proof acknowledges the claim */}
             <motion.div
@@ -243,7 +247,7 @@ export default function ReceiptPage() {
               transition={{ duration: 0.8, ease: EASE }}
               className="rule-dashed mt-7 pt-7"
             >
-              <p className="font-mono text-[9.5px] tracking-[0.3em] text-white/35">
+              <p className="font-mono text-[9.5px] tracking-[0.3em] text-white/50">
                 {isPayout ? "FINAL OUTCOME" : "FINAL DISPOSITION"}
               </p>
               <p
@@ -320,7 +324,7 @@ export default function ReceiptPage() {
                 ) : (
                   <ResolutionStamp text="REFUNDED" tone="violet" delay={2.0} />
                 )}
-                <span className="font-mono text-[9px] tracking-[0.26em] text-white/30">
+                <span className="font-mono text-[9px] tracking-[0.26em] text-white/45">
                   IMMUTABLE · PERMANENT
                 </span>
               </div>
@@ -433,7 +437,7 @@ export default function ReceiptPage() {
             Forge a new argument
           </GlowButton>
         </div>
-        <p className="text-center font-mono text-[10px] tracking-[0.28em] text-white/35">
+        <p className="text-center font-mono text-[10px] tracking-[0.28em] text-white/50">
           RECEIPTS ARE PERMANENT. ARGUMENTS ARE NOT.
         </p>
       </motion.div>

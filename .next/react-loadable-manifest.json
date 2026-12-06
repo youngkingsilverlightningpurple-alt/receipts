@@ -8,7 +8,7 @@
   "lib/adapter/index.ts -> ./pmamm": {
     "id": 5006,
     "files": [
-      "static/chunks/6.5866ba3cbcad676e.js"
+      "static/chunks/6.9fddce921e9bfa73.js"
     ]
   },
   "lib/adapter/rpc.ts -> @solana/web3.js": {

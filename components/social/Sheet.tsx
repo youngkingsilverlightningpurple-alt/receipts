@@ -6,7 +6,7 @@
    every empty screen teaches, invites, never bores.                    */
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { EASE } from "@/lib/motion";
 
 export function BottomSheet({
@@ -22,13 +22,59 @@ export function BottomSheet({
   children: ReactNode;
   maxWidth?: string;
 }) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  /* Focus + scroll discipline: the sheet owns the room while it is open.
+     Focus enters the panel, Tab stays inside, the page behind sleeps. */
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const bodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const raf = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      (panel.querySelector<HTMLElement>("[data-autofocus], button, [href], input, textarea, select") ?? panel).focus({ preventScroll: true });
+    });
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const focusables = Array.from(
+        panel.querySelectorAll<HTMLElement>("button, [href], input, textarea, select, [tabindex]:not([tabindex='-1'])")
+      ).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
+      if (focusables.length === 0) {
+        e.preventDefault();
+        panel.focus({ preventScroll: true });
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !panel.contains(active)) {
+          e.preventDefault();
+          last.focus({ preventScroll: true });
+        }
+      } else if (active === last || !panel.contains(active)) {
+        e.preventDefault();
+        first.focus({ preventScroll: true });
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onKey, true);
+      document.body.style.overflow = bodyOverflow;
+      previouslyFocused?.focus({ preventScroll: true });
+    };
   }, [open, onClose]);
 
   return (
@@ -62,7 +108,9 @@ export function BottomSheet({
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: "100%", opacity: 0.4, transition: { duration: 0.28, ease: EASE } }}
             transition={{ type: "spring", stiffness: 320, damping: 34 }}
-            className={`glass-deep relative z-10 w-full ${maxWidth} rounded-t-[28px] px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-3 sm:rounded-[28px] sm:pb-6`}
+            className={`glass-deep relative z-10 w-full ${maxWidth} rounded-t-[28px] px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-3 overscroll-contain sm:rounded-[28px] sm:pb-6`}
+            ref={panelRef}
+            tabIndex={-1}
             style={{ boxShadow: "0 -30px 90px -30px rgba(0,0,0,0.95), inset 0 1px 0 rgba(255,255,255,0.08)" }}
           >
             {/* grab handle (mobile affordance) */}
@@ -72,7 +120,7 @@ export function BottomSheet({
               <button
                 type="button"
                 onClick={onClose}
-                className="grid h-8 w-8 place-items-center rounded-full text-white/50 transition-colors duration-300 hover:bg-white/[0.06] hover:text-white"
+                className="grid h-9 w-9 place-items-center rounded-full text-white/50 transition-colors duration-300 hover:bg-white/[0.06] hover:text-white"
                 aria-label="Close"
               >
                 <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>

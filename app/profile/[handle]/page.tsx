@@ -170,7 +170,17 @@ export default function ProfilePage() {
 
   const liveNow = involved.filter((m) => m.status !== "RESOLVED");
 
-  if (!hydrated) return <div className="min-h-[60vh]" />;
+  if (!hydrated)
+    return (
+      <div className="mx-auto max-w-6xl px-5 pb-16 pt-28 sm:px-8 sm:pt-36" aria-hidden>
+        <div className="h-[280px] animate-pulse rounded-[30px] bg-white/[0.025]" />
+        <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-[110px] animate-pulse rounded-2xl bg-white/[0.02]" />
+          ))}
+        </div>
+      </div>
+  );
 
   if (!profile) {
     return (
@@ -289,9 +299,7 @@ export default function ProfilePage() {
         <p className="label-micro">Favorite arenas</p>
         <div className="mt-5 space-y-3.5">
           {profile.favoriteCategories.map((cat, i) => {
-            const total = profile.favoriteCategories.reduce((s) => s + 1, 0) + 1; // weights
             const pct = [72, 44, 26][i] ?? 18;
-            void total;
             return (
               <div key={cat} className="flex items-center gap-4">
                 <span className="w-24 font-mono text-[10px] tracking-[0.22em] text-white/60">{cat.toUpperCase()}</span>
@@ -385,7 +393,7 @@ export default function ProfilePage() {
               variants={{ hidden: { opacity: 0, y: 24, filter: "blur(6px)" }, show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.6, ease: EASE } } }}
               className="break-inside-avoid"
             >
-              <ReceiptCard r={r} href="/wall" />
+              <ReceiptCard r={r} href={r.no === "0042" ? "/receipt" : null} />
             </motion.div>
           ))}
         </motion.div>

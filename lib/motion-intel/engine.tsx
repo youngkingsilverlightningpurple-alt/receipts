@@ -404,29 +404,30 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       focus += ((1 - pointerIdle) * (1 - a.scrollEnergy * 0.7) - focus) * 0.04;
       a.focus = clamp01(focus);
 
-      /* CSS variables — one writer, epsilon-gated. */
+      /* CSS variables — one writer, epsilon-gated. Only variables with
+         real consumers are written: the canvas reads breath depth,
+         motion scale and link brightness through the continuous ref,
+         so writing them as CSS would be dead weight every frame. */
       const root = document.documentElement;
       const nowMs = performance.now();
       const effScale = c.motionScale * c.perfScale * c.batteryScale * (c.reduced ? 0.35 : 1);
+      /* atmosphere identity — always honest, even in stillness */
+      const atmoAttr = root.getAttribute("data-atmo");
+      if (atmoAttr !== atmosphere) root.setAttribute("data-atmo", atmosphere);
+      const emoAttr = root.getAttribute("data-emotion");
+      if (emoAttr !== emotion) root.setAttribute("data-emotion", emotion);
       if (nowMs - lastWrite > 33 && !c.reduced) {
         lastWrite = nowMs;
         setVar(root, "--breath-ms", Math.round(c.breathPeriod * 1000) + "ms", 1);
-        setVar(root, "--breath-depth", (c.breathDepth * 0.06).toFixed(4), EPS.css);
         setVar(root, "--motion-scale", effScale.toFixed(3), EPS.css);
         setVar(root, "--atmo-glow", c.glowStrength.toFixed(3), EPS.css);
         setVar(root, "--atmo-warm", c.warmth.toFixed(3), EPS.css);
-        setVar(root, "--net-bright", (c.linkBrightness * (0.8 + c.attention.scrollEnergy * 0.4)).toFixed(3), EPS.css);
         setVar(root, "--fog-depth", c.fogDepth.toFixed(3), EPS.css);
         setVar(root, "--attn-focus", (a.focus * 0.6).toFixed(3), EPS.css);
         /* the eye, for the spotlight that follows it — compositor-only
            (BreathRoot consumes these through transform, never paint) */
         setVar(root, "--attn-x", (a.x * 100).toFixed(2) + "vw", 0.05);
         setVar(root, "--attn-y", (a.y * 100).toFixed(2) + "vh", 0.05);
-        setVar(root, "--pace-scale", effScale.toFixed(3), EPS.css);
-        const atmoAttr = root.getAttribute("data-atmo");
-        if (atmoAttr !== atmosphere) root.setAttribute("data-atmo", atmosphere);
-        const emoAttr = root.getAttribute("data-emotion");
-        if (emoAttr !== emotion) root.setAttribute("data-emotion", emotion);
       }
       if (c.reduced) {
         /* stillness: single calm write, no spotlight follow */

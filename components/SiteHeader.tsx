@@ -28,7 +28,7 @@ export default function SiteHeader() {
           WebkitBackdropFilter: "blur(14px)",
         }}
       >
-        <Link href="/" className="group flex items-center gap-3">
+        <Link href="/" aria-label="Receipts — home" className="group flex items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-violet-neon transition-all duration-500 group-hover:text-gold-soft"
             style={{
               background: "linear-gradient(150deg, rgba(124,92,255,0.22), rgba(255,255,255,0.04))",

@@ -20,6 +20,9 @@ import { anchorFor, signatureLike } from "./hash";
 export const EVIDENCE_MINIMUM = 2;
 /** Demo settlement fee — mirrors the locked UI's 0.0995 payout on a 0.1 pool. */
 export const SETTLEMENT_FEE_RATE = 0.005;
+/** 1 SOL in lamports — settlement math is computed in lamports so no dust
+ *  is lost to floating-point rounding. */
+const LAMPORTS_PER_SOL = 1_000_000_000;
 
 export class ResolutionError extends Error {
   constructor(message: string) {
@@ -115,8 +118,14 @@ export function evaluateGuards(
     market.evidence.length > 0 &&
     market.evidence.every((e) => e.verified && e.source.length > 0);
   const challengesOk = market.challenges.every((c) => c.status !== "OPEN");
-  const windowClosed =
-    market.challengeWindowOpensAt === null || at - market.challengeWindowOpensAt >= 0; // scripted demo closes explicitly
+  // The window guard is REAL: the full authored window must elapse — or the
+  // room may close it early, but only when every dispute is settled AND
+  // quorum has attested. Either way, a payout can never jump the gun.
+  const windowElapsed =
+    market.challengeWindowOpensAt !== null &&
+    at - market.challengeWindowOpensAt >= market.challengeWindowMs;
+  const disputesSettled = challengesOk && market.quorum.attested >= market.quorum.required;
+  const windowClosed = market.challengeWindowOpensAt === null || windowElapsed || disputesSettled;
   const quorumOk = market.quorum.attested >= market.quorum.required;
 
   return [
@@ -137,11 +146,17 @@ export function evaluateGuards(
     {
       id: "CHALLENGE_WINDOW_CLOSED",
       label: "Challenge window closed, no open disputes",
-      passed: challengesOk && windowClosed,
+      passed: windowClosed,
       detail:
-        market.challenges.length === 0
-          ? "No challenges posted"
-          : market.challenges.map((c) => `${c.challenger}: ${c.status}`).join(" · "),
+        market.challengeWindowOpensAt === null
+          ? "No challenge window on file"
+          : windowElapsed
+            ? `Window elapsed (${Math.round(market.challengeWindowMs / 60000)} min)`
+            : disputesSettled
+              ? "Disputes settled · quorum attested — window closed early"
+              : market.challenges.length === 0
+                ? "Challenge window still open"
+                : market.challenges.map((c) => `${c.challenger}: ${c.status}`).join(" · "),
     },
     {
       id: "QUORUM_REACHED",
@@ -152,10 +167,13 @@ export function evaluateGuards(
   ];
 }
 
-/** The settlement math, in the open. Pool minus the demo fee. */
+/** The settlement math, in the open. Pool minus the demo fee, computed in
+ *  lamports — every lamport is accounted for, none lost to rounding. */
 export function settlementFor(market: Market, winnerId: string): { amountSOL: number; label: string } {
   const pool = market.participants.reduce((s, p) => s + p.stake, 0);
-  const amountSOL = Number((pool * (1 - SETTLEMENT_FEE_RATE)).toFixed(4));
+  const poolLamports = Math.round(pool * LAMPORTS_PER_SOL);
+  const netLamports = poolLamports - Math.round(poolLamports * SETTLEMENT_FEE_RATE);
+  const amountSOL = netLamports / LAMPORTS_PER_SOL;
   void winnerId;
   return { amountSOL, label: `${amountSOL.toFixed(4)} SOL` };
 }
@@ -199,7 +217,10 @@ export function finalize(
     const failed = allPass
       ? ["no verifiable verdict could be drafted for this claim"]
       : guards.filter((g) => !g.passed).map((g) => g.label);
-    const stakes = market.participants.map((p) => p.stake);
+    // Every stake returns to its OWN owner — exact per-participant amounts,
+    // never a uniform minimum. "Returned in full" is enforced, not promised.
+    const amountsSOL = Object.fromEntries(market.participants.map((p) => [p.id, p.stake]));
+    const stakes = Object.values(amountsSOL);
     resolution = {
       kind: "REFUND",
       method: "INVARIANT_REFUND",
@@ -212,7 +233,7 @@ export function finalize(
       guards,
       at,
       payout: null,
-      refund: { toIds: market.participants.map((p) => p.id), amountEachSOL: Math.min(...stakes) },
+      refund: { toIds: market.participants.map((p) => p.id), amountEachSOL: Math.min(...stakes), amountsSOL },
     };
   }
 

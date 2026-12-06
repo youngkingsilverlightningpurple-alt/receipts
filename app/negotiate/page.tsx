@@ -136,6 +136,7 @@ export default function NegotiatePage() {
               disabled={locked}
               align="left"
               countersLeft={pA ? countersLeft[pA.id] : undefined}
+              sliderLabel={`Side A probability — ${pA?.name ?? DEMO.a.name}`}
               onRelease={(v) => release("a", v)}
               onKeyRelease={(v) => release("a", v)}
             />
@@ -197,6 +198,7 @@ export default function NegotiatePage() {
               disabled={locked}
               align="right"
               countersLeft={pB ? countersLeft[pB.id] : undefined}
+              sliderLabel={`Side B probability — ${pB?.name ?? DEMO.b.name}`}
               onRelease={(v) => release("b", v)}
               onKeyRelease={(v) => release("b", v)}
             />
@@ -230,7 +232,7 @@ export default function NegotiatePage() {
                       </p>
                     </motion.div>
                   )}
-                  <p className="font-mono text-[10px] tracking-[0.24em] text-white/35">
+                  <p className="font-mono text-[10px] tracking-[0.24em] text-white/55">
                     0.05 SOL EACH · COMMITMENT VAULT · MAX {MAX_COUNTERS} COUNTER OFFERS EACH
                   </p>
                 </motion.div>
@@ -277,8 +279,8 @@ export default function NegotiatePage() {
                       transition={{ duration: 0.5, ease: EASE }}
                       className="flex flex-col items-center gap-2"
                     >
-                      <GlowButton onClick={() => void actions.retryChain()} variant="primary" size="md">
-                        Retry publication
+                      <GlowButton onClick={() => void actions.retryChain()} variant="primary" size="md" disabled={chain.busy}>
+                        {chain.busy ? "Working…" : "Retry publication"}
                       </GlowButton>
                       <p className="font-mono text-[9.5px] tracking-[0.22em] text-white/40">
                         {chain.progress.error?.hint?.toUpperCase() ?? "THE MARKET STAYS LOCKED AND FUNDED — NOTHING WAS CORRUPTED"}
@@ -306,13 +308,13 @@ export default function NegotiatePage() {
           <div className="mt-8 rounded-2xl bg-white/[0.03] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="label-micro">Offer Ledger · {closedBy === "SEEDED_FALLBACK" ? "Closed by engine seed" : closedBy === "MUTUAL_AGREEMENT" ? "Closed by mutual agreement" : "Live"}</p>
-              <p className="font-mono text-[10px] tracking-[0.2em] text-white/40">
+              <p className="font-mono text-[10px] tracking-[0.2em] text-white/50">
                 MEET TOLERANCE ±{AGREEMENT_THRESHOLD} PTS
               </p>
             </div>
             <ul className="mt-4 space-y-2">
               {(m?.negotiation.offers ?? []).length === 0 && (
-                <li className="font-mono text-[11px] tracking-wider text-white/35">
+                <li className="font-mono text-[11px] tracking-wider text-white/50">
                   {locked && mode === "FALLBACK_SEEDED"
                     ? "NO OFFERS SUBMITTED — ENGINE SEEDED THE CUSTOM ODDS."
                     : "NO OFFERS YET — DRAG TO NAME YOUR NUMBER."}
@@ -331,7 +333,7 @@ export default function NegotiatePage() {
                       {" → "}
                       <span className="tnum text-white/90">{o.probability}%</span>
                     </span>
-                    <span className="tnum text-white/30">
+                    <span className="tnum text-white/45">
                       {new Date(o.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                     </span>
                   </li>
@@ -344,7 +346,7 @@ export default function NegotiatePage() {
                     {" → "}
                     <span className="tnum">{lockedOdds}%</span>
                   </span>
-                  <span className="text-white/30">
+                  <span className="text-white/45">
                     {mode === "FALLBACK_SEEDED" ? "TAKE-IT-OR-LEAVE-IT" : "LOCKED"}
                   </span>
                 </li>
@@ -413,6 +415,7 @@ function ArenaSide({
   disabled,
   align,
   countersLeft,
+  sliderLabel,
   onRelease,
   onKeyRelease,
 }: {
@@ -425,6 +428,7 @@ function ArenaSide({
   disabled: boolean;
   align: "left" | "right";
   countersLeft?: number;
+  sliderLabel: string;
   onRelease: (v: number) => void;
   onKeyRelease: (v: number) => void;
 }) {
@@ -480,12 +484,12 @@ function ArenaSide({
           onKeyUp={scheduleKeyRelease}
           onKeyDown={cancelKeyRelease}
         >
-          <ProbabilitySlider value={value} onChange={setValue} disabled={disabled} />
+          <ProbabilitySlider value={value} onChange={setValue} disabled={disabled} ariaLabel={sliderLabel} />
         </div>
         {typeof countersLeft === "number" && !disabled && (
           <p
             className={`mt-2 font-mono text-[9px] tracking-[0.24em] ${
-              countersLeft === 0 ? "text-danger-soft/80" : "text-white/35"
+              countersLeft === 0 ? "text-danger-soft/80" : "text-white/45"
             } ${align === "right" ? "lg:text-right" : ""}`}
           >
             {countersLeft === 0

@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { ReceiptGlyph } from "./ui/ReceiptCard";
 import { useMarket } from "@/lib/engine/store";
+import { useSocial } from "@/lib/social/store";
+import { useWallet } from "@/lib/wallet/wallet";
 
 export default function SiteFooter() {
   const { actions } = useMarket();
+  const { resetSocial } = useSocial();
+  const { actions: walletActions } = useWallet();
   return (
     <footer className="relative z-10 mt-28 border-t border-white/[0.06]">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-5 py-12 text-center sm:px-8">
@@ -29,7 +33,7 @@ export default function SiteFooter() {
             <Link
               key={l.href}
               href={l.href}
-              className="font-mono text-[9px] tracking-[0.3em] text-white/35 transition-colors duration-500 hover:text-violet-neon/80"
+              className="font-mono text-[9px] tracking-[0.3em] text-white/55 transition-colors duration-500 hover:text-violet-neon/80"
             >
               {l.label}
             </Link>
@@ -40,8 +44,14 @@ export default function SiteFooter() {
         </p>
         <button
           type="button"
-          onClick={() => actions.reset()}
-          className="font-mono text-[9px] tracking-[0.3em] text-white/25 transition-colors duration-500 hover:text-violet-neon/70"
+          onClick={() => {
+            if (window.confirm("Reset all demo state — engine, social floor and wallet? This cannot be undone.")) {
+              actions.reset();
+              resetSocial();
+              void walletActions.disconnect();
+            }
+          }}
+          className="font-mono text-[9px] tracking-[0.3em] text-white/45 transition-colors duration-500 hover:text-violet-neon/70"
         >
           RESET DEMO STATE
         </button>

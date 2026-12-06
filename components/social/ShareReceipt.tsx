@@ -25,6 +25,7 @@ function ShareButton({
   href,
   tone = "quiet",
   done,
+  disabled = false,
   doneLabel = "Copied",
   delay = 0,
 }: {
@@ -34,6 +35,7 @@ function ShareButton({
   href?: string;
   tone?: "quiet" | "primary" | "gold";
   done?: boolean;
+  disabled?: boolean;
   /** The word the button speaks when the action has landed. */
   doneLabel?: string;
   delay?: number;
@@ -58,7 +60,7 @@ function ShareButton({
     </>
   );
 
-  const baseCls = `flex h-11 items-center justify-center gap-2.5 rounded-2xl px-5 transition-all duration-400 ${cls}`;
+  const baseCls = `flex h-11 items-center justify-center gap-2.5 rounded-2xl px-5 transition-all duration-400 ${cls} ${disabled ? "cursor-not-allowed opacity-50" : ""}`;
 
   if (href) {
     return (
@@ -71,6 +73,7 @@ function ShareButton({
         transition={{ duration: 0.4, ease: EASE }}
         className={baseCls}
         style={style}
+        aria-disabled={disabled || undefined}
       >
         {inner}
       </motion.a>
@@ -79,12 +82,16 @@ function ShareButton({
   return (
     <motion.button
       type="button"
-      onClick={() => void onClick?.()}
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.97 }}
+      onClick={() => {
+        if (disabled) return;
+        void onClick?.();
+      }}
+      whileHover={{ y: disabled ? 0 : -2 }}
+      whileTap={{ scale: disabled ? 1 : 0.97 }}
       transition={{ duration: 0.4, ease: EASE }}
       className={baseCls}
       style={style}
+      disabled={disabled}
     >
       {inner}
     </motion.button>
@@ -214,7 +221,7 @@ export default function ShareReceipt({
         {[
           <ShareButton key="link" label="Copy link" icon={IconLink} onClick={onCopyLink} done={linkDone === "done"} />,
           <ShareButton key="proof" label="Copy proof" icon={IconAnchor} onClick={onCopyProof} done={proofDone === "done"} />,
-          <ShareButton key="img" label={imgDone === "done" ? "Saved" : "Download image"} icon={IconDownload} onClick={onDownload} done={imgDone === "done"} doneLabel="Saved" />,
+          <ShareButton key="img" label={imgDone === "done" ? "Saved" : exporting ? "Rendering…" : "Download image"} icon={IconDownload} onClick={onDownload} done={imgDone === "done"} doneLabel="Saved" disabled={exporting} />,
           <ShareButton key="x" label="Share on X" icon={IconXPost} href={xHref} />,
           <ShareButton key="tg" label="Telegram" icon={IconSend} href={tgHref} />,
           <ShareButton key="dc" label="Discord" icon={IconChat} onClick={onDiscord} />,

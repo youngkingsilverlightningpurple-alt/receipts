@@ -164,7 +164,17 @@ console.log("\nD) Refund invariant — verification failure forces refund");
     check("resolution kind REFUND", g.resolution?.kind === "REFUND", g.resolution?.method);
     check("method INVARIANT_REFUND", g.resolution?.method === "INVARIANT_REFUND");
     check("no payout object", g.resolution?.payout === null);
-    check("refund to both, full stakes", JSON.stringify(g.resolution?.refund) === JSON.stringify({ toIds: ["alex", "mara"], amountEachSOL: 0.05 }));
+    const rf = g.resolution?.refund ?? null;
+    check(
+      "refund to both, full stakes",
+      rf !== null &&
+        rf.toIds.includes("alex") &&
+        rf.toIds.includes("mara") &&
+        rf.amountsSOL?.alex === 0.05 &&
+        rf.amountsSOL?.mara === 0.05 &&
+        rf.amountEachSOL === 0.05,
+      `each stake returns to its own owner`,
+    );
     const r = generateReceipt(g, at(230_000));
     return r;
   })();

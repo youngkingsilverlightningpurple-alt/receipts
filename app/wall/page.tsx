@@ -131,7 +131,15 @@ export default function WallPage() {
           >
             <ReceiptCard
               r={r}
-              href={live && r.no === live.no ? (live.status === "resolved" ? "/receipt" : "/negotiate") : r.no === "0042" ? "/receipt" : "/wall"}
+              href={
+                live && r.no === live.no
+                  ? live.status === "resolved"
+                    ? "/receipt"
+                    : "/negotiate"
+                  : r.no === "0042"
+                    ? "/receipt"
+                    : null // archived receipts have no detail page — never a dead link
+              }
             />
           </motion.div>
         ))}
@@ -143,7 +151,7 @@ export default function WallPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.7, ease: EASE }}
-          className="mt-14 text-center font-mono text-[11px] tracking-[0.24em] text-white/35"
+          className="mt-14 text-center font-mono text-[11px] tracking-[0.24em] text-white/50"
         >
           NOTHING UNDER THIS ROOF YET — THE FLOOR DECIDES WHAT DESERVES MEMORY.
         </motion.p>

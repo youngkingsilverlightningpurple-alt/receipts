@@ -138,7 +138,7 @@ export default function Landing() {
 
       {/* ── Mobile receipt strip ── */}
       <section className="mt-16 lg:hidden">
-        <div className="-mx-5 flex snap-x gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:-mx-8 sm:px-8">
+        <div className="-mx-5 flex snap-x gap-4 overflow-x-auto overscroll-x-contain px-5 pb-4 [scrollbar-width:none] sm:-mx-8 sm:px-8">
           {floats.map((r) => (
             <div key={r.no} className="w-[260px] shrink-0 snap-start">
               <ReceiptCard r={r} href="/wall" />

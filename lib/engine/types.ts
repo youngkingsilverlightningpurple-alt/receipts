@@ -112,7 +112,14 @@ export interface Resolution {
   guards: GuardResult[];
   at: number;
   payout: { toId: string; amountSOL: number } | null;
-  refund: { toIds: string[]; amountEachSOL: number } | null;
+  refund: {
+    toIds: string[];
+    /** Uniform per-participant refund (display; equals each stake when equal). */
+    amountEachSOL: number;
+    /** Exact per-participant refund — participantId → their own stake.
+     *  "Returned in full" is enforced here, never a silent minimum. */
+    amountsSOL?: Record<string, number>;
+  } | null;
 }
 
 export type GuardId =

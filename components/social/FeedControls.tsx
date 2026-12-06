@@ -34,7 +34,7 @@ export function SearchInput({
         <button
           type="button"
           onClick={() => onChange("")}
-          className="grid h-7 w-7 place-items-center rounded-full text-white/40 transition-colors duration-300 hover:text-white"
+          className="-mr-1.5 grid h-9 w-9 place-items-center rounded-full text-white/40 transition-colors duration-300 hover:text-white"
           aria-label="Clear search"
         >
           <IconClose className="h-3.5 w-3.5" />
@@ -57,15 +57,15 @@ export type SortKey = (typeof SORTS)[number]["key"];
 
 export function SortTabs({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Sort markets">
+    /* these are filters, not tabs — aria-pressed speaks the truth */
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort markets">
       {SORTS.map((s) => {
         const active = s.key === value;
         return (
           <button
             key={s.key}
             type="button"
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
             onClick={() => onChange(s.key)}
             className="relative rounded-full px-4 py-2 font-mono text-[10px] tracking-[0.2em] uppercase transition-all duration-400"
           >

@@ -3,37 +3,22 @@
 @theme {
   /* ── Receipts · OLED Design Tokens ─────────────────────────────── */
   --color-obsidian: #050505;
-  --color-carbon: #0b0b0e;
-  --color-graphite: #15151b;
   --color-violet-electric: #7c5cff;
   --color-violet-neon: #a78bfa;
   --color-gold-soft: #efc98a;
-  --color-gold-bright: #f7dcab;
   --color-danger-soft: #ff6b6b;
 
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", monospace;
 
-  --animate-float: float 9s ease-in-out infinite;
   --animate-float-slow: float 14s ease-in-out infinite;
   --animate-float-later: float 11s ease-in-out 1.2s infinite;
-  --animate-pulse-violet: pulseViolet 2.8s ease-in-out infinite;
-  --animate-pulse-gold: pulseGold 2.8s ease-in-out infinite;
   --animate-bg-in: bgIn 1.6s ease-out forwards;
-  --animate-spin-slower: spin 16s linear infinite;
 
   @keyframes float {
     0%, 100% { transform: translateY(0px); }
     50% { transform: translateY(-12px); }
-  }
-  @keyframes pulseViolet {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(124, 92, 255, 0.0), 0 0 0 1px rgba(124, 92, 255, 0.35) inset; }
-    50% { box-shadow: 0 0 26px 4px rgba(124, 92, 255, 0.16), 0 0 0 1px rgba(167, 139, 250, 0.55) inset; }
-  }
-  @keyframes pulseGold {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 201, 138, 0.0), 0 0 0 1px rgba(239, 201, 138, 0.4) inset; }
-    50% { box-shadow: 0 0 30px 5px rgba(239, 201, 138, 0.18), 0 0 0 1px rgba(247, 220, 171, 0.6) inset; }
   }
   @keyframes bgIn {
     from { opacity: 0; }
@@ -45,6 +30,7 @@
 html {
   scroll-behavior: smooth;
   color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -70,7 +56,6 @@ body {
 :focus-visible {
   outline: 1.5px solid rgba(167, 139, 250, 0.7);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 
 /* ── Component primitives ─────────────────────────────────────────── */
@@ -129,13 +114,13 @@ body {
     pointer-events: none;
   }
 
-  /* Micro labels — mono, spaced, quiet */
+  /* Micro labels — mono, spaced, quiet (AA-legible on OLED black) */
   .label-micro {
     font-family: var(--font-mono);
     font-size: 10px;
     letter-spacing: 0.32em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.42);
+    color: rgba(255, 255, 255, 0.55);
   }
 
   /* Financial precision numerals */
@@ -176,7 +161,7 @@ body {
     mask-position: bottom;
   }
 
-  /* Shimmer sweep for hero buttons */
+  /* Shimmer sweep for hero buttons — transform-only, compositor-cheap */
   .btn-shine {
     position: relative;
     overflow: hidden;
@@ -186,7 +171,7 @@ body {
     position: absolute;
     top: -60%;
     bottom: -60%;
-    left: -30%;
+    left: 0;
     width: 34%;
     background: linear-gradient(
       100deg,
@@ -194,12 +179,12 @@ body {
       rgba(255, 255, 255, 0.16),
       transparent
     );
-    transform: skewX(-18deg);
-    transition: left 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateX(-130%) skewX(-18deg);
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: none;
   }
   .btn-shine:hover::after {
-    left: 110%;
+    transform: translateX(430%) skewX(-18deg);
   }
 }
 
@@ -289,18 +274,17 @@ input[type="range"].prob-slider::-moz-range-thumb {
    ═════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* intelligence defaults — the engine refines these live */
+  /* intelligence defaults — the engine refines these live.
+     Only variables with real consumers live here; every frame-write
+     is earned. (breath depth, motion scale and link brightness are
+     consumed in JS by the canvas — never via CSS.) */
   --breath-ms: 6400ms;
-  --breath-depth: 0.03;
-  --motion-scale: 1;
   --atmo-glow: 1;
   --atmo-warm: 0.12;
-  --net-bright: 1;
   --fog-depth: 1;
   --attn-focus: 0;
   --attn-x: 50vw;
   --attn-y: 42vh;
-  --pace-scale: 1;
 }
 
 /* ── BREATHING UI ────────────────────────────────────────────────────
@@ -328,14 +312,45 @@ input[type="range"].prob-slider::-moz-range-thumb {
   animation: edgeBreath var(--breath-ms, 6400ms) ease-in-out infinite;
 }
 
-@keyframes stillBreath {
-  0%, 100% { opacity: 0.5; }
+/* ── PULSE GLOWS · compositor-only ──────────────────────────────────
+   The old pulse animated box-shadow — a paint property — on large
+   backdrop-filtered cards every frame. Now the glow lives on a static
+   ::after and only its OPACITY breathes: same visual language, a
+   fraction of the paint cost. */
+
+@keyframes glowPulseViolet {
+  0%, 100% { opacity: 0.3; }
   50% { opacity: 0.95; }
 }
 
-/* status dots breathe — alive, never flashing */
-.animate-pulse-violet, .animate-pulse-gold {
-  animation-duration: var(--breath-ms, 6400ms);
+@keyframes glowPulseGold {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.animate-pulse-violet,
+.animate-pulse-gold {
+  position: relative;
+}
+.animate-pulse-violet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 26px 4px rgba(124, 92, 255, 0.16), inset 0 0 0 1px rgba(167, 139, 250, 0.55);
+  opacity: 0.3;
+  animation: glowPulseViolet var(--breath-ms, 6400ms) ease-in-out infinite;
+}
+.animate-pulse-gold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 30px 5px rgba(239, 201, 138, 0.18), inset 0 0 0 1px rgba(247, 220, 171, 0.6);
+  opacity: 0.3;
+  animation: glowPulseGold var(--breath-ms, 6400ms) ease-in-out infinite;
 }
 
 /* ── ATMOSPHERE WEATHER ──────────────────────────────────────────────
@@ -417,41 +432,21 @@ ol li[data-tl-key="RECEIPT"][data-tl-state="done"] .tl-node-dot {
 }
 
 /* the spine draws itself with the room's patience — no change needed;
-   the current node's ring follows the room breath */
-ol li[data-tl-state="current"] .tl-node-ring {
-  animation: edgeBreath var(--breath-ms, 6400ms) ease-in-out infinite;
-}
-
-/* ── RECEIPT ASSEMBLY · "I watched truth become permanent" ─────────── */
-
-@keyframes assembleIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.995);
-    filter: blur(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
-  }
-}
-
-.assemble-stage {
-  animation: assembleIn calc(900ms * var(--pace-scale, 1)) cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-
-.assemble-stage[data-stage-done="1"] {
-  animation: none;
-}
+   the current node's ring is driven by framer-motion (opacity ping),
+   so CSS stays hands-off here — one animator per element, always. */
 
 /* ── REDUCED MOTION · the engine goes quiet, never dead ────────────── */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .motion-breath-layer,
-  .edge-glow::before {
+  .edge-glow::before,
+  .animate-pulse-violet::after,
+  .animate-pulse-gold::after {
     animation: none !important;
   }
-  html[data-atmo] .edge-glow::before {
-    animation: none !important;
-  }
+  /* stillness keeps a calm constant glow instead of a frozen mid-pulse */
+  .animate-pulse-violet::after { opacity: 0.55; }
+  .animate-pulse-gold::after { opacity: 0.6; }
 }

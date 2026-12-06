@@ -14,12 +14,14 @@ export default function ProbabilitySlider({
   disabled = false,
   tone = "violet",
   max = 100,
+  ariaLabel = "Probability",
 }: {
   value: number;
   onChange: (v: number) => void;
   disabled?: boolean;
   tone?: "violet" | "gold";
   max?: number;
+  ariaLabel?: string;
 }) {
   const [display, setDisplay] = useState(value);
   const first = useRef(true);
@@ -48,7 +50,7 @@ export default function ProbabilitySlider({
           disabled={disabled}
           onChange={(e) => onChange(Number(e.target.value))}
           className="prob-slider w-full"
-          aria-label="Probability"
+          aria-label={ariaLabel}
         />
       </div>
       <div className="mt-1 flex justify-between font-mono text-[9px] tracking-[0.2em] text-white/30">

@@ -34,7 +34,17 @@ export default function MarketPage() {
 
   const m = useMemo(() => (world && marketId ? world.markets.find((x) => x.id === marketId) ?? null : null), [world, marketId]);
 
-  if (!hydrated) return <div className="min-h-[60vh]" />;
+  if (!hydrated)
+    return (
+      <div className="mx-auto max-w-6xl px-5 pb-16 pt-28 sm:px-8 sm:pt-36" aria-hidden>
+        <div className="h-[300px] animate-pulse rounded-[30px] bg-white/[0.025]" />
+        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-[220px] animate-pulse rounded-3xl bg-white/[0.02]" />
+          ))}
+        </div>
+      </div>
+  );
 
   if (!m) {
     return (
@@ -198,27 +208,27 @@ export default function MarketPage() {
           <div className="mt-7 rounded-2xl px-5 py-5 sm:px-6" style={{ background: "rgba(255,255,255,0.03)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)" }}>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="label-micro text-white/35">{settled ? "FINAL PROBABILITY" : negotiating ? "ODDS FORMING" : "LIVE PROBABILITY"}</p>
+                <p className="label-micro">{settled ? "FINAL PROBABILITY" : negotiating ? "ODDS FORMING" : "LIVE PROBABILITY"}</p>
                 <p className="mt-1.5 font-display text-[clamp(2.2rem,6vw,3.4rem)] font-semibold leading-none tracking-tight text-white">
                   <RollNumber value={Math.round(m.yesProb)} className="text-white" />
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-x-7 gap-y-3 pb-1.5">
                 <div>
-                  <p className="label-micro text-white/35">POOL</p>
+                  <p className="label-micro">POOL</p>
                   <p className="tnum mt-1.5 font-display text-[19px] font-semibold text-white">
                     {fmtSOL(m.poolSOL)} <span className="font-mono text-[10px] font-normal text-white/40">SOL</span>
                   </p>
                 </div>
                 <div>
-                  <p className="label-micro text-white/35">PARTICIPANTS</p>
+                  <p className="label-micro">PARTICIPANTS</p>
                   <p className="tnum mt-1.5 flex items-center gap-2 font-display text-[19px] font-semibold text-white">
                     {joinsOf(m)}
                     <span className="ml-1"><AvatarStack people={m.crowd.slice(0, 4)} max={4} size="xs" /></span>
                   </p>
                 </div>
                 <div>
-                  <p className="label-micro text-white/35">{settled ? "SETTLED" : "ENDS IN"}</p>
+                  <p className="label-micro">{settled ? "SETTLED" : "ENDS IN"}</p>
                   <p className="mt-2"><CountdownChip endsAt={m.endsAt} now={now} resolved={settled} /></p>
                 </div>
               </div>
@@ -269,7 +279,7 @@ export default function MarketPage() {
                 <IconPlus className="h-4 w-4" />
                 {negotiating ? "Join the negotiation" : "Enter the pool"}
               </GlowButton>
-              <span className="font-mono text-[9px] tracking-[0.22em] text-white/35">
+              <span className="font-mono text-[9px] tracking-[0.22em] text-white/50">
                 COMMITMENT VAULT · STAKES LOCK ON ENTRY
               </span>
             </div>

@@ -142,13 +142,6 @@ export const IconCamera = (p: P) => (
   </svg>
 );
 
-export const IconGlobe = (p: P) => (
-  <svg {...base(p)}>
-    <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M3.5 12h17M12 3.5c2.5 2.3 3.8 5.1 3.8 8.5s-1.3 6.2-3.8 8.5c-2.5-2.3-3.8-5.1-3.8-8.5s1.3-6.2 3.8-8.5Z" stroke="currentColor" strokeWidth="1.5" />
-  </svg>
-);
-
 export const IconCrown = (p: P) => (
   <svg {...base(p)}>
     <path d="M4 17.5 3 7l5 3.5L12 5l4 5.5L21 7l-1 10.5H4Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
@@ -171,12 +164,6 @@ export const IconPlus = (p: P) => (
 export const IconClose = (p: P) => (
   <svg {...base(p)}>
     <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-  </svg>
-);
-
-export const IconArrowUpRight = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M7 17 17 7M9 7h8v8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 

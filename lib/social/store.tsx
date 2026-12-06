@@ -31,7 +31,6 @@ import {
   resetWorld,
   saveWorld,
   seedWorld,
-  crowdStakeOf,
 } from "./world";
 
 const TICK_MS = 2400;
@@ -94,9 +93,10 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     setToasts((t) => [ev, ...t].slice(0, MAX_TOASTS + 1));
   }, []);
 
-  /* ── toast expiry — one quiet interval ── */
+  /* ── toast expiry — one quiet interval; sleeps when the tab is unseen ── */
   useEffect(() => {
     const iv = window.setInterval(() => {
+      if (document.hidden) return; // the room sleeps when unseen
       const cutoff = Date.now() - TOAST_MS;
       setToasts((t) => (t.some((x) => x.at < cutoff) ? t.filter((x) => x.at >= cutoff) : t));
       setNow(Date.now());
@@ -108,19 +108,21 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     setToasts((t) => t.filter((x) => x.id !== id));
   }, []);
 
-  /* ── persistence — debounced, quiet ── */
+  /* ── persistence — debounced, quiet, skipped while hidden ── */
   useEffect(() => {
     if (!hydrated) return;
     const iv = window.setInterval(() => {
+      if (document.hidden) return;
       if (worldRef.current) saveWorld(worldRef.current);
     }, 8000);
     return () => window.clearInterval(iv);
   }, [hydrated]);
 
-  /* ── THE TICK — the floor breathes ── */
+  /* ── THE TICK — the floor breathes (and sleeps when unseen) ── */
   useEffect(() => {
     if (!hydrated) return;
     const iv = window.setInterval(() => {
+      if (document.hidden) return; // the floor sleeps when no one is watching
       const w = worldRef.current;
       if (!w) return;
       tickRef.current += 1;
@@ -194,7 +196,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
         const target = live[Math.floor(rng() * live.length)];
         const ppl = ROSTER[Math.floor(rng() * ROSTER.length)];
         pushEvent(
-          target.status === "NEGOTIATING" ? "ODDS" : "ODDS",
+          "ODDS",
           `${ppl.name} moved ${target.yesProb > 50 ? "YES" : "NO"} to ${Math.round(target.yesProb)}%`,
           target.argument,
           target.id,
@@ -397,10 +399,4 @@ export function useSocial(): SocialValue {
   const ctx = useContext(SocialContext);
   if (!ctx) throw new Error("useSocial must be used inside <SocialProvider>.");
   return ctx;
-}
-
-/** Convenience: a market by id from the living world. */
-export function useFeedMarket(id: string | undefined): FeedMarket | null {
-  const { world } = useSocial();
-  return useMemo(() => (id && world ? world.markets.find((m) => m.id === id) ?? null : null), [id, world]);
 }

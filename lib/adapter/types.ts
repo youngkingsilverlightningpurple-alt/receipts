@@ -141,6 +141,10 @@ export interface SettleRequest {
   payoutSOL: number | null;
   refundEachSOL: number | null;
   refundAddresses: string[];
+  /** Exact per-participant refund sweep (participantId → own stake and
+   *  destination). When present, adapters sweep line-by-line instead of
+   *  assuming a uniform amount × address count. */
+  refundLines?: { participantId: string; amountSOL: number; toAddress: string | null }[];
 }
 
 export interface CloseRequest {

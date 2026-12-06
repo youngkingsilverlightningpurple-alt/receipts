@@ -30,31 +30,6 @@
         "x-next-revalidate-tag-token"
       ]
     },
-    "/_not-found": {
-      "initialStatus": 404,
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/_not-found",
-      "dataRoute": "/_not-found.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
     "/opengraph-image": {
       "initialHeaders": {
         "cache-control": "public, immutable, no-transform, max-age=31536000",
@@ -75,6 +50,31 @@
       "initialRevalidateSeconds": false,
       "srcRoute": "/opengraph-image",
       "dataRoute": null,
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
+    "/_not-found": {
+      "initialStatus": 404,
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/_not-found",
+      "dataRoute": "/_not-found.rsc",
       "allowHeader": [
         "host",
         "x-matched-path",
@@ -256,8 +256,8 @@
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "632ece7849da44b3094f593782288271",
-    "previewModeSigningKey": "3f050cec7bff0d5bec3b27588418ecc8a0950e360e0334e9435ba95ab01785b1",
-    "previewModeEncryptionKey": "090614c2a7c480d2beddc85c8bff9d04a151151ffaca112dfbcb1aae04b30406"
+    "previewModeId": "bf60911146450998f38b472e662102ac",
+    "previewModeSigningKey": "c0f513d9aadeae445b4b3b3bd0d018279b7a44d988197f11213a2ed1fdf5709e",
+    "previewModeEncryptionKey": "672fcec07029d1bd9ac1f3a98c12770e60dce8dc9a42e27733ce5743d84740e1"
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import GlassCard from "@/components/ui/GlassCard";
 import GlowButton from "@/components/ui/GlowButton";
@@ -10,7 +10,6 @@ import ParticipantBadge from "@/components/ui/ParticipantBadge";
 import { EASE } from "@/lib/motion";
 import { DEMO } from "@/lib/data";
 import { useMarket, type DemoLogEntry } from "@/lib/engine/store";
-import { useRef } from "react";
 
 /* ── RESOLUTION CHAMBER ──────────────────────────────────────────────
    Truth is not a transaction. Evidence, challenge, quorum — then the
@@ -66,6 +65,10 @@ export default function ResolvePage() {
     m && m.challengeWindowOpensAt !== null && now !== null && !verdictLanded
       ? Math.max(0, Math.floor((m.challengeWindowOpensAt + m.challengeWindowMs - now) / 1000))
       : null;
+
+  // the window may close early — honestly, by rule: all disputes settled + quorum attested
+  const windowClosedEarly =
+    !!m && m.status === "RESOLVING" && m.challenges.every((c) => c.status !== "OPEN") && m.quorum.attested >= m.quorum.required;
 
   const stageState = (s: (typeof DEMO_STAGES)[number]): "done" | "now" | "todo" => {
     if (!m) return "todo";
@@ -260,7 +263,7 @@ export default function ResolvePage() {
                       </span>
                       {l.detail ? <span className="text-white/45"> · {l.detail}</span> : null}
                     </span>
-                    <span className="tnum text-white/30">
+                    <span className="tnum text-white/45">
                       {new Date(l.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                     </span>
                   </motion.li>
@@ -279,7 +282,7 @@ export default function ResolvePage() {
                 <GlowButton href="/negotiate" variant="primary" size="lg">
                   The market is in negotiation
                 </GlowButton>
-                <p className="font-mono text-[10px] tracking-[0.24em] text-white/35">
+                <p className="font-mono text-[10px] tracking-[0.24em] text-white/50">
                   LOCK THE ODDS FIRST · RESOLUTION FOLLOWS COMMITMENT
                 </p>
               </div>
@@ -292,7 +295,7 @@ export default function ResolvePage() {
                 <GlowButton onClick={() => actions.runFullResolution(true)} variant="ghost" size="md">
                   Simulate failed verification — watch the refund invariant
                 </GlowButton>
-                <p className="font-mono text-[10px] tracking-[0.24em] text-white/35">
+                <p className="font-mono text-[10px] tracking-[0.24em] text-white/50">
                   THE PROTOCOL CAN FAIL TO PAY. IT CAN NEVER WRONGFULLY PAY.
                 </p>
               </div>
@@ -314,10 +317,10 @@ export default function ResolvePage() {
             )}
             {verdictLanded && !m?.receipt && !demo.running && m?.status === "RESOLVED" && (
               <div className="flex flex-col items-center gap-3">
-                <GlowButton onClick={() => void actions.mintReceipt()} variant="primary" size="md">
-                  {chain.progress.error?.op === "settle" ? "Retry settlement — mint the receipt" : "Mint the receipt"}
+                <GlowButton onClick={() => void actions.mintReceipt()} variant="primary" size="md" disabled={chain.busy}>
+                  {chain.busy ? "Settling…" : chain.progress.error?.op === "settle" ? "Retry settlement — mint the receipt" : "Mint the receipt"}
                 </GlowButton>
-                <p className="font-mono text-[10px] tracking-[0.24em] text-white/35">
+                <p className="font-mono text-[10px] tracking-[0.24em] text-white/50">
                   {chain.progress.error?.op === "settle"
                     ? chain.progress.error.userMessage.toUpperCase()
                     : "SETTLED · RECEIPT MINT PENDING"}
@@ -353,7 +356,7 @@ export default function ResolvePage() {
                 }))}
               />
             ) : (
-              <p className="font-mono text-[11px] tracking-wider text-white/35">
+              <p className="font-mono text-[11px] tracking-wider text-white/50">
                 NO EVIDENCE ON FILE YET — RUN THE RESOLUTION AND WATCH IT ARRIVE.
               </p>
             )}
@@ -372,7 +375,16 @@ export default function ResolvePage() {
           <div className="grid items-center gap-8 sm:grid-cols-[1fr_auto]">
             <div>
               <p className="label-micro">Challenge Window</p>
-              {windowLeft !== null && m?.status === "RESOLVING" ? (
+              {windowClosedEarly ? (
+                <>
+                  <p className="mt-2 font-display text-[clamp(1.5rem,4vw,2.1rem)] font-semibold tracking-tight text-violet-neon">
+                    Window closed early — by rule.
+                  </p>
+                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/50">
+                    ALL DISPUTES SETTLED · QUORUM ATTESTED — THE GUARDS TAKE OVER
+                  </p>
+                </>
+              ) : windowLeft !== null && m?.status === "RESOLVING" ? (
                 <>
                   <p
                     className="tnum mt-2 font-mono text-[clamp(1.7rem,4.5vw,2.4rem)] font-semibold tracking-tight text-violet-neon"

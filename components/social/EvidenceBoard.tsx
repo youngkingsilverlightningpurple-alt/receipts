@@ -113,33 +113,31 @@ function EvidenceCardView({ card }: { card: EvidenceCard }) {
 function AttachSheet({
   open,
   onClose,
-  marketId,
   onAttach,
 }: {
   open: boolean;
   onClose: () => void;
-  marketId: string;
   onAttach: (card: { kind: EvidenceKind; title: string; detail: string; source: string }) => void;
 }) {
   const [over, setOver] = useState(false);
-  const [staging, setStaging] = useState<Array<{ kind: EvidenceKind; title: string; detail: string; source: string; stage: "hashing" | "anchoring" | "done" }>>([]);
+  const [staging, setStaging] = useState<Array<{ id: string; kind: EvidenceKind; title: string; detail: string; source: string; stage: "hashing" | "anchoring" | "done" }>>([]);
   const [url, setUrl] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const addStaged = useCallback((kind: EvidenceKind, title: string, detail: string, source: string) => {
-    const id = `${title}-${Math.random()}`;
-    setStaging((s) => [...s, { kind, title, detail, source, stage: "hashing" }]);
+    // every staged item carries its own id — same-titled files never collide
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    setStaging((s) => [...s, { id, kind, title, detail, source, stage: "hashing" }]);
     window.setTimeout(() => {
-      setStaging((s) => s.map((x) => (x.title === title ? { ...x, stage: "anchoring" } : x)));
+      setStaging((s) => s.map((x) => (x.id === id ? { ...x, stage: "anchoring" } : x)));
     }, 700);
     window.setTimeout(() => {
-      setStaging((s) => s.map((x) => (x.title === title ? { ...x, stage: "done" } : x)));
+      setStaging((s) => s.map((x) => (x.id === id ? { ...x, stage: "done" } : x)));
     }, 1600);
     window.setTimeout(() => {
       onAttach({ kind, title, detail, source });
-      setStaging((s) => s.filter((x) => x.title !== title));
+      setStaging((s) => s.filter((x) => x.id !== id));
     }, 2200);
-    void id;
   }, [onAttach]);
 
   const handleFiles = useCallback(
@@ -188,7 +186,10 @@ function AttachSheet({
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
-          if (e.key === "Enter") inputRef.current?.click();
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault(); // Space must not scroll the sheet
+            inputRef.current?.click();
+          }
         }}
         aria-label="Drop evidence files here"
       >
@@ -248,7 +249,7 @@ function AttachSheet({
       <AnimatePresence>
         {staging.map((s) => (
           <motion.div
-            key={s.title + s.source}
+            key={s.id}
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, filter: "blur(4px)" }}
@@ -319,7 +320,6 @@ export default function EvidenceBoard({
       <AttachSheet
         open={open}
         onClose={() => setOpen(false)}
-        marketId={marketId}
         onAttach={(c) => attachEvidence(marketId, c)}
       />
     </div>
