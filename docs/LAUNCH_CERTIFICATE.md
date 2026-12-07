@@ -11,7 +11,7 @@
 | --- | --- |
 | Repository | https://github.com/youngkingsilverlightningpurple-alt/receipts |
 | Release | https://github.com/youngkingsilverlightningpurple-alt/receipts/releases/tag/v1.0.0 |
-| Tag | `v1.0.0` (annotated, frozen at the certified Gold Master commit `bf0c4cc`) |
+| Tag | `v1.0.0` (annotated, frozen at the certified Gold Master commit `e002065`) |
 | Production | https://receipts-amber.vercel.app |
 | Framework preset | `nextjs` (pinned explicitly in project settings) |
 | Site URL env | `NEXT_PUBLIC_SITE_URL=https://receipts-amber.vercel.app` (production + preview) |
@@ -24,7 +24,7 @@
 | 2 | Build | `next build` exit 0 — 16/16 routes, shared first-load JS 103 kB |
 | 3 | Typecheck | `tsc --noEmit` exit 0 |
 | 4 | Tests | engine suite + adapter suite pass, including the live devnet RPC probe (`solana-core 4.5.0-rc.1`) |
-| 5 | GitHub updated | `main` @ `52fcaf9` pushed; tree non-truncated; README (9,047 B) and `assets/hero.png` (101,789 B) serve from raw |
+| 5 | GitHub updated | `main` @ `cb4034a` pushed; tree non-truncated; README (9,047 B) and `assets/hero.png` (101,789 B) serve from raw |
 | 6 | Release created | HTTP 201, release id 472351015, full notes rendered |
 | 7 | Tag published | `v1.0.0` ref verified on remote |
 | 8 | Vercel deployed | Ready in 44 s; aliased `https://receipts-amber.vercel.app` |
