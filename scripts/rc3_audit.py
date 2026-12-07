@@ -2,7 +2,7 @@
 """RC-3 design-system audit: extract spacing/color/radius/type/motion/icon usage."""
 import re, os, collections, json
 
-ROOT = "/home/z/my-project"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIRS = ["app", "components", "lib"]
 EXT = (".tsx", ".ts", ".css")
 

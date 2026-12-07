@@ -4,6 +4,58 @@ All notable changes to Receipts. This project follows a sprint-based
 history: each phase was an audit-first pass where weaknesses were
 found, fixed and re-verified before the next phase began.
 
+## [1.0.0] — 2026-12-07 · Gold Master (first public release)
+
+Release engineering, not features: the product was frozen, the
+repository was audited for everything a first-time visitor could see,
+and every change below was verified against the running pipeline.
+
+### Found and fixed (with evidence)
+- **`.env` was tracked in git.** It was ignored since RC-3, but it
+  had been committed *before* the ignore rule and tracking survives
+  ignore rules. Its only variable was a dead `DATABASE_URL`
+  (`file:` URL pointing at a local sandbox path, zero references in
+  the codebase). Untracked from the index; `.env.example` documents
+  the five real variables.
+- **`scripts/rc3_audit.py` was dead on every clone.** It hardcoded
+  the original author's sandbox root, so `bun run audit:tokens`
+  audited nothing for anyone else. Root is now derived from the
+  script's own location; verified working from an unrelated working
+  directory (73 files, 17,466 LOC).
+- **Root `SECURITY.md` carried a broken link** (`../../issues` from
+  the repository root resolves outside the repo, and GitHub has no
+  reliable root-relative syntax for app routes — verified against
+  github/markup#1502). The link became plain text; the sentence reads
+  the same and nothing dangles.
+- **`CONTRIBUTING.md` commit examples** said `Fix:` / `Docs:` while
+  the actual history uses conventional commits (`fix:`, `docs:`,
+  `chore:`). Examples now match reality.
+
+### GitHub readiness
+- New: issue templates (bug report, feature proposal) and a pull
+  request template, written in the house voice — Rule Zero, the
+  layering rules and the refund invariant are part of the forms.
+- New: `.nvmrc` (Node 22) and `vercel.json` shipping the three safe
+  hardening headers from `docs/DEPLOYMENT.md` (`X-Content-Type-Options`,
+  `Referrer-Policy`, `Permissions-Policy`). CSP stays documented-only:
+  its `connect-src` must name the RPC origin, and the origin is
+  runtime-configurable — a static CSP could break custom RPC.
+- `package.json` version promoted `0.1.0 → 1.0.0`.
+
+### Verified (evidence, not assumption)
+- `tsc --noEmit` exit 0; engine suite and adapter suite pass,
+  including the live devnet RPC probe (`solana-core 4.5.0-rc.1`).
+- Production build exit 0, 16/16 routes; bundle byte-identical to the
+  pre-release baseline (shared first-load JS 103 kB, landing
+  5.34 kB) — release changes touch zero product bytes.
+- Full production-server route sweep, desktop and mobile, zero
+  console errors, zero page errors (see the release report).
+- Secret scan across all tracked files: no keys, no tokens, no
+  mnemonics; the one pattern hit is the Solana placeholder-address
+  convention (`VaultAddr111…`) in the adapter test suite.
+- Zero duplicate files by content hash; zero TODO/FIXME/debug code
+  in shipped sources.
+
 ## [0.9.0] — 2026-12-07 · RC-3 (god mode polish — the design system becomes law)
 
 Rule Zero held: every claim below was measured on the running

@@ -46,9 +46,9 @@ viewport. If it touches settlement, add a failing-path test to
 
 ## Commit style
 
-Short, imperative, honest: `Fix: negotiation slider no longer submits
-offers on bare Space`, `Docs: wallet architecture diagram`, `Perf:
-gate CSS var writes behind epsilon`.
+Conventional commits, short, imperative, honest: `fix: negotiation
+slider no longer submits offers on bare Space`, `docs: wallet
+architecture diagram`, `perf: gate CSS var writes behind epsilon`.
 
 ## Where to ask
 

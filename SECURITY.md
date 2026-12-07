@@ -12,7 +12,7 @@ content-hashed artifact whose proof recomputes from its content.
 
 ## Reporting a vulnerability
 
-Please open a [GitHub issue](../../issues) describing the behavior,
+Please open a GitHub issue describing the behavior,
 the reproduction path and what you expected. For anything you believe
 should not be public before a fix, mark the issue clearly and keep the
 reproduction minimal.

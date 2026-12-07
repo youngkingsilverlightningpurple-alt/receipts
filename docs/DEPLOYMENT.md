@@ -95,21 +95,24 @@ Rules:
 - Switching adapter or network resets the adapter cache and reloads;
   no UI changes, ever.
 
-## Headers (recommended hardening)
+## Headers (hardening)
 
-Not enforced by this build (deployment-level), recommended for a
-public deploy:
+The three safe headers are **enforced** for Vercel deploys via
+`vercel.json` (`X-Content-Type-Options`, `Referrer-Policy`,
+`Permissions-Policy`). `Content-Security-Policy` is intentionally
+**not** shipped in `vercel.json`: its `connect-src` must name the RPC
+origin, and the adapter layer allows the origin to be configured at
+runtime (the config pill) — a static CSP could break custom RPC.
+Add CSP at the edge once you have decided the allowed origins:
 
 ```
 Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:;
   style-src 'self' 'unsafe-inline'; connect-src 'self' <rpc-origin>
-X-Content-Type-Options: nosniff
-Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: interest-cohort=()
 ```
 
 `blob:` is needed only for the share-card canvas download;
-`unsafe-inline` styles are the current Next/Tailwind reality.
+`unsafe-inline` styles are the current Next/Tailwind reality. On
+non-Vercel hosts, set all four headers yourself (nginx/Caddy config).
 
 ## Health checks
 
