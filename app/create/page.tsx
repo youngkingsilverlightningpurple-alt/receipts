@@ -94,7 +94,7 @@ export default function CreatePage() {
       <motion.div
         initial={{ opacity: 0, y: 30, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.85, delay: 0.2, ease: EASE }}
+        transition={{ duration: 0.8, delay: 0.2, ease: EASE }}
         className="mt-10"
       >
         <GlassCard variant="edge" className="relative overflow-hidden p-6 sm:p-9">
@@ -113,7 +113,7 @@ export default function CreatePage() {
               }
               className="relative grid h-11 w-11 place-items-center rounded-full"
               style={{
-                background: "radial-gradient(circle at 32% 28%, #c9baff, #7c5cff 52%, #4d33c8)",
+                background: "radial-gradient(circle at 32% 28%, #c9baff, #7c5cff 52%, #5a3fe0)",
                 boxShadow:
                   "0 0 0 1px rgba(167,139,250,0.5), 0 0 30px 4px rgba(124,92,255,0.45)",
               }}
@@ -124,7 +124,7 @@ export default function CreatePage() {
               <p className="font-mono text-[10px] tracking-[0.3em] text-white/50">
                 TRUTH ENGINE
               </p>
-              <p className="font-display text-[14px] font-medium text-white/85">
+              <p className="font-display text-[14px] font-medium text-white/88">
                 {stage === "idle"
                   ? "Listening."
                   : stage === "reading"
@@ -148,13 +148,13 @@ export default function CreatePage() {
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "forge-error" : undefined}
               placeholder={DEMO.argument}
-              className="w-full resize-none rounded-2xl bg-white/[0.04] px-5 py-4 font-display text-[18px] leading-relaxed tracking-tight text-white placeholder:text-white/30 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] transition-all duration-500 focus:bg-white/[0.06] focus:shadow-[inset_0_0_0_1px_rgba(167,139,250,0.55)] focus:outline-none disabled:opacity-70 sm:text-[20px]"
+              className="w-full resize-none rounded-2xl bg-white/[0.04] px-5 py-4 font-display text-[18px] leading-relaxed tracking-tight text-white placeholder:text-white/25 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] transition-all duration-500 focus:bg-white/[0.06] focus:shadow-[inset_0_0_0_1px_rgba(167,139,250,0.55)] focus:outline-none disabled:opacity-70 sm:text-[20px]"
             />
             {error && (
               <p
                 id="forge-error"
                 role="status"
-                className="mt-3 font-mono text-[10px] tracking-[0.18em] text-danger-soft"
+                className="mt-3 font-mono text-[10px] tracking-[0.22em] text-danger-soft"
               >
                 {error.toUpperCase()}
               </p>
@@ -170,7 +170,7 @@ export default function CreatePage() {
                       if (error) setError(null);
                     }}
                     disabled={stage !== "idle"}
-                    className="rounded-full bg-white/[0.045] px-3.5 py-1.5 font-mono text-[10px] tracking-wider text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white/85 disabled:opacity-50"
+                    className="rounded-full bg-white/[0.045] px-3.5 py-1.5 font-mono text-[10px] tracking-wider text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white/88 disabled:opacity-50"
                   >
                     {x}
                   </button>
@@ -179,7 +179,7 @@ export default function CreatePage() {
               <div className="flex items-center gap-4">
                 {input.trim().length > 200 && (
                   <span
-                    className={`tnum font-mono text-[10px] tracking-[0.18em] ${
+                    className={`tnum font-mono text-[10px] tracking-[0.22em] ${
                       input.trim().length > MAX_ARGUMENT_LENGTH - 40 ? "text-danger-soft/90" : "text-white/50"
                     }`}
                     aria-hidden
@@ -234,14 +234,14 @@ export default function CreatePage() {
                         className="mt-6 rounded-2xl bg-white/[0.035] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
                       >
                         <p className="label-micro">Resolution Rules · Generated</p>
-                        <p className="mt-3 text-[14px] leading-relaxed text-white/70">
+                        <p className="mt-3 text-[14px] leading-relaxed text-white/75">
                           {market?.rules ?? DEMO.resolutionRule}
                         </p>
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
                           <span className="font-mono text-[11px] tracking-wider text-white/50">
                             Market minted ·{" "}
                             <span className="text-violet-neon">
-                              RECEIPT Nº {market?.no ?? DEMO.no}
+                              <span className="whitespace-nowrap">RECEIPT Nº {market?.no ?? DEMO.no}</span>
                             </span>
                           </span>
                           <ResolutionStamp text="MARKET CREATED" tone="violet" delay={0.9} />
@@ -249,7 +249,7 @@ export default function CreatePage() {
 
                         {/* ── Phase 3 · on-chain anchor fact (same language) ── */}
                         {chain.isLiveChain && (
-                          <div className="mt-4 border-t border-dashed border-white/10 pt-4 font-mono text-[10px] tracking-[0.2em]">
+                          <div className="mt-4 border-t border-dashed border-white/10 pt-4 font-mono text-[10px] tracking-[0.22em]">
                             {anchorFailed ? (
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <span className="text-danger-soft/90">
@@ -259,7 +259,7 @@ export default function CreatePage() {
                                   type="button"
                                   onClick={() => void actions.retryChain()}
                                   disabled={chain.busy}
-                                  className="rounded-full bg-white/[0.06] px-3.5 py-1.5 text-[10px] tracking-[0.24em] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
+                                  className="rounded-full bg-white/[0.06] px-3.5 py-1.5 text-[10px] tracking-[0.22em] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
                                 >
                                   {chain.busy ? "ANCHORING…" : "RETRY ANCHOR"}
                                 </button>
@@ -283,7 +283,7 @@ export default function CreatePage() {
                         transition={{ duration: 0.7, delay: 1.25, ease: EASE }}
                         className="mt-7 flex flex-wrap items-center justify-between gap-4"
                       >
-                        <p className="font-display text-[15px] font-medium text-white/85">
+                        <p className="font-display text-[15px] font-medium text-white/88">
                           {market
                             ? `${market.participants[0].name} and ${market.participants[1].name} summoned to the arena.`
                             : "Both sides summoned to the arena."}
@@ -301,7 +301,7 @@ export default function CreatePage() {
           </AnimatePresence>
         </GlassCard>
 
-        <p className="mt-6 text-center font-mono text-[10px] tracking-[0.26em] text-white/50">
+        <p className="mt-6 text-center font-mono text-[10px] tracking-[0.3em] text-white/50">
           OR BROWSE{" "}
           <Link href="/wall" className="text-violet-neon/80 transition-colors hover:text-violet-neon">
             THE WALL
@@ -329,7 +329,7 @@ function SequenceRow({
       initial={{ opacity: 0, x: -10 }}
       animate={show ? { opacity: 1, x: 0 } : {}}
       transition={{ duration: 0.5, delay, ease: EASE }}
-      className="flex items-center gap-3 text-white/65"
+      className="flex items-center gap-3 text-white/60"
     >
       <span
         className={`grid h-4 w-4 place-items-center rounded-full ${

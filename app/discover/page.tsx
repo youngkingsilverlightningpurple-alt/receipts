@@ -50,7 +50,7 @@ export default function DiscoverPage() {
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.75, ease: EASE }}
+        transition={{ duration: 0.7, ease: EASE }}
         className="flex flex-wrap items-end justify-between gap-4"
       >
         <div>
@@ -58,7 +58,7 @@ export default function DiscoverPage() {
           <h1 className="mt-4 font-display text-[clamp(2rem,6vw,3.4rem)] font-semibold tracking-[-0.02em] text-white">
             Find your fight.
           </h1>
-          <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/55">
+          <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/60">
             {live} markets live right now. Someone, somewhere, is about to be proven wrong.
           </p>
         </div>
@@ -66,7 +66,7 @@ export default function DiscoverPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.3 }}
-          className="flex items-center gap-2.5 font-mono text-[10px] tracking-[0.24em] text-white/50"
+          className="flex items-center gap-2.5 font-mono text-[10px] tracking-[0.22em] text-white/50"
         >
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-neon opacity-50" />

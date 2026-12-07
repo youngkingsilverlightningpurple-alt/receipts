@@ -45,7 +45,7 @@ export default function ActivityToasts() {
               initial={{ opacity: 0, y: 24, scale: 0.94, filter: "blur(6px)" }}
               animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
               exit={{ opacity: 0, y: 10, scale: 0.96, filter: "blur(4px)", transition: { duration: 0.3 } }}
-              transition={{ duration: 0.55, ease: EASE }}
+              transition={{ duration: 0.6, ease: EASE }}
               className="pointer-events-auto w-full max-w-[340px] sm:w-[340px]"
             >
               <div
@@ -62,7 +62,7 @@ export default function ActivityToasts() {
                   <ic.el className={`h-4 w-4 ${ic.tint}`} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium leading-snug text-white/90">
+                  <span className="block truncate text-[13px] font-medium leading-snug text-white/88">
                     {ev.lead}
                   </span>
                   {ev.marketId ? (
@@ -78,14 +78,14 @@ export default function ActivityToasts() {
                   )}
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
-                  <span className="flex items-center gap-1 font-mono text-[9px] tracking-[0.14em] text-white/50">
+                  <span className="flex items-center gap-1 font-mono text-[9px] tracking-[0.16em] text-white/50">
                     <IconClock className="h-3 w-3" />
                     {age === 0 ? "now" : `${age}s`}
                   </span>
                   <button
                     type="button"
                     onClick={() => dismissToast(ev.id)}
-                    className="-m-1.5 rounded-md p-2.5 text-white/45 transition-colors duration-300 hover:text-white/70"
+                    className="-m-1.5 rounded-md p-2.5 text-white/35 transition-colors duration-300 hover:text-white/75"
                     aria-label="Dismiss notification"
                   >
                     <IconXSmall className="h-3 w-3" />
@@ -113,8 +113,8 @@ export function ActivityTicker({ className = "" }: { className?: string }) {
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.45, ease: EASE }}
-        className={`flex items-center gap-2 font-mono text-[10px] tracking-[0.12em] text-white/50 ${className}`}
+        transition={{ duration: 0.5, ease: EASE }}
+        className={`flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] text-white/50 ${className}`}
       >
         <ic.el className={`h-3.5 w-3.5 ${ic.tint}`} />
         <span className="truncate">{last.lead}</span>

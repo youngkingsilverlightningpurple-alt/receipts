@@ -113,7 +113,7 @@ export const Avatar = memo(function Avatar({
   return (
     <span
       aria-hidden
-      className={`${s.box} relative shrink-0 select-none overflow-hidden rounded-full ${className}`}
+      className={`${s.box} relative inline-flex shrink-0 select-none overflow-hidden rounded-full ${className}`}
       style={{
         background: `linear-gradient(150deg, ${c1.replace(/0\.\d+\)/, "0.16)")}, rgba(8,7,12,0.9))`,
         boxShadow: glow
@@ -152,13 +152,13 @@ export function AvatarStack({
   return (
     <span className="flex items-center">
       {shown.map((p, i) => (
-        <span key={p.handle + i} className={i > 0 ? "-ml-2" : ""}>
+        <span key={p.handle + i} className={`inline-flex ${i > 0 ? "-ml-2" : ""}`}>
           <Avatar handle={p.handle} name={p.name} size={size} />
         </span>
       ))}
       {overflow > 0 && (
         <span
-          className={`-ml-2 grid place-items-center rounded-full font-mono text-[9px] text-white/60 ${SIZES[size].box}`}
+          className={`-ml-2 inline-flex items-center justify-center rounded-full font-mono text-[9px] text-white/60 ${SIZES[size].box}`}
           style={{
             background: "rgba(255,255,255,0.06)",
             boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.14)",

@@ -27,7 +27,7 @@ export function SearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="min-w-0 flex-1 bg-transparent px-3 font-sans text-[14px] text-white placeholder:text-white/30 focus:outline-none"
+        className="min-w-0 flex-1 bg-transparent px-3 font-sans text-[14px] text-white placeholder:text-white/25 focus:outline-none"
         aria-label="Search the floor"
       />
       {value && (
@@ -67,7 +67,7 @@ export function SortTabs({ value, onChange }: { value: SortKey; onChange: (v: So
             type="button"
             aria-pressed={active}
             onClick={() => onChange(s.key)}
-            className="relative rounded-full px-4 py-2 font-mono text-[10px] tracking-[0.2em] uppercase transition-all duration-400"
+            className="relative rounded-full px-4 py-2 font-mono text-[10px] tracking-[0.22em] uppercase transition-all duration-400"
           >
             {active && (
               <motion.span
@@ -105,10 +105,10 @@ export function CategoryChips({
             type="button"
             onClick={() => onChange(c)}
             aria-pressed={active}
-            className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.18em] uppercase transition-all duration-400 ${
+            className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.22em] uppercase transition-all duration-400 ${
               active
                 ? "bg-violet-electric/20 text-violet-neon shadow-[inset_0_0_0_1px_rgba(167,139,250,0.45)]"
-                : "bg-white/[0.03] text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:text-white/80"
+                : "bg-white/[0.03] text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:text-white/75"
             }`}
           >
             {c === "All" ? "All" : c}

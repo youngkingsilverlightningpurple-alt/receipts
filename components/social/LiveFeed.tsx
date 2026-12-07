@@ -68,7 +68,7 @@ export function FeedGrid({
             layoutId={`feed-${m.id}`}
             initial={{ opacity: 0, scale: 0.92, y: 24, filter: "blur(8px)" }}
             animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, scale: 0.94, filter: "blur(6px)", transition: { duration: 0.35 } }}
+            exit={{ opacity: 0, scale: 0.94, filter: "blur(6px)", transition: { duration: 0.4 } }}
             transition={{ duration: 0.7, ease: EASE }}
           >
             <FeedCard m={m} now={now} />
@@ -187,7 +187,7 @@ export function LiveFeedSection() {
         {COUNTERS.map((c) => (
           <div key={c.key}>
             <div className="h-[1.9rem]">
-              {world ? <StatValue kind={c.key} world={world} now={now} /> : <span className="font-display text-[1.5rem] text-white/20">—</span>}
+              {world ? <StatValue kind={c.key} world={world} now={now} /> : <span className="font-display text-[1.5rem] text-white/25">—</span>}
             </div>
             <p className="label-micro mt-1.5 text-white/50">{c.label}</p>
           </div>

@@ -55,7 +55,7 @@ function AccuracyRing({ pct, size = 116 }: { pct: number; size?: number }) {
       </svg>
       <span className="absolute text-center">
         <span className="tnum block font-display text-[26px] font-semibold leading-none text-white">{pct}%</span>
-        <span className="mt-1 block font-mono text-[8px] tracking-[0.3em] text-white/50">ACCURACY</span>
+        <span className="mt-1 block font-mono text-[9px] tracking-[0.3em] text-white/50">ACCURACY</span>
       </span>
     </span>
   );
@@ -173,7 +173,7 @@ export default function ProfilePage() {
   if (!hydrated)
     return (
       <div className="mx-auto max-w-6xl px-5 pb-16 pt-28 sm:px-8 sm:pt-36" aria-hidden>
-        <div className="h-[280px] animate-pulse rounded-[30px] bg-white/[0.025]" />
+        <div className="h-[280px] animate-pulse rounded-[28px] bg-white/[0.025]" />
         <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-[110px] animate-pulse rounded-2xl bg-white/[0.02]" />
@@ -210,7 +210,7 @@ export default function ProfilePage() {
         initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: EASE }}
-        className="glass-deep edge-glow relative overflow-hidden rounded-[30px] px-6 py-8 sm:px-10"
+        className="glass-deep edge-glow relative overflow-hidden rounded-[28px] px-6 py-8 sm:px-10"
       >
         <span
           className="pointer-events-none absolute inset-0"
@@ -231,8 +231,8 @@ export default function ProfilePage() {
                   ))}
                 </span>
               </div>
-              <p className="mt-1 font-mono text-[12px] tracking-[0.1em] text-violet-neon/85">{profile.handle}</p>
-              <p className="mt-3 max-w-md text-[14px] leading-relaxed text-white/55">{profile.bio}</p>
+              <p className="mt-1 font-mono text-[12px] tracking-[0.16em] text-violet-neon/85">{profile.handle}</p>
+              <p className="mt-3 max-w-md text-[14px] leading-relaxed text-white/60">{profile.bio}</p>
 
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-[0.16em] text-white/50">
                 <span className="flex items-center gap-2">
@@ -359,7 +359,7 @@ export default function ProfilePage() {
                     <p className="mt-3 line-clamp-2 font-display text-[15px] font-medium leading-snug tracking-tight text-white/88">“{m.argument}”</p>
                     <div className="rule-dashed mt-3.5 flex items-center justify-between pt-3">
                       <AvatarStack people={m.participants.map((p) => ({ handle: p.handle, name: p.name }))} size="xs" />
-                      <span className="tnum font-mono text-[10px] text-white/55">{fmtSOL(m.poolSOL)} SOL</span>
+                      <span className="tnum font-mono text-[10px] text-white/50">{fmtSOL(m.poolSOL)} SOL</span>
                     </div>
                   </div>
                 </Link>
@@ -418,7 +418,7 @@ export default function ProfilePage() {
               >
                 <Avatar handle={p.handle} name={p.name} size="sm" />
                 <span className="leading-tight">
-                  <span className="block font-display text-[13px] font-medium text-white/85">{p.name}</span>
+                  <span className="block font-display text-[13px] font-medium text-white/88">{p.name}</span>
                   <span className="block font-mono text-[9px] text-white/50">REP {p.reputation} · {compact(p.followers)} FOLLOWERS</span>
                 </span>
               </Link>

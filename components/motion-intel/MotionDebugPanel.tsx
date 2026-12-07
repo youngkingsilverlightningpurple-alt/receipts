@@ -69,8 +69,8 @@ export default function MotionDebugPanel() {
 
   const Row = ({ k, v, tone }: { k: string; v: string; tone?: string }) => (
     <div className="flex items-baseline justify-between gap-4">
-      <span className="font-mono text-[9px] tracking-[0.18em] text-white/50">{k}</span>
-      <span className={`font-mono text-[11px] ${tone ?? "text-white/80"}`}>{v}</span>
+      <span className="font-mono text-[9px] tracking-[0.22em] text-white/50">{k}</span>
+      <span className={`font-mono text-[11px] ${tone ?? "text-white/75"}`}>{v}</span>
     </div>
   );
 
@@ -88,7 +88,7 @@ export default function MotionDebugPanel() {
             } catch {}
             setOn(false);
           }}
-          className="font-mono text-[9px] tracking-[0.2em] text-white/35 hover:text-white/70"
+          className="font-mono text-[9px] tracking-[0.22em] text-white/35 hover:text-white/75"
           aria-label="Close motion debug panel"
         >
           EXIT
@@ -103,22 +103,22 @@ export default function MotionDebugPanel() {
         <Row k="ATTENTION" v={`(${(continuous.current.attention.x * 100).toFixed(0)}, ${(continuous.current.attention.y * 100).toFixed(0)}) · ${focus.toFixed(2)}`} />
         <Row k="TIMELINE ENERGY" v={(snap.language.motionScale * snap.language.glowStrength).toFixed(2)} />
         <Row k="MOTION INTENSITY" v={c.motionScale.toFixed(2)} />
-        <Row k="FPS" v={fps.toFixed(0)} tone={fps < 45 ? "text-danger-soft" : fps < 55 ? "text-gold-soft" : "text-white/80"} />
+        <Row k="FPS" v={fps.toFixed(0)} tone={fps < 45 ? "text-danger-soft" : fps < 55 ? "text-gold-soft" : "text-white/75"} />
         <Row k="NETWORK" v={snap.networkActivity.toFixed(2)} />
         <Row k="URGENCY" v={snap.urgency.toFixed(2)} />
       </div>
 
       <div className="rule-dashed mt-3 pt-3">
-        <p className="font-mono text-[9px] tracking-[0.24em] text-white/35">SWITCH EMOTIONAL STATE</p>
+        <p className="font-mono text-[9px] tracking-[0.22em] text-white/35">SWITCH EMOTIONAL STATE</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {EMOTIONS.map((e) => (
             <button
               key={e}
               onClick={() => setOverride(override === e ? null : e)}
-              className={`rounded-full px-2 py-1 font-mono text-[9px] tracking-[0.14em] uppercase transition-colors duration-300 ${
+              className={`rounded-full px-2 py-1 font-mono text-[9px] tracking-[0.16em] uppercase transition-colors duration-300 ${
                 override === e
                   ? "bg-violet-electric/30 text-white shadow-[inset_0_0_0_1px_rgba(167,139,250,0.6)]"
-                  : "bg-white/[0.05] text-white/50 hover:text-white/85"
+                  : "bg-white/[0.05] text-white/50 hover:text-white/88"
               }`}
             >
               {e.slice(0, 5)}

@@ -65,7 +65,7 @@ export const ProbabilityMeter = memo(function ProbabilityMeter({
             <RollNumber value={Math.round(p)} className="font-mono text-[13px] font-medium text-violet-neon" />
           </span>
           <span className="flex items-baseline gap-1.5">
-            <RollNumber value={Math.round(100 - p)} className="font-mono text-[13px] font-medium text-white/70" />
+            <RollNumber value={Math.round(100 - p)} className="font-mono text-[13px] font-medium text-white/75" />
             <span className="font-mono text-[9px] tracking-[0.22em] text-white/50">NO</span>
           </span>
         </div>
@@ -140,7 +140,7 @@ export const CountdownChip = memo(function CountdownChip({
 }) {
   if (resolved) {
     return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] text-gold-soft/80">
+      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.22em] text-gold-soft/80">
         <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gold-soft shadow-[0_0_8px_2px_rgba(239,201,138,0.5)]" />
         SETTLED
       </span>
@@ -151,8 +151,8 @@ export const CountdownChip = memo(function CountdownChip({
   const soon = !urgent && left > 0 && left < 1000 * 60 * 60 * 6;
   return (
     <span
-      className={`tnum inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.14em] ${
-        urgent ? "text-danger-soft" : soon ? "text-gold-soft/90" : "text-white/55"
+      className={`tnum inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.16em] ${
+        urgent ? "text-danger-soft" : soon ? "text-gold-soft/90" : "text-white/50"
       }`}
     >
       <span

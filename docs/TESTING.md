@@ -44,13 +44,39 @@ bun run typecheck   # tsc --noEmit — exit 0
 bun run build       # next build — exit 0, 16/16 routes
 ```
 
+### 4 · Design-token audit (`scripts/rc3_audit.py`)
+
+A static sweep of `app/`, `components/` and `lib/` that extracts every
+text-opacity tier, micro-label tracking value, transition duration,
+radius, raw color and icon stroke width, then prints the inventory as
+JSON. It is the regression guard behind the RC-3 ink system: if a
+future change introduces a ninth opacity tier or an off-scale radius,
+this script makes it impossible to miss.
+
+```bash
+bun run audit:tokens   # requires python3; read-only, exits 0
+```
+
+Expected invariants after RC-3 (documented in `app/globals.css`):
+
+- `text-white` opacity tiers: exactly {25, 35, 50, 60, 75, 88} — the
+  informational floor is /50; /35 and /25 never carry information.
+- `tracking-[…em]` micro-label values: exactly {0.16, 0.22, 0.3} plus
+  the one documented display exception (`0.12` on the probability-line
+  numeral).
+- `strokeWidth` inside `components/social/icons.tsx`: 50 × 1.5 with the
+  five documented exceptions (3 × 1.3 inner detail, 2 × 1.4 brand glyph).
+- Obsidian cards carve at one radius: `rounded-[28px]`, skeletons
+  included.
+
 ## How to run everything
 
 ```bash
 bun install
-bun run test        # engine + adapter suites
+bun run test          # engine + adapter suites
 bun run typecheck
 bun run build
+bun run audit:tokens  # design-system inventory (optional, python3)
 ```
 
 Bun runs the `.ts` suites directly. (Node ≥ 22 can run them after

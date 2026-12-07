@@ -13,7 +13,7 @@ export default function NotFound() {
         <h1 className="mx-auto mt-5 max-w-[26ch] font-display text-[clamp(1.5rem,4vw,2.2rem)] font-semibold tracking-tight text-white">
           This page never left a receipt.
         </h1>
-        <p className="mx-auto mt-4 max-w-md text-[14px] leading-relaxed text-white/55">
+        <p className="mx-auto mt-4 max-w-md text-[14px] leading-relaxed text-white/60">
           The argument you&rsquo;re looking for isn&rsquo;t on the floor — but every
           verdict ever reached is, kept permanently on the Wall.
         </p>

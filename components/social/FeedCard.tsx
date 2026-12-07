@@ -61,10 +61,10 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
         {/* header */}
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
-            <span className="rounded-md bg-white/[0.05] px-2 py-1 font-mono text-[9px] tracking-[0.24em] text-white/50">
+            <span className="rounded-md bg-white/[0.05] px-2 py-1 font-mono text-[9px] tracking-[0.22em] text-white/50">
               {m.category.toUpperCase()}
             </span>
-            <span className={`flex items-center gap-1.5 font-mono text-[9px] tracking-[0.24em] uppercase ${st.cls}`}>
+            <span className={`flex items-center gap-1.5 font-mono text-[9px] tracking-[0.22em] uppercase ${st.cls}`}>
               <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
               {st.label}
             </span>
@@ -72,7 +72,7 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
           <span className="flex items-center gap-2.5">
             {hot && <ActivityPulse hot />}
             {settled && m.resolved && (
-              <span className="tnum font-mono text-[9px] tracking-[0.2em] text-gold-soft/70">
+              <span className="tnum font-mono text-[9px] tracking-[0.22em] text-gold-soft/70">
                 Nº {m.resolved.receiptNo}
               </span>
             )}
@@ -80,7 +80,7 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
         </div>
 
         {/* argument */}
-        <p className="mt-3.5 line-clamp-2 font-display text-[17px] font-medium leading-snug tracking-tight text-white/92 transition-colors duration-500 group-hover:text-white">
+        <p className="mt-3.5 line-clamp-2 font-display text-[17px] font-medium leading-snug tracking-tight text-white/88 transition-colors duration-500 group-hover:text-white">
           <span className="text-violet-neon/80">“</span>
           {m.argument}
           <span className="text-violet-neon/80">”</span>
@@ -119,15 +119,15 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
             )}
           </span>
           <span className="flex items-baseline gap-1.5">
-            <span className="tnum font-mono text-[13px] font-medium text-white/85">{fmtSOL(m.poolSOL)}</span>
-            <span className="font-mono text-[9px] tracking-[0.18em] text-white/50">SOL POOL</span>
+            <span className="tnum font-mono text-[13px] font-medium text-white/88">{fmtSOL(m.poolSOL)}</span>
+            <span className="font-mono text-[9px] tracking-[0.22em] text-white/50">SOL POOL</span>
           </span>
         </div>
 
         {/* footer — clock + last breath */}
         <div className="rule-dashed mt-3.5 flex items-center justify-between gap-3 pt-3">
           <CountdownChip endsAt={m.endsAt} now={now} resolved={settled} />
-          <span className="min-w-0 truncate font-mono text-[9px] tracking-[0.14em] text-white/50">
+          <span className="min-w-0 truncate font-mono text-[9px] tracking-[0.16em] text-white/50">
             {recent
               ? `${recent.handle} joined · ${relTime(recent.joinedAt, now)}`
               : `forged ${stampOf(m.createdAt).slice(0, 6).toLowerCase()}`}
@@ -156,10 +156,10 @@ export function InFlightCard({ m, href, tag }: { m: { argument: string; status: 
       >
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
-            <span className="rounded-md bg-violet-electric/20 px-2 py-1 font-mono text-[9px] tracking-[0.24em] text-violet-neon">
+            <span className="rounded-md bg-violet-electric/20 px-2 py-1 font-mono text-[9px] tracking-[0.22em] text-violet-neon">
               {tag}
             </span>
-            <span className="flex items-center gap-1.5 font-mono text-[9px] tracking-[0.24em] uppercase text-violet-neon/90">
+            <span className="flex items-center gap-1.5 font-mono text-[9px] tracking-[0.22em] uppercase text-violet-neon/90">
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-violet-neon shadow-[0_0_8px_2px_rgba(167,139,250,0.6)]" />
               YOUR ARGUMENT
             </span>
@@ -173,7 +173,7 @@ export function InFlightCard({ m, href, tag }: { m: { argument: string; status: 
         </p>
         <Participants participants={m.participants} fmtStake={(n) => n.toFixed(2)} />
         <div className="rule-dashed mt-4 flex items-center justify-between pt-3">
-          <span className="font-mono text-[10px] tracking-[0.18em] text-white/55">
+          <span className="font-mono text-[10px] tracking-[0.22em] text-white/50">
             {m.status === "NEGOTIATING"
               ? "IN THE ARENA — OPEN NOW"
               : m.status === "LOCKED" || m.status === "LIVE"
@@ -182,7 +182,7 @@ export function InFlightCard({ m, href, tag }: { m: { argument: string; status: 
                   ? "SETTLED — RECEIPT MINTED"
                   : m.status.toUpperCase()}
           </span>
-          <span className="font-mono text-[10px] tracking-[0.18em] text-violet-neon/80 transition-colors duration-500 group-hover:text-gold-soft">
+          <span className="font-mono text-[10px] tracking-[0.22em] text-violet-neon/80 transition-colors duration-500 group-hover:text-gold-soft">
             {m.status === "RESOLVED" || m.status === "RECEIPT_GENERATED" ? "VIEW RECEIPT →" : "OPEN →"}
           </span>
         </div>

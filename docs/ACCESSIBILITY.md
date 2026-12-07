@@ -54,11 +54,15 @@ document lists what is implemented, where, and how to verify it.
 
 - Body text is `#f5f5f7` on `#050505` — the strongest pairing OLED
   allows.
-- Muted tiers were tuned to stay AA-legible on black: the
-  `label-micro` family sits at `rgba(255,255,255,0.55)+` with wide
-  tracking; metadata rows at `0.45` are paired with mono uppercase
-  and larger tracking so they remain readable, and primary content
-  never dips below the 0.55 tier.
+- Muted tiers were tuned to stay AA-legible on black. Since RC-3 the
+  ink system has exactly seven tiers (documented in
+  `app/globals.css`): informational text never sits below the
+  `text-white/50` tier — 5.30:1 on `#050505`, above the WCAG AA
+  4.5:1 threshold — and the `text-white/35` and `text-white/25`
+  tiers never carry information (icons, ghost separators only).
+  The `label-micro` family sits exactly on the `/50` floor with wide
+  tracking; metadata rows pair mono uppercase with `0.16em`–`0.3em`
+  tracking so they remain readable at 9–10 px.
 - Volatile numbers use tabular numerals (`.tnum`) — no shimmer
   jitter while counting.
 - Gold (`#efc98a`/`#f7dcab`) and violet (`#a78bfa`/`#c9baff`) inks

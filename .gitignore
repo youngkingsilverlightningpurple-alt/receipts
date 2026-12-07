@@ -1,2 +1,35 @@
-skills/
+# dependencies
 node_modules/
+
+# toolchain
+.next/
+out/
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# package manager — Bun is canonical (see README); npm lockfiles are local-only
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# environment — never commit secrets (.env.example IS tracked)
+.env
+.env.local
+.env.*.local
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# workspace-local artifacts (report exports, tool caches)
+download/
+tool-results/
+skills/

@@ -33,7 +33,7 @@ export default function SiteFooter() {
         >
           <ReceiptGlyph className="h-5 w-5" />
         </span>
-        <p className="font-display text-[15px] font-medium tracking-tight text-white/70">
+        <p className="font-display text-[15px] font-medium tracking-tight text-white/75">
           Every argument leaves a receipt.
         </p>
         <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2" aria-label="Footer">
@@ -41,11 +41,12 @@ export default function SiteFooter() {
             { href: "/discover", label: "DISCOVER" },
             { href: "/wall", label: "THE WALL" },
             { href: "/profile/marabuilds", label: "PROFILES" },
+            { href: "/create", label: "CREATE A RECEIPT" },
           ].map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className="touch-target flex items-center font-mono text-[9px] tracking-[0.3em] text-white/55 transition-colors duration-500 hover:text-violet-neon/80"
+              className="touch-target flex items-center font-mono text-[9px] tracking-[0.3em] text-white/50 transition-colors duration-500 hover:text-violet-neon/80"
             >
               {l.label}
             </Link>
@@ -65,11 +66,11 @@ export default function SiteFooter() {
 
       {/* The room's own confirm — never an OS dialog. What it says is what happens. */}
       <BottomSheet open={confirming} onClose={() => setConfirming(false)} title="Reset demo state">
-        <p className="text-[14px] leading-relaxed text-white/70">
+        <p className="text-[14px] leading-relaxed text-white/75">
           This clears the engine market, the social floor and the wallet session from this browser.
           Every receipt on the Wall is re-seeded; anything you forged goes back to the very first page.
         </p>
-        <p className="mt-3 font-mono text-[10px] tracking-[0.18em] text-white/55">
+        <p className="mt-3 font-mono text-[10px] tracking-[0.22em] text-white/50">
           NO CHAIN STATE IS TOUCHED · THIS CANNOT BE UNDONE
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">

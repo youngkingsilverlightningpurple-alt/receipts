@@ -37,7 +37,7 @@ export default function MarketPage() {
   if (!hydrated)
     return (
       <div className="mx-auto max-w-6xl px-5 pb-16 pt-28 sm:px-8 sm:pt-36" aria-hidden>
-        <div className="h-[300px] animate-pulse rounded-[30px] bg-white/[0.025]" />
+        <div className="h-[300px] animate-pulse rounded-[28px] bg-white/[0.025]" />
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-[220px] animate-pulse rounded-3xl bg-white/[0.02]" />
@@ -78,7 +78,7 @@ export default function MarketPage() {
         initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: EASE }}
-        className="glass-deep edge-glow relative overflow-hidden rounded-[30px] px-6 py-7 sm:px-10 sm:py-9"
+        className="glass-deep edge-glow relative overflow-hidden rounded-[28px] px-6 py-7 sm:px-10 sm:py-9"
       >
         {/* ambient state glow — violet while live, gold when settled */}
         <span
@@ -93,11 +93,11 @@ export default function MarketPage() {
         <div className="relative">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="rounded-md bg-white/[0.06] px-2.5 py-1 font-mono text-[9px] tracking-[0.26em] text-white/55">
+              <span className="rounded-md bg-white/[0.06] px-2.5 py-1 font-mono text-[9px] tracking-[0.3em] text-white/50">
                 {CATEGORY_LABEL(m.category)}
               </span>
               <span
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[9px] tracking-[0.24em] uppercase ${
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[9px] tracking-[0.22em] uppercase ${
                   settled
                     ? "bg-gold-soft/[0.08] text-gold-soft/90"
                     : negotiating
@@ -113,7 +113,7 @@ export default function MarketPage() {
             <div className="flex items-center gap-3">
               <ActivityTicker />
               {settled && m.resolved && (
-                <span className="tnum font-mono text-[10px] tracking-[0.2em] text-gold-soft/80">
+                <span className="tnum font-mono text-[10px] tracking-[0.22em] text-gold-soft/80">
                   RECEIPT Nº {m.resolved.receiptNo}
                 </span>
               )}
@@ -173,15 +173,15 @@ export default function MarketPage() {
                     <Avatar handle={p.handle} name={p.name} size="lg" glow={leading} />
                     <span className="min-w-0 leading-tight">
                       <span className="flex items-center gap-2">
-                        <span className="truncate font-display text-[15px] font-medium text-white/90">{p.name}</span>
+                        <span className="truncate font-display text-[15px] font-medium text-white/88">{p.name}</span>
                         {leading && !settled && (
-                          <span className="flex items-center gap-1 rounded-md bg-gold-soft/10 px-1.5 py-0.5 font-mono text-[8px] tracking-[0.18em] text-gold-soft/90">
+                          <span className="flex items-center gap-1 rounded-md bg-gold-soft/10 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.22em] text-gold-soft/90">
                             <IconFlame className="h-2.5 w-2.5" />
                             LEADING
                           </span>
                         )}
                         {settled && m.resolved?.winnerHandle === p.handle && (
-                          <span className="flex items-center gap-1 rounded-md bg-gold-soft/15 px-1.5 py-0.5 font-mono text-[8px] tracking-[0.18em] text-gold-soft">
+                          <span className="flex items-center gap-1 rounded-md bg-gold-soft/15 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.22em] text-gold-soft">
                             <IconTrophy className="h-2.5 w-2.5" />
                             WAS RIGHT
                           </span>
@@ -194,10 +194,10 @@ export default function MarketPage() {
                     </span>
                   </span>
                   <span className="shrink-0 text-right leading-tight">
-                    <span className={`block rounded-md px-2 py-0.5 font-mono text-[9px] tracking-[0.18em] ${p.side === "YES" ? "bg-violet-electric/15 text-violet-neon" : "bg-white/[0.07] text-white/55"}`}>
+                    <span className={`block rounded-md px-2 py-0.5 font-mono text-[9px] tracking-[0.22em] ${p.side === "YES" ? "bg-violet-electric/15 text-violet-neon" : "bg-white/[0.07] text-white/50"}`}>
                       {p.side}
                     </span>
-                    <span className="tnum mt-1 block font-mono text-[11px] text-white/70">{fmtSOL(p.stakeSOL)} SOL</span>
+                    <span className="tnum mt-1 block font-mono text-[11px] text-white/75">{fmtSOL(p.stakeSOL)} SOL</span>
                   </span>
                 </Link>
               );
@@ -320,7 +320,7 @@ export default function MarketPage() {
                 <Link href={`/profile/${m.resolved.winnerHandle.replace("@", "")}`} className="flex items-center gap-3 rounded-2xl bg-gold-soft/[0.08] px-4 py-2.5 shadow-[inset_0_0_0_1px_rgba(239,201,138,0.3)] transition-transform duration-500 hover:-translate-y-0.5">
                   <Avatar handle={m.resolved.winnerHandle} name={m.resolved.winnerName ?? ""} size="sm" />
                   <span className="leading-tight">
-                    <span className="block font-mono text-[9px] tracking-[0.24em] text-gold-soft/70">WINNER</span>
+                    <span className="block font-mono text-[9px] tracking-[0.22em] text-gold-soft/70">WINNER</span>
                     <span className="block font-display text-[14px] font-medium text-gold-soft">
                       {m.resolved.winnerName} · {m.resolved.payoutLabel}
                     </span>
@@ -331,7 +331,7 @@ export default function MarketPage() {
                 <Link href={`/profile/${m.resolved.loserHandle.replace("@", "")}`} className="flex items-center gap-3 rounded-2xl bg-white/[0.03] px-4 py-2.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-transform duration-500 hover:-translate-y-0.5">
                   <Avatar handle={m.resolved.loserHandle} name={m.resolved.loserName ?? ""} size="sm" />
                   <span className="leading-tight">
-                    <span className="block font-mono text-[9px] tracking-[0.24em] text-white/50">PAID THE TRUTH TAX</span>
+                    <span className="block font-mono text-[9px] tracking-[0.22em] text-white/50">PAID THE TRUTH TAX</span>
                     <span className="block font-display text-[14px] font-medium text-white/75">
                       {m.resolved.loserName} · RESPECT EARNED
                     </span>
@@ -392,7 +392,7 @@ export default function MarketPage() {
         transition={{ duration: 0.8, ease: EASE }}
         className="mt-16 text-center"
       >
-        <p className="font-display text-[clamp(1.3rem,3.5vw,1.9rem)] font-medium tracking-tight text-white/70">
+        <p className="font-display text-[clamp(1.3rem,3.5vw,1.9rem)] font-medium tracking-tight text-white/75">
           Have a position? The floor is open.
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-4">
@@ -459,7 +459,7 @@ function JoinSheet({
   const [side, setSide] = useState<"YES" | "NO">("YES");
   return (
     <BottomSheet open={open} onClose={onClose} title="Enter the pool">
-      <p className="font-display text-[16px] font-medium leading-snug tracking-tight text-white/90">
+      <p className="font-display text-[16px] font-medium leading-snug tracking-tight text-white/88">
         “{argument}”
       </p>
       <div className="mt-4 flex items-center gap-5 font-mono text-[10px] tracking-[0.16em] text-white/50">
@@ -490,7 +490,7 @@ function JoinSheet({
               <span className={`font-display text-[22px] font-semibold ${active ? (s === "YES" ? "text-violet-neon" : "text-white") : "text-white/50"}`}>
                 {s}
               </span>
-              <span className="mt-1 block font-mono text-[9px] tracking-[0.2em] text-white/50">
+              <span className="mt-1 block font-mono text-[9px] tracking-[0.22em] text-white/50">
                 {s === "YES" ? `${Math.round(yesProb)}% TODAY` : `${100 - Math.round(yesProb)}% TODAY`}
               </span>
             </button>
@@ -499,11 +499,11 @@ function JoinSheet({
       </div>
 
       <div className="mt-5 rounded-2xl bg-white/[0.02] px-4 py-3.5" style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.18em] text-white/50">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.22em] text-white/50">
           <span>DEMO STAKE</span>
           <span className="tnum text-white/75">0.10 SOL</span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.18em] text-white/50">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.22em] text-white/50">
           <span>SETTLEMENT</span>
           <span className="text-right text-white/75">COMMITMENT VAULT · REFUND INVARIANT</span>
         </div>

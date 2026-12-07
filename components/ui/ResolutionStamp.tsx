@@ -35,7 +35,7 @@ export default function ResolutionStamp({
     <motion.span
       initial={{ opacity: 0, scale: 1.5, rotate: -14, filter: "blur(8px)" }}
       animate={{ opacity: 1, scale: 1, rotate: -7, filter: "blur(0px)" }}
-      transition={{ delay, duration: 0.55, ease: EASE }}
+      transition={{ delay, duration: 0.6, ease: EASE }}
       className={`inline-grid select-none place-items-center rounded-[10px] px-4 py-2.5 ${className}`}
       style={{
         border: `1.5px solid ${c.border}`,
@@ -50,7 +50,7 @@ export default function ResolutionStamp({
         style={{ border: `1px solid ${c.inner}` }}
       >
         <span
-          className="font-mono text-[12px] font-semibold tracking-[0.34em]"
+          className="font-mono text-[12px] font-semibold tracking-[0.3em]"
           style={{ color: c.text }}
         >
           {text}

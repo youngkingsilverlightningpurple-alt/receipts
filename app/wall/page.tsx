@@ -78,14 +78,14 @@ export default function WallPage() {
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.75, ease: EASE }}
+        transition={{ duration: 0.7, ease: EASE }}
         className="text-center"
       >
         <p className="label-micro">The Gallery · Museum of Settled Arguments</p>
         <h1 className="mx-auto mt-4 font-display text-[clamp(2rem,6vw,3.4rem)] font-semibold tracking-[-0.02em] text-white">
           The Receipt Wall.
         </h1>
-        <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-white/55">
+        <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-white/60">
           Every verdict, kept. Who was right, forever on the record.
         </p>
       </motion.div>
@@ -170,7 +170,7 @@ export default function WallPage() {
         transition={{ duration: 0.9, ease: EASE }}
         className="mt-16 text-center"
       >
-        <p className="font-display text-[clamp(1.3rem,3.5vw,1.9rem)] font-medium tracking-tight text-white/70">
+        <p className="font-display text-[clamp(1.3rem,3.5vw,1.9rem)] font-medium tracking-tight text-white/75">
           The internet's memory.
         </p>
         <p className="mt-3 font-mono text-[10px] tracking-[0.3em] text-white/50">

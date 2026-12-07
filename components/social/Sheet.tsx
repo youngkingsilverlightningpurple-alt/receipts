@@ -108,7 +108,7 @@ export function BottomSheet({
             }}
             initial={{ y: "100%", opacity: 0.6, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: "100%", opacity: 0.4, transition: { duration: 0.28, ease: EASE } }}
+            exit={{ y: "100%", opacity: 0.4, transition: { duration: 0.3, ease: EASE } }}
             transition={{ type: "spring", stiffness: 320, damping: 34 }}
             className={`glass-deep relative z-10 w-full ${maxWidth} rounded-t-[28px] px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-3 overscroll-contain sm:rounded-[28px] sm:pb-6`}
             ref={panelRef}
@@ -193,7 +193,7 @@ export function EmptyState({
         <span className="absolute left-1/2 top-[120px] h-24 w-64 -translate-x-1/2 rounded-full bg-violet-electric/[0.07] blur-2xl" />
       </div>
 
-      <p className="relative mt-14 font-display text-[19px] font-medium tracking-tight text-white/90">{title}</p>
+      <p className="relative mt-14 font-display text-[19px] font-medium tracking-tight text-white/88">{title}</p>
       <p className="relative mx-auto mt-2.5 max-w-[30ch] text-[13px] leading-relaxed text-white/50">{body}</p>
       {action && <div className="relative mt-7 flex justify-center">{action}</div>}
     </motion.div>

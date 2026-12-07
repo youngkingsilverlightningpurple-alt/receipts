@@ -38,7 +38,7 @@ export default function EvidenceTimeline({
             data-tl-state={i === entries.length - 1 ? "current" : "done"}
             initial={{ opacity: 0, x: -12, filter: "blur(4px)" }}
             animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.55, ease: EASE }}
+            transition={{ duration: 0.6, ease: EASE }}
             className="relative flex gap-5 pl-0"
           >
             <span className="relative z-10 mt-1 grid h-[15px] w-[15px] shrink-0 place-items-center">
@@ -58,14 +58,14 @@ export default function EvidenceTimeline({
                 <span className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                   {e.time}
                 </span>
-                <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[9px] tracking-[0.18em] text-white/55">
+                <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[9px] tracking-[0.22em] text-white/50">
                   {e.source}
                 </span>
               </div>
-              <p className="mt-1.5 font-display text-[15px] font-medium tracking-tight text-white/90">
+              <p className="mt-1.5 font-display text-[15px] font-medium tracking-tight text-white/88">
                 {e.title}
               </p>
-              <p className="mt-1 text-[13px] leading-relaxed text-white/55">{e.detail}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-white/60">{e.detail}</p>
             </div>
           </motion.li>
         ))}

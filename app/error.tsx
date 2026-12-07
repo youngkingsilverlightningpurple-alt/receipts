@@ -28,7 +28,7 @@ export default function RouteError({
         <h1 className="mx-auto mt-5 max-w-[26ch] font-display text-[clamp(1.5rem,4vw,2.2rem)] font-semibold tracking-tight text-white">
           Something here argued with itself.
         </h1>
-        <p className="mx-auto mt-4 max-w-md text-[14px] leading-relaxed text-white/55">
+        <p className="mx-auto mt-4 max-w-md text-[14px] leading-relaxed text-white/60">
           That path hit an unexpected state — nothing was lost. The market on
           screen is untouched; try this section again, or step back to the floor.
         </p>

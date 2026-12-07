@@ -203,10 +203,10 @@ export default function ShareReceipt({
             <IconShare className="h-4.5 w-4.5 text-violet-neon" />
           </span>
           <div>
-            <p className="font-display text-[16px] font-medium tracking-tight text-white/90">
+            <p className="font-display text-[16px] font-medium tracking-tight text-white/88">
               Make it social currency.
             </p>
-            <p className="mt-0.5 font-mono text-[9px] tracking-[0.26em] text-white/50">
+            <p className="mt-0.5 font-mono text-[9px] tracking-[0.3em] text-white/50">
               SHARE THE RECEIPT · LET THE INTERNET REMEMBER
             </p>
           </div>
@@ -217,7 +217,7 @@ export default function ShareReceipt({
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="font-mono text-[9px] tracking-[0.26em] text-gold-soft/90"
+              className="font-mono text-[9px] tracking-[0.3em] text-gold-soft/90"
             >
               RENDERING SHARE CARD…
             </motion.span>
@@ -254,11 +254,11 @@ export default function ShareReceipt({
       </motion.div>
 
       <div className="rule-dashed mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4">
-        <span className="flex min-w-0 items-center gap-2 font-mono text-[10px] tracking-[0.18em] text-white/50">
+        <span className="flex min-w-0 items-center gap-2 font-mono text-[10px] tracking-[0.22em] text-white/50">
           <IconCopy className="h-3.5 w-3.5" />
           <span className="tnum truncate">{shareUrl}</span>
         </span>
-        <span className="font-mono text-[9px] tracking-[0.26em] text-white/50">
+        <span className="font-mono text-[9px] tracking-[0.3em] text-white/50">
           1200×630 CARD · PROOF INCLUDED
         </span>
       </div>

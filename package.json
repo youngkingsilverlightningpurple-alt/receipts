@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "bun scripts/engine-test.ts && bun scripts/phase3-test.mts",
     "test:engine": "bun scripts/engine-test.ts",
-    "test:adapter": "bun scripts/phase3-test.mts"
+    "test:adapter": "bun scripts/phase3-test.mts",
+    "audit:tokens": "python3 scripts/rc3_audit.py"
   },
   "dependencies": {
     "@solana/web3.js": "^1.99.0",

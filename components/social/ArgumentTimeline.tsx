@@ -29,7 +29,7 @@ function toneOfNode(n: TimelineNode): { dot: string; text: string; glow: string 
   if (n.key === "RECEIPT" && n.state === "done")
     return { dot: "bg-gold-soft", text: "text-gold-soft", glow: "rgba(239,201,138,0.55)" };
   if (n.state === "current") return { dot: "bg-violet-neon", text: "text-violet-neon", glow: "rgba(167,139,250,0.55)" };
-  if (n.state === "done") return { dot: "bg-white/50", text: "text-white/70", glow: "rgba(255,255,255,0.12)" };
+  if (n.state === "done") return { dot: "bg-white/50", text: "text-white/75", glow: "rgba(255,255,255,0.12)" };
   return { dot: "bg-white/15", text: "text-white/50", glow: "rgba(255,255,255,0.04)" };
 }
 
@@ -102,7 +102,7 @@ export default function ArgumentTimeline({ nodes }: { nodes: TimelineNode[] }) {
                 }}
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <p className={`font-mono text-[10px] tracking-[0.28em] uppercase ${tone.text}`}>
+                  <p className={`font-mono text-[10px] tracking-[0.3em] uppercase ${tone.text}`}>
                     {n.label}
                   </p>
                   <p className="tnum font-mono text-[9px] tracking-[0.16em] text-white/50">
@@ -114,7 +114,7 @@ export default function ArgumentTimeline({ nodes }: { nodes: TimelineNode[] }) {
                 </p>
                 <p className="mt-1 text-[12px] leading-relaxed text-white/60">{n.detail}</p>
                 {n.key === "RECEIPT" && n.state === "done" && (
-                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-soft/[0.08] px-2.5 py-1 font-mono text-[9px] tracking-[0.24em] text-gold-soft/90">
+                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-soft/[0.08] px-2.5 py-1 font-mono text-[9px] tracking-[0.22em] text-gold-soft/90">
                     <IconShieldCheck className="h-3 w-3" />
                     ON-CHAIN · PERMANENT
                   </span>

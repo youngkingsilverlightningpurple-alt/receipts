@@ -1,6 +1,7 @@
 import Link from "next/link";
 import StatusIndicator, { type StatusKind } from "./StatusIndicator";
 import { ReceiptGlyph } from "@/components/social/icons";
+import { Avatar } from "@/components/social/Avatar";
 import type { WallReceipt } from "@/lib/data";
 
 /* ── ReceiptCard ─────────────────────────────────────────────────────
@@ -33,7 +34,7 @@ export default function ReceiptCard({
       >
         {/* header row */}
         <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.24em] text-white/50">
+          <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.22em] text-white/50">
             <ReceiptGlyph className="h-3.5 w-3.5 text-violet-neon/80" />
             Nº {r.no}
           </span>
@@ -41,23 +42,16 @@ export default function ReceiptCard({
         </div>
 
         {/* topic */}
-        <p className="mt-4 font-display text-[17px] font-medium leading-snug tracking-tight text-white/92">
+        <p className="mt-4 font-display text-[17px] font-medium leading-snug tracking-tight text-white/88">
           {r.topic}
         </p>
 
-        {/* participants */}
+        {/* participants — deterministic identity seals, same as every
+            other surface: one handle, one mark, everywhere */}
         <div className="mt-4 flex items-center gap-2">
           {[r.a, r.b].map((p, i) => (
             <span key={i} className="flex items-center gap-2">
-              <span
-                className="grid h-6 w-6 place-items-center rounded-full font-display text-[10px] font-semibold text-white/85"
-                style={{
-                  background: "linear-gradient(150deg, rgba(124,92,255,0.4), rgba(255,255,255,0.08))",
-                  boxShadow: "inset 0 0 0 1px rgba(167,139,250,0.35)",
-                }}
-              >
-                {p.name.charAt(0)}
-              </span>
+              <Avatar handle={p.handle} name={p.name} size="xs" />
               <span className="font-mono text-[10px] text-white/50">{p.handle}</span>
             </span>
           ))}
@@ -107,15 +101,15 @@ export default function ReceiptCard({
             />
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <span className="font-mono text-[9px] tracking-[0.28em] text-white/50">
+            <span className="font-mono text-[9px] tracking-[0.3em] text-white/50">
               {r.date}
             </span>
             {href ? (
-              <span className="font-mono text-[9px] tracking-[0.28em] text-white/50 transition-colors duration-500 group-hover:text-violet-neon/80">
+              <span className="font-mono text-[9px] tracking-[0.3em] text-white/50 transition-colors duration-500 group-hover:text-violet-neon/80">
                 OPEN →
               </span>
             ) : (
-              <span className="font-mono text-[9px] tracking-[0.28em] text-white/50">ARCHIVED</span>
+              <span className="font-mono text-[9px] tracking-[0.3em] text-white/50">ARCHIVED</span>
             )}
           </div>
         </div>

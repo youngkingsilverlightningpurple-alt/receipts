@@ -53,7 +53,7 @@ export default function ProbabilitySlider({
           aria-label={ariaLabel}
         />
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[9px] tracking-[0.2em] text-white/50">
+      <div className="mt-1 flex justify-between font-mono text-[9px] tracking-[0.22em] text-white/50">
         <span>0%</span>
         <span className={tone === "gold" ? "text-gold-soft/70" : "text-violet-neon/70"}>
           YOUR CALL

@@ -49,7 +49,7 @@ export default function Landing() {
           transition={{ duration: 0.7, ease: EASE }}
           className="flex items-center gap-3"
         >
-          <span className="flex items-center gap-2 rounded-full bg-white/[0.05] px-3.5 py-1.5 font-mono text-[10px] tracking-[0.3em] text-white/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
+          <span className="flex items-center gap-2 rounded-full bg-white/[0.05] px-3.5 py-1.5 font-mono text-[10px] tracking-[0.3em] text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
             <span className="h-1.5 w-1.5 rounded-full bg-violet-neon shadow-[0_0_10px_2px_rgba(167,139,250,0.7)]" />
             THE TRUTH ENGINE · BUILT ON SOLANA
           </span>
@@ -170,16 +170,16 @@ export default function Landing() {
             initial={{ opacity: 0, y: 26 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.75, delay: i * 0.12, ease: EASE }}
+            transition={{ duration: 0.7, delay: i * 0.12, ease: EASE }}
             className="glass rounded-3xl p-6"
           >
             <span className="font-mono text-[10px] tracking-[0.3em] text-violet-neon/70">
               {v.k}
             </span>
-            <p className="mt-3 font-display text-[16px] font-medium tracking-tight text-white/90">
+            <p className="mt-3 font-display text-[16px] font-medium tracking-tight text-white/88">
               {v.t}
             </p>
-            <p className="mt-2 text-[13px] leading-relaxed text-white/55">{v.d}</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-white/60">{v.d}</p>
           </motion.div>
         ))}
       </section>

@@ -170,11 +170,11 @@ export default function ReceiptPage() {
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2.5">
                   <ReceiptGlyph className="h-5 w-5 text-violet-neon" />
-                  <span className="font-mono text-[11px] tracking-[0.34em] text-white/60">
-                    RECEIPT Nº {shared.no}
+                  <span className="font-mono text-[11px] tracking-[0.3em] text-white/60">
+                    <span className="whitespace-nowrap">RECEIPT Nº {shared.no}</span>
                   </span>
                 </span>
-                <span className="font-mono text-[9px] tracking-[0.26em] text-white/50">
+                <span className="font-mono text-[9px] tracking-[0.3em] text-white/50">
                   TRUTH ENGINE · SOLANA
                 </span>
               </div>
@@ -209,11 +209,11 @@ export default function ReceiptPage() {
                   {guestPayout ? shared.v : "Refunded — no wrongful payout."}
                 </p>
                 {!guestPayout && shared.v && (
-                  <p className="mt-2 font-mono text-[10px] tracking-[0.2em] text-white/50">{shared.v.toUpperCase()}</p>
+                  <p className="mt-2 font-mono text-[10px] tracking-[0.22em] text-white/50">{shared.v.toUpperCase()}</p>
                 )}
               </div>
 
-              <p className="mt-8 text-center font-mono text-[9px] leading-relaxed tracking-[0.2em] text-white/50">
+              <p className="mt-8 text-center font-mono text-[9px] leading-relaxed tracking-[0.22em] text-white/50">
                 THIS COPY TRAVELED INSIDE THE LINK ITSELF · NO SERVER, NO DATABASE —
                 THE PROOF HASH IS THE ARTIFACT
               </p>
@@ -255,7 +255,7 @@ export default function ReceiptPage() {
           <p className="mx-auto mt-5 max-w-[24ch] font-display text-[clamp(1.5rem,4vw,2.2rem)] font-semibold tracking-tight text-white">
             The receipt mints when truth settles.
           </p>
-          <p className="mx-auto mt-4 max-w-md text-[14px] leading-relaxed text-white/55">
+          <p className="mx-auto mt-4 max-w-md text-[14px] leading-relaxed text-white/60">
             {m
               ? `This market is ${m.status}. The receipt is generated only from a settled resolution — never sooner.`
               : "No market in flight. Forge an argument first."}
@@ -273,7 +273,7 @@ export default function ReceiptPage() {
   if (!receipt) {
     return (
       <div className="mx-auto max-w-3xl px-5 pb-16 pt-28 sm:px-8 sm:pt-32" aria-hidden>
-        <div className="mx-auto h-[520px] max-w-[440px] animate-pulse rounded-[22px] bg-white/[0.025]" />
+        <div className="mx-auto h-[520px] max-w-[440px] animate-pulse rounded-[28px] bg-white/[0.025]" />
       </div>
     ); // pre-hydration skeleton — the artifact never pops in blank
   }
@@ -302,7 +302,7 @@ export default function ReceiptPage() {
           initial={{ opacity: 0, y: 26, rotate: 2.4 }}
           animate={{ opacity: 1, y: 10, rotate: 2.4 }}
           transition={{ duration: 1, delay: 0.55, ease: EASE }}
-          className="absolute inset-x-6 top-4 h-[86%] rounded-[22px]"
+          className="absolute inset-x-6 top-4 h-[86%] rounded-[28px]"
           style={{
             background: "rgba(255,255,255,0.028)",
             border: "1px solid rgba(255,255,255,0.06)",
@@ -337,11 +337,11 @@ export default function ReceiptPage() {
             >
               <span className="flex items-center gap-2.5">
                 <ReceiptGlyph className="h-5 w-5 text-violet-neon" />
-                <span className="font-mono text-[11px] tracking-[0.34em] text-white/60">
-                  RECEIPT Nº {receipt.no}
+                <span className="font-mono text-[11px] tracking-[0.3em] text-white/60">
+                  <span className="whitespace-nowrap">RECEIPT Nº {receipt.no}</span>
                 </span>
               </span>
-              <span className="font-mono text-[9px] tracking-[0.26em] text-white/50">
+              <span className="font-mono text-[9px] tracking-[0.3em] text-white/50">
                 TRUTH ENGINE · SOLANA
               </span>
             </motion.div>
@@ -428,7 +428,7 @@ export default function ReceiptPage() {
                   {/* winner */}
                   <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-gold-soft/[0.06] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(239,201,138,0.28)]">
                     <div>
-                      <p className="font-mono text-[9px] tracking-[0.28em] text-gold-soft/70">WINNER</p>
+                      <p className="font-mono text-[9px] tracking-[0.3em] text-gold-soft/70">WINNER</p>
                       <p className="mt-1 font-display text-[15px] font-medium text-gold-soft">
                         {receipt.outcome.winner.name} <span className="text-white/50">· {receipt.outcome.winner.handle}</span>
                       </p>
@@ -441,12 +441,12 @@ export default function ReceiptPage() {
                   {/* loser — honored, never humiliated */}
                   <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl bg-white/[0.03] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
                     <div>
-                      <p className="font-mono text-[9px] tracking-[0.28em] text-white/50">PAID THE TRUTH TAX</p>
+                      <p className="font-mono text-[9px] tracking-[0.3em] text-white/50">PAID THE TRUTH TAX</p>
                       <p className="mt-1 font-display text-[15px] font-medium text-white/75">
                         {receipt.outcome.loser.name} <span className="text-white/35">· {receipt.outcome.loser.handle}</span>
                       </p>
                     </div>
-                    <p className="font-mono text-[10px] tracking-[0.22em] text-white/55">
+                    <p className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                       RESPECT EARNED.
                     </p>
                   </div>
@@ -456,8 +456,8 @@ export default function ReceiptPage() {
                   {/* refund — the invariant, on the record */}
                   <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-violet-electric/[0.08] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(167,139,250,0.35)]">
                     <div>
-                      <p className="font-mono text-[9px] tracking-[0.28em] text-violet-neon/80">SETTLEMENT</p>
-                      <p className="mt-1 font-display text-[15px] font-medium text-white/85">
+                      <p className="font-mono text-[9px] tracking-[0.3em] text-violet-neon/80">SETTLEMENT</p>
+                      <p className="mt-1 font-display text-[15px] font-medium text-white/88">
                         None — the protocol declined to pay
                       </p>
                     </div>
@@ -467,12 +467,12 @@ export default function ReceiptPage() {
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl bg-white/[0.03] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
                     <div>
-                      <p className="font-mono text-[9px] tracking-[0.28em] text-white/50">BOTH PARTICIPANTS</p>
+                      <p className="font-mono text-[9px] tracking-[0.3em] text-white/50">BOTH PARTICIPANTS</p>
                       <p className="mt-1 font-display text-[15px] font-medium text-white/75">
                         {p0.name} & {p1.name}
                       </p>
                     </div>
-                    <p className="tnum font-mono text-[10px] tracking-[0.22em] text-white/55">
+                    <p className="tnum font-mono text-[10px] tracking-[0.22em] text-white/50">
                       {p0.stakeSOL.toFixed(2)} SOL EACH · RETURNED
                     </p>
                   </div>
@@ -486,7 +486,7 @@ export default function ReceiptPage() {
                 ) : (
                   <ResolutionStamp text="REFUNDED" tone="violet" delay={2.0} />
                 )}
-                <span className="font-mono text-[9px] tracking-[0.26em] text-white/50">
+                <span className="font-mono text-[9px] tracking-[0.3em] text-white/50">
                   IMMUTABLE · PERMANENT
                 </span>
               </div>
@@ -497,7 +497,7 @@ export default function ReceiptPage() {
                   type="button"
                   onClick={() => void actions.verifyProof()}
                   disabled={chain.proof.checking}
-                  className="rounded-full bg-white/[0.05] px-4 py-2 font-mono text-[10px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white disabled:opacity-60"
+                  className="rounded-full bg-white/[0.05] px-4 py-2 font-mono text-[10px] tracking-[0.22em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white disabled:opacity-60"
                 >
                   {chain.proof.checking ? "VERIFYING…" : proofCheck ? "RE-VERIFY" : rc && rc.network !== "development" ? "VERIFY PROOF ON-CHAIN" : "VERIFY PROOF"}
                 </button>
@@ -603,7 +603,7 @@ export default function ReceiptPage() {
             Forge a new argument
           </GlowButton>
         </div>
-        <p className="text-center font-mono text-[10px] tracking-[0.28em] text-white/50">
+        <p className="text-center font-mono text-[10px] tracking-[0.3em] text-white/50">
           RECEIPTS ARE PERMANENT. ARGUMENTS ARE NOT.
         </p>
       </motion.div>

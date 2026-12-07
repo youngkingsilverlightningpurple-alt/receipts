@@ -60,6 +60,27 @@ body {
 
 /* ── Component primitives ─────────────────────────────────────────── */
 @layer components {
+  /* ── RC-3 · canonical ink tiers ──────────────────────────────────────
+     Text on obsidian uses exactly seven brightness tiers. Nothing else
+     ships. The informational floor is /50 (5.30:1 on #050505, WCAG AA);
+     /35 and /25 never carry information — they are icon and ghost tiers.
+       text-white    brand wordmark, hover states, hero numerals
+       text-white/88 headings, card titles, names, data emphasis
+       text-white/75 strong body, numeric values, quoted content
+       text-white/60 body copy, sub-headings under H1s
+       text-white/50 muted meta, chips, timestamps, labels (AA floor)
+       text-white/35 faint icons, disabled glyphs (non-informational)
+       text-white/25 ghost arrows, separators (non-informational)
+     Micro-label tracking is one of three values:
+       tracking-[0.16em] inline metadata in dense rows
+       tracking-[0.22em] data labels, chips, tags
+       tracking-[0.3em]  kickers, standalone section labels
+     (+ display exceptions: negative heading tracking, the 0.12em
+      probability-line numeral). Transition durations live on the scale
+      {0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.1 1.4}s; ambient loops may use the
+      Motion Intelligence bases (1.2 / 1.6 / 2.2s). Obsidian cards carve
+      at a single radius: rounded-[28px] (streak: skeletons included). */
+
   /* Floating glass surface */
   .glass {
     background: linear-gradient(
@@ -114,13 +135,15 @@ body {
     pointer-events: none;
   }
 
-  /* Micro labels — mono, spaced, quiet (AA-legible on OLED black) */
+  /* Micro labels — mono, spaced, quiet. Sits on the /50 informational
+     floor (5.30:1 on #050505, WCAG AA) so kickers never whisper lies
+     about legibility. */
   .label-micro {
     font-family: var(--font-mono);
     font-size: 10px;
-    letter-spacing: 0.32em;
+    letter-spacing: 0.3em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.5);
   }
 
   /* Skip link — invisible until keyboard focus asks for it */
@@ -220,9 +243,12 @@ body {
 
   /* ── The two CTA inks — one source of truth, zero drift ──────────────
      Every gradient action in the product pulls from here. Changing the
-     palette means changing these six lines, nothing else.               */
+     palette means changing these six lines, nothing else.
+     Contrast: every stop holds ≥4.5:1 under white ink (WCAG AA-normal,
+     14px medium), and ≥4.5:1 even after hover:brightness-110 — verified
+     numerically, not by eye. Deeper violet also reads richer on OLED. */
   .btn-primary-bg {
-    background: linear-gradient(160deg, #8f6dff 0%, #7c5cff 48%, #6040e8 100%);
+    background: linear-gradient(160deg, #7e48fa 0%, #6a3ef2 48%, #5230d6 100%);
   }
   .btn-gold-bg {
     background: linear-gradient(160deg, #f7dcab 0%, #efc98a 52%, #dfb271 100%);

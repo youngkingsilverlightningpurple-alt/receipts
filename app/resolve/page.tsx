@@ -152,7 +152,7 @@ export default function ResolvePage() {
         <h1 className="mx-auto mt-4 max-w-[18ch] font-display text-[clamp(1.8rem,5vw,2.9rem)] font-semibold tracking-[-0.02em] text-white">
           The verdict chamber.
         </h1>
-        <p className="mx-auto mt-3 max-w-md text-[14px] leading-relaxed text-white/55">
+        <p className="mx-auto mt-3 max-w-md text-[14px] leading-relaxed text-white/60">
           Truth is not a transaction. It is earned in the open — evidence by
           evidence, challenge by challenge.
         </p>
@@ -162,7 +162,7 @@ export default function ResolvePage() {
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.85, delay: 0.15, ease: EASE }}
+        transition={{ duration: 0.8, delay: 0.15, ease: EASE }}
         className="mt-10"
       >
         <GlassCard variant="edge" className="p-6 sm:p-8">
@@ -186,7 +186,7 @@ export default function ResolvePage() {
               handle={m?.participants[0]?.handle ?? DEMO.a.handle}
               side={m?.participants[0]?.side ?? DEMO.a.side}
             />
-            <span className="font-mono text-[10px] tracking-[0.3em] text-white/30">VS</span>
+            <span className="font-mono text-[10px] tracking-[0.3em] text-white/25">VS</span>
             <ParticipantBadge
               name={m?.participants[1]?.name ?? DEMO.b.name}
               handle={m?.participants[1]?.handle ?? DEMO.b.handle}
@@ -194,7 +194,7 @@ export default function ResolvePage() {
               align="right"
             />
           </div>
-          <p className="mt-6 text-[13px] leading-relaxed text-white/55">
+          <p className="mt-6 text-[13px] leading-relaxed text-white/60">
             {m?.rules ?? DEMO.resolutionRule}
           </p>
         </GlassCard>
@@ -204,7 +204,7 @@ export default function ResolvePage() {
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.85, delay: 0.25, ease: EASE }}
+        transition={{ duration: 0.8, delay: 0.25, ease: EASE }}
         className="mt-6"
       >
         <GlassCard variant="deep" className="p-6 sm:p-8">
@@ -223,13 +223,13 @@ export default function ResolvePage() {
               return (
                 <span key={s} className="flex items-center">
                   <span
-                    className={`rounded-md px-2.5 py-1 font-mono text-[9px] tracking-[0.2em] uppercase transition-colors duration-700 ${
+                    className={`rounded-md px-2.5 py-1 font-mono text-[9px] tracking-[0.22em] uppercase transition-colors duration-700 ${
                       state === "done"
                         ? "bg-white/[0.07] text-white/75"
                         : active || (demo.running && currentStage(s))
                         ? "bg-violet-electric/15 text-violet-neon shadow-[inset_0_0_0_1px_rgba(167,139,250,0.4)]"
                         : state === "now"
-                        ? "bg-white/[0.045] text-white/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]"
+                        ? "bg-white/[0.045] text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]"
                         : "bg-white/[0.03] text-white/50"
                     }`}
                   >
@@ -261,7 +261,7 @@ export default function ResolvePage() {
                     transition={{ duration: 0.4, ease: EASE }}
                     className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] tracking-wider"
                   >
-                    <span className="text-white/70">
+                    <span className="text-white/75">
                       <span className={l.label.includes("FAILED") ? "text-danger-soft/90" : "text-violet-neon/85"}>
                         {l.label}
                       </span>
@@ -284,9 +284,9 @@ export default function ResolvePage() {
             {needsFlow && (
               <div className="flex flex-col items-center gap-3">
                 <GlowButton href="/negotiate" variant="primary" size="lg">
-                  The market is in negotiation
+                  Witness the negotiation
                 </GlowButton>
-                <p className="font-mono text-[10px] tracking-[0.24em] text-white/50">
+                <p className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                   LOCK THE ODDS FIRST · RESOLUTION FOLLOWS COMMITMENT
                 </p>
               </div>
@@ -299,7 +299,7 @@ export default function ResolvePage() {
                 <GlowButton onClick={() => actions.runFullResolution(true)} variant="ghost" size="md">
                   Simulate failed verification — watch the refund invariant
                 </GlowButton>
-                <p className="font-mono text-[10px] tracking-[0.24em] text-white/50">
+                <p className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                   THE PROTOCOL CAN FAIL TO PAY. IT CAN NEVER WRONGFULLY PAY.
                 </p>
               </div>
@@ -324,7 +324,7 @@ export default function ResolvePage() {
                 <GlowButton onClick={() => void actions.mintReceipt()} variant="primary" size="md" disabled={chain.busy}>
                   {chain.busy ? "Settling…" : chain.progress.error?.op === "settle" ? "Retry settlement — mint the receipt" : "Mint the receipt"}
                 </GlowButton>
-                <p className="font-mono text-[10px] tracking-[0.24em] text-white/50">
+                <p className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                   {chain.progress.error?.op === "settle"
                     ? chain.progress.error.userMessage.toUpperCase()
                     : "SETTLED · RECEIPT MINT PENDING"}
@@ -339,13 +339,13 @@ export default function ResolvePage() {
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.85, delay: 0.3, ease: EASE }}
+        transition={{ duration: 0.8, delay: 0.3, ease: EASE }}
         className="mt-6"
       >
         <GlassCard className="p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="label-micro">Evidence Timeline</p>
-            <span className="tnum font-mono text-[10px] tracking-[0.2em] text-white/50">
+            <span className="tnum font-mono text-[10px] tracking-[0.22em] text-white/50">
               {m?.evidence.length ?? 0} ENTRIES · ALL ANCHORED
             </span>
           </div>
@@ -372,7 +372,7 @@ export default function ResolvePage() {
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.85, delay: 0.45, ease: EASE }}
+        transition={{ duration: 0.8, delay: 0.45, ease: EASE }}
         className="mt-6"
       >
         <GlassCard className="p-6 sm:p-8">
@@ -384,7 +384,7 @@ export default function ResolvePage() {
                   <p className="mt-2 font-display text-[clamp(1.5rem,4vw,2.1rem)] font-semibold tracking-tight text-violet-neon">
                     Window closed early — by rule.
                   </p>
-                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/50">
+                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.22em] text-white/50">
                     ALL DISPUTES SETTLED · QUORUM ATTESTED — THE GUARDS TAKE OVER
                   </p>
                 </>
@@ -396,7 +396,7 @@ export default function ResolvePage() {
                   >
                     {fmt(windowLeft)}
                   </p>
-                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/50">
+                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.22em] text-white/50">
                     APPEAL CLOSES · CHALLENGER BOND 0.02 SOL · POSTED BY @DEXSCEPTIC
                   </p>
                 </>
@@ -405,7 +405,7 @@ export default function ResolvePage() {
                   <p className="mt-2 font-display text-[clamp(1.5rem,4vw,2.1rem)] font-semibold tracking-tight text-gold-soft">
                     Window closed.
                   </p>
-                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/50">
+                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.22em] text-white/50">
                     {m?.challenges.length
                       ? `CHALLENGES: ${m.challenges.map((c) => `${c.challenger} ${c.status}`).join(" · ")}`
                       : "NO CHALLENGES POSTED · QUORUM DECIDED"}
@@ -413,10 +413,10 @@ export default function ResolvePage() {
                 </>
               ) : (
                 <>
-                  <p className="mt-2 font-display text-[clamp(1.5rem,4vw,2.1rem)] font-semibold tracking-tight text-white/80">
+                  <p className="mt-2 font-display text-[clamp(1.5rem,4vw,2.1rem)] font-semibold tracking-tight text-white/88">
                     Opens on resolution.
                   </p>
-                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/50">
+                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.22em] text-white/50">
                     CHALLENGER BOND 0.02 SOL · NOISE HAS A PRICE
                   </p>
                 </>
@@ -428,7 +428,7 @@ export default function ResolvePage() {
                 {m?.quorum.attested ?? 0}
                 <span className="text-white/50">/{m?.quorum.required ?? 7}</span>
               </p>
-              <p className="mt-1 font-mono text-[10px] tracking-[0.2em] text-white/50">
+              <p className="mt-1 font-mono text-[10px] tracking-[0.22em] text-white/50">
                 SIGNERS VERIFIED · REPUTATION LAYER: ROADMAP
               </p>
             </div>
@@ -443,7 +443,7 @@ export default function ResolvePage() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.85, ease: EASE }}
+            transition={{ duration: 0.8, ease: EASE }}
             className="mt-6"
           >
             <GlassCard className="p-6 sm:p-8">
@@ -459,7 +459,7 @@ export default function ResolvePage() {
                     key={g.id}
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.45, delay: i * 0.1, ease: EASE }}
+                    transition={{ duration: 0.5, delay: i * 0.1, ease: EASE }}
                     className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[12px] tracking-wider"
                   >
                     <span className={g.passed ? "text-white/75" : "text-danger-soft/85"}>
@@ -505,7 +505,7 @@ export default function ResolvePage() {
                   <div className="mt-7 flex justify-center">
                     <ResolutionStamp text="TRUTH, SETTLED" tone="gold" delay={0.5} />
                   </div>
-                  <p className="mt-7 text-[13px] leading-relaxed text-white/55">
+                  <p className="mt-7 text-[13px] leading-relaxed text-white/60">
                     {m?.participants.find((p) => p.id === resolution.winnerId)?.name} collects{" "}
                     <span className="tnum font-mono text-gold-soft/90">
                       {resolution.payout?.amountSOL.toFixed(4)} SOL
@@ -529,10 +529,10 @@ export default function ResolvePage() {
                   <div className="mt-7 flex justify-center">
                     <ResolutionStamp text="REFUND INVARIANT HELD" tone="violet" delay={0.5} />
                   </div>
-                  <p className="mt-7 text-[13px] leading-relaxed text-white/55">
+                  <p className="mt-7 text-[13px] leading-relaxed text-white/60">
                     {resolution.rationale}
                   </p>
-                  <p className="tnum mt-4 font-mono text-[11px] tracking-[0.2em] text-white/50">
+                  <p className="tnum mt-4 font-mono text-[11px] tracking-[0.22em] text-white/50">
                     BOTH STAKES RETURNED IN FULL ·{" "}
                     {resolution.refund?.amountEachSOL.toFixed(2)} SOL EACH
                   </p>

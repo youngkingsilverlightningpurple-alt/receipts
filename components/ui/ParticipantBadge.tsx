@@ -1,6 +1,12 @@
+"use client";
+
 /* ── ParticipantBadge ────────────────────────────────────────────────
-   Identity chip for an argument participant: initial avatar with
-   gradient ring, name, handle, and side tag.                           */
+   Identity chip for an argument participant: the deterministic
+   geometric seal (social/Avatar — same mark everywhere), name,
+   handle, and side tag. The seal is pure hash math, so server and
+   client always render the identical identity — no hydration drift. */
+
+import { Avatar, type AvatarSize } from "@/components/social/Avatar";
 
 export default function ParticipantBadge({
   name,
@@ -15,30 +21,19 @@ export default function ParticipantBadge({
   size?: "sm" | "md" | "lg";
   align?: "left" | "right";
 }) {
-  const dims =
-    size === "lg" ? "h-12 w-12 text-[17px]" : size === "sm" ? "h-7 w-7 text-[11px]" : "h-9 w-9 text-[13px]";
-  const initial = name.charAt(0).toUpperCase();
+  const avatarSize: AvatarSize = size;
 
   return (
     <div className={`flex items-center gap-3 ${align === "right" ? "flex-row-reverse text-right" : ""}`}>
-      <span
-        className={`${dims} relative grid shrink-0 place-items-center rounded-full font-display font-semibold text-white/90`}
-        style={{
-          background: "linear-gradient(150deg, rgba(124,92,255,0.35), rgba(255,255,255,0.06))",
-          boxShadow:
-            "inset 0 0 0 1px rgba(167,139,250,0.4), 0 6px 18px -6px rgba(124,92,255,0.5)",
-        }}
-      >
-        {initial}
-      </span>
+      <Avatar handle={handle} name={name} size={avatarSize} />
       <span className="leading-tight">
         <span className="flex items-center gap-2">
-          <span className="font-display text-[14px] font-medium tracking-tight text-white/90">
+          <span className="font-display text-[14px] font-medium tracking-tight text-white/88">
             {name}
           </span>
           {side && (
             <span
-              className={`rounded-md px-1.5 py-0.5 font-mono text-[9px] tracking-[0.18em] ${
+              className={`rounded-md px-1.5 py-0.5 font-mono text-[9px] tracking-[0.22em] ${
                 side === "YES"
                   ? "bg-violet-electric/15 text-violet-neon"
                   : "bg-white/[0.07] text-white/60"

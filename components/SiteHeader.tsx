@@ -20,7 +20,7 @@ export default function SiteHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-40">
       <div
-        className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8"
+        className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-8"
         style={{
           background:
             "linear-gradient(180deg, rgba(5,5,5,0.72), rgba(5,5,5,0.28) 80%, transparent)",
@@ -37,12 +37,12 @@ export default function SiteHeader() {
           >
             <ReceiptGlyph className="h-4.5 w-4.5" />
           </span>
-          <span className="hidden font-display text-[17px] font-semibold tracking-tight text-white/95 min-[430px]:inline">
+          <span className="hidden font-display text-[17px] font-semibold tracking-tight text-white sm:inline">
             Receipts
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-2">
+        <nav aria-label="Primary" className="flex items-center gap-0.5 sm:gap-2">
           {links.map((l) => {
             const active = path === l.href;
             return (
@@ -50,10 +50,10 @@ export default function SiteHeader() {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? "page" : undefined}
-                className={`touch-target flex min-h-[36px] items-center whitespace-nowrap rounded-full px-3.5 py-2 font-mono text-[10px] tracking-[0.2em] uppercase transition-all duration-400 min-[480px]:px-4 min-[480px]:tracking-[0.24em] ${
+                className={`touch-target flex min-h-[36px] items-center whitespace-nowrap rounded-full px-2.5 py-2 font-mono text-[9px] tracking-[0.16em] uppercase transition-all duration-400 sm:px-3 sm:text-[10px] sm:tracking-[0.22em] lg:px-4 lg:tracking-[0.22em] ${
                   active
                     ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
-                    : "text-white/55 hover:bg-white/[0.05] hover:text-white/90"
+                    : "text-white/50 hover:bg-white/[0.05] hover:text-white/88"
                 }`}
               >
                 {l.label}
@@ -63,7 +63,7 @@ export default function SiteHeader() {
           <ChainPills />
           <Link
             href="/create"
-            className="btn-primary-bg ml-2 hidden rounded-full px-5 py-2 font-mono text-[10px] tracking-[0.24em] uppercase text-white shadow-[0_0_0_1px_rgba(167,139,250,0.4),0_8px_26px_-8px_rgba(124,92,255,0.6)] transition-all duration-400 min-h-[36px] sm:block"
+            className="btn-primary-bg ml-2 hidden rounded-full px-5 py-2 font-mono text-[10px] tracking-[0.22em] uppercase text-white shadow-[0_0_0_1px_rgba(167,139,250,0.4),0_8px_26px_-8px_rgba(124,92,255,0.6)] transition-all duration-400 min-h-[36px] lg:block"
           >
             Create a Receipt
           </Link>

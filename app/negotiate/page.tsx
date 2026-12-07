@@ -103,7 +103,9 @@ export default function NegotiatePage() {
         transition={{ duration: 0.7, ease: EASE }}
         className="text-center"
       >
-        <p className="label-micro">Step 02 — The Negotiation · Receipt Nº {m?.no ?? DEMO.no}</p>
+        <p className="label-micro">
+          Step 02 — The Negotiation · <span className="whitespace-nowrap">Receipt Nº {m?.no ?? DEMO.no}</span>
+        </p>
         <h1 className="mx-auto mt-4 max-w-[20ch] font-display text-[clamp(1.7rem,4.5vw,2.7rem)] font-semibold tracking-[-0.02em] text-white">
           {locked ? (
             <span className="text-gold-soft">Reality has an odds now.</span>
@@ -122,7 +124,7 @@ export default function NegotiatePage() {
       >
         <ConvergenceBurst active={locked} tone={agree || locked ? "gold" : "violet"} className="z-20" />
 
-        <GlassCard variant="deep" className={`relative overflow-hidden p-5 transition-shadow duration-1000 sm:p-8 ${agree && !locked ? "animate-pulse-gold" : ""}`}>
+        <GlassCard variant="deep" className={`relative overflow-hidden p-5 transition-shadow duration-700 sm:p-8 ${agree && !locked ? "animate-pulse-gold" : ""}`}>
           <div
             className={`grid items-center gap-6 lg:grid-cols-[1fr_auto_1fr] lg:gap-8`}
           >
@@ -157,7 +159,7 @@ export default function NegotiatePage() {
                   <span className="label-micro">The Probability Line</span>
                   <span
                     className={`tnum font-mono text-[26px] font-semibold tracking-tight transition-colors duration-700 sm:text-[30px] ${
-                      locked ? "text-gold-soft" : agree ? "text-white" : "text-white/85"
+                      locked ? "text-gold-soft" : agree ? "text-white" : "text-white/75"
                     }`}
                     style={{
                       textShadow: agree
@@ -168,7 +170,7 @@ export default function NegotiatePage() {
                     {locked ? `${lockedOdds}%` : `${gap} pts apart`}
                   </span>
                   <span
-                    className={`font-mono text-[9px] tracking-[0.26em] uppercase transition-colors duration-700 ${
+                    className={`font-mono text-[9px] tracking-[0.3em] uppercase transition-colors duration-700 ${
                       locked
                         ? "text-gold-soft"
                         : agree
@@ -228,12 +230,12 @@ export default function NegotiatePage() {
                       <GlowButton onClick={() => actions.fallback()} variant="primary" size="md">
                         Let the engine seed it — {m?.seededOdds ?? 55}% take-it-or-leave-it
                       </GlowButton>
-                      <p className="font-mono text-[10px] tracking-[0.24em] text-white/50">
+                      <p className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                         COUNTER OFFERS EXHAUSTED · THE MARKET STILL IS BORN
                       </p>
                     </motion.div>
                   )}
-                  <p className="font-mono text-[10px] tracking-[0.24em] text-white/55">
+                  <p className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                     0.05 SOL EACH · COMMITMENT VAULT · MAX {MAX_COUNTERS} COUNTER OFFERS EACH
                   </p>
                 </motion.div>
@@ -242,7 +244,7 @@ export default function NegotiatePage() {
                   key="locked"
                   initial={{ opacity: 0, scale: 1.45, filter: "blur(14px)" }}
                   animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-                  transition={{ duration: 0.75, delay: 0.85, ease: EASE }}
+                  transition={{ duration: 0.7, delay: 0.85, ease: EASE }}
                   className="flex flex-col items-center gap-5 py-2"
                 >
                   <span
@@ -259,7 +261,7 @@ export default function NegotiatePage() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.6, delay: 1.5 }}
-                    className="font-mono text-[11px] tracking-[0.26em] text-white/55"
+                    className="font-mono text-[11px] tracking-[0.3em] text-white/50"
                   >
                     {committing
                       ? `${chain.progress.label?.toUpperCase() ?? "SEEDING THE COMMITMENT VAULT…"}${chain.progress.detail ? ` · ${chain.progress.detail.toUpperCase()}` : ""}`
@@ -307,7 +309,7 @@ export default function NegotiatePage() {
           <div className="mt-8 rounded-2xl bg-white/[0.03] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="label-micro">Offer Ledger · {closedBy === "SEEDED_FALLBACK" ? "Closed by engine seed" : closedBy === "MUTUAL_AGREEMENT" ? "Closed by mutual agreement" : "Live"}</p>
-              <p className="font-mono text-[10px] tracking-[0.2em] text-white/50">
+              <p className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                 MEET TOLERANCE ±{AGREEMENT_THRESHOLD} PTS
               </p>
             </div>
@@ -330,7 +332,7 @@ export default function NegotiatePage() {
                       {" · "}
                       <span className="text-white/75">{p?.name?.toUpperCase() ?? o.participantId}</span>
                       {" → "}
-                      <span className="tnum text-white/90">{o.probability}%</span>
+                      <span className="tnum text-white/88">{o.probability}%</span>
                     </span>
                     <span className="tnum text-white/50">
                       {new Date(o.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
@@ -365,7 +367,7 @@ export default function NegotiatePage() {
               <span
                 className={`rounded-md px-2.5 py-1 font-mono text-[9px] tracking-[0.22em] uppercase ${
                   state === "done"
-                    ? "bg-white/[0.07] text-white/70"
+                    ? "bg-white/[0.07] text-white/75"
                     : state === "now"
                     ? "bg-violet-electric/15 text-violet-neon shadow-[inset_0_0_0_1px_rgba(167,139,250,0.35)]"
                     : "bg-white/[0.03] text-white/50"
@@ -462,7 +464,7 @@ function ArenaSide({
       className={`flex flex-col gap-5 ${align === "right" ? "items-start lg:items-end" : "items-start"}`}
     >
       <ParticipantBadge name={name} handle={handle} side={side} size="lg" />
-      <p className="font-display text-[17px] font-medium tracking-tight text-white/85 sm:text-[19px]">
+      <p className="font-display text-[17px] font-medium tracking-tight text-white/88 sm:text-[19px]">
         “{claim}”
       </p>
       <div className={`w-full ${align === "right" ? "lg:text-right" : ""}`}>
@@ -496,7 +498,7 @@ function ArenaSide({
         </div>
         {typeof countersLeft === "number" && !disabled && (
           <p
-            className={`mt-2 font-mono text-[9px] tracking-[0.24em] ${
+            className={`mt-2 font-mono text-[9px] tracking-[0.22em] ${
               countersLeft === 0 ? "text-danger-soft/80" : "text-white/50"
             } ${align === "right" ? "lg:text-right" : ""}`}
           >

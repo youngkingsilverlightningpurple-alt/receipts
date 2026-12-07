@@ -37,7 +37,7 @@ function ReactionPills({
           onClick={() => onReact(k)}
           title={label}
           aria-label={`${label} — ${counts[k]}`}
-          className="touch-target group flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-white/50 transition-all duration-300 hover:bg-white/[0.05] hover:text-white/80"
+          className="touch-target group flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.16em] text-white/50 transition-all duration-300 hover:bg-white/[0.05] hover:text-white/75"
           style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}
         >
           <Icon className={`h-3 w-3 transition-colors duration-300 ${counts[k] > 4 ? tint : ""}`} />
@@ -45,7 +45,7 @@ function ReactionPills({
         </button>
       ))}
       {!compact && counts.insight + counts.shield + counts.flame > 12 && (
-        <span className="font-mono text-[9px] tracking-[0.2em] text-white/50">HOT THREAD</span>
+        <span className="font-mono text-[9px] tracking-[0.22em] text-white/50">HOT THREAD</span>
       )}
     </div>
   );
@@ -63,10 +63,10 @@ function EvidenceQuote({ card, onClick }: { card: EvidenceCard; onClick: () => v
       }}
     >
       <IconAnchor className="h-3.5 w-3.5 shrink-0 text-violet-neon/80" />
-      <span className="min-w-0 flex-1 truncate font-mono text-[10px] tracking-[0.06em] text-white/60">
+      <span className="min-w-0 flex-1 truncate font-mono text-[10px] tracking-[0.16em] text-white/60">
         QUOTED EVIDENCE · {card.title}
       </span>
-      <span className="shrink-0 font-mono text-[9px] tracking-[0.14em] text-violet-neon/70">VIEW ↓</span>
+      <span className="shrink-0 font-mono text-[9px] tracking-[0.16em] text-violet-neon/70">VIEW ↓</span>
     </button>
   );
 }
@@ -92,7 +92,7 @@ function ThreadCard({
       initial={{ opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-30px" }}
-      transition={{ duration: 0.55, ease: EASE }}
+      transition={{ duration: 0.6, ease: EASE }}
       className={depth > 0 ? "sm:ml-7" : ""}
     >
       <div
@@ -111,7 +111,7 @@ function ThreadCard({
         }}
       >
         {t.pinned && (
-          <p className="mb-2.5 flex items-center gap-1.5 font-mono text-[9px] tracking-[0.26em] text-gold-soft/80">
+          <p className="mb-2.5 flex items-center gap-1.5 font-mono text-[9px] tracking-[0.3em] text-gold-soft/80">
             <IconPin className="h-3 w-3" />
             {t.mod ? "PINNED · QUORUM NOTE" : "PINNED"}
           </p>
@@ -121,21 +121,21 @@ function ThreadCard({
             <Avatar handle={t.handle} name={t.name} size="sm" />
             <span className="min-w-0 leading-tight">
               <span className="flex items-center gap-2">
-                <span className="truncate font-display text-[13px] font-medium text-white/85">{t.name}</span>
+                <span className="truncate font-display text-[13px] font-medium text-white/88">{t.name}</span>
                 <span className="truncate font-mono text-[10px] text-white/50">{t.handle}</span>
               </span>
             </span>
           </span>
-          <span className="shrink-0 font-mono text-[9px] tracking-[0.14em] text-white/50">{relTime(t.time, now)}</span>
+          <span className="shrink-0 font-mono text-[9px] tracking-[0.16em] text-white/50">{relTime(t.time, now)}</span>
         </div>
 
-        <p className="mt-2.5 text-[14px] leading-relaxed text-white/70">{t.body}</p>
+        <p className="mt-2.5 text-[14px] leading-relaxed text-white/75">{t.body}</p>
 
         {quoted && <EvidenceQuote card={quoted} onClick={() => onQuoteClick(quoted.id)} />}
 
         <div className="mt-3 flex items-center justify-between gap-3">
           <ReactionPills counts={t.reactions} onReact={(k) => onReact(t.id, k)} />
-          <span className="font-mono text-[9px] tracking-[0.2em] text-white/50">
+          <span className="font-mono text-[9px] tracking-[0.22em] text-white/50">
             {t.replies.length > 0 ? `${t.replies.length} REPL${t.replies.length > 1 ? "IES" : "Y"}` : ""}
           </span>
         </div>
@@ -158,12 +158,12 @@ function ThreadCard({
                   <div className="flex items-start justify-between gap-3">
                     <span className="flex min-w-0 items-center gap-2">
                       <Avatar handle={r.handle} name={r.name} size="xs" />
-                      <span className="truncate font-display text-[12px] font-medium text-white/80">{r.name}</span>
+                      <span className="truncate font-display text-[12px] font-medium text-white/88">{r.name}</span>
                       <span className="truncate font-mono text-[9px] text-white/50">{r.handle}</span>
                     </span>
                     <span className="shrink-0 font-mono text-[9px] text-white/50">{relTime(r.time, now)}</span>
                   </div>
-                  <p className="mt-2 text-[13px] leading-relaxed text-white/65">{r.body}</p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-white/60">{r.body}</p>
                   {rq && <EvidenceQuote card={rq} onClick={() => onQuoteClick(rq.id)} />}
                   <div className="mt-2.5">
                     <ReactionPills counts={r.reactions} onReact={(k) => onReact(t.id, k, true, r.id)} compact />
@@ -244,7 +244,7 @@ export default function Discussion({
               if (e.key === "Enter") submit();
             }}
             placeholder="Add to the debate — receipts are watching…"
-            className="min-w-0 flex-1 bg-transparent font-sans text-[14px] text-white placeholder:text-white/30 focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent font-sans text-[14px] text-white placeholder:text-white/25 focus:outline-none"
             aria-label="Add a comment"
           />
           <motion.button
@@ -259,11 +259,11 @@ export default function Discussion({
           </motion.button>
         </div>
         {quote && (
-          <div className="mt-2.5 flex items-center justify-between rounded-lg bg-violet-electric/[0.08] px-3 py-1.5">
-            <span className="font-mono text-[9px] tracking-[0.18em] text-violet-neon/80">
+          <div className="mt-2.5 flex items-center justify-between rounded-md bg-violet-electric/[0.08] px-3 py-1.5">
+            <span className="font-mono text-[9px] tracking-[0.22em] text-violet-neon/80">
               QUOTING EVIDENCE · {evidence.find((e) => e.id === quote)?.title ?? ""}
             </span>
-            <button type="button" onClick={() => setQuote(null)} className="font-mono text-[9px] tracking-[0.18em] text-white/50 hover:text-white">
+            <button type="button" onClick={() => setQuote(null)} className="font-mono text-[9px] tracking-[0.22em] text-white/50 hover:text-white">
               REMOVE
             </button>
           </div>
