@@ -37,7 +37,7 @@ export const RollNumber = memo(function RollNumber({
           {key}
         </motion.span>
       </AnimatePresence>
-      {suffix && <span className="ml-0.5 font-mono text-[0.62em] text-white/45">{suffix}</span>}
+      {suffix && <span className="ml-0.5 font-mono text-[0.62em] text-white/50">{suffix}</span>}
     </span>
   );
 });
@@ -61,12 +61,12 @@ export const ProbabilityMeter = memo(function ProbabilityMeter({
       {showLabels && (
         <div className="flex items-baseline justify-between">
           <span className="flex items-baseline gap-1.5">
-            <span className="font-mono text-[9px] tracking-[0.22em] text-white/45">YES</span>
+            <span className="font-mono text-[9px] tracking-[0.22em] text-white/50">YES</span>
             <RollNumber value={Math.round(p)} className="font-mono text-[13px] font-medium text-violet-neon" />
           </span>
           <span className="flex items-baseline gap-1.5">
             <RollNumber value={Math.round(100 - p)} className="font-mono text-[13px] font-medium text-white/70" />
-            <span className="font-mono text-[9px] tracking-[0.22em] text-white/45">NO</span>
+            <span className="font-mono text-[9px] tracking-[0.22em] text-white/50">NO</span>
           </span>
         </div>
       )}

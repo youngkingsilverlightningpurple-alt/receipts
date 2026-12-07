@@ -48,7 +48,7 @@ export default function ParticipantBadge({
             </span>
           )}
         </span>
-        <span className="block font-mono text-[10px] tracking-wider text-white/40">
+        <span className="block font-mono text-[10px] tracking-wider text-white/50">
           {handle}
         </span>
       </span>

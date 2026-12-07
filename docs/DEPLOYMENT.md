@@ -46,6 +46,39 @@ canonical URLs carry the deployed origin.
   services. Any platform that runs Next.js runs Receipts (Vercel,
   Fly, a container, a bare box behind nginx).
 
+## Build and deployment pipeline
+
+```mermaid
+flowchart LR
+    subgraph SRC["Source"]
+        TS["app/ · components/ · lib/"]
+    end
+    subgraph CI["Verification gate"]
+        TSC["tsc --noEmit"]
+        T1["engine suite<br/>(bun scripts/engine-test.ts)"]
+        T2["adapter suite<br/>(bun scripts/phase3-test.mts)"]
+    end
+    subgraph BUILD["next build"]
+        SSG["7 content routes prerendered"]
+        SSR["2 dynamic: market/id · profile/handle"]
+        META["manifest · robots · sitemap · OG · icons"]
+    end
+    subgraph SHIP["Serve"]
+        START["next start / platform"]
+        EDGE["static shell + client engine"]
+    end
+
+    TS --> TSC --> T1 --> T2 --> BUILD
+    SSG --> START
+    SSR --> START
+    META --> START
+    START --> EDGE
+```
+
+Every content route ships as a static shell; the engine, the social
+layer and the wallet layer hydrate client-side — the server holds no
+state to leak or replay.
+
 ## Adapter configuration in production
 
 The adapter/network lives in persisted config (default: `demo` +

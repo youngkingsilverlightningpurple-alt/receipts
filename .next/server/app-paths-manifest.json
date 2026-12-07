@@ -1,0 +1,18 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/icon.svg/route": "app/icon.svg/route.js",
+  "/manifest.webmanifest/route": "app/manifest.webmanifest/route.js",
+  "/robots.txt/route": "app/robots.txt/route.js",
+  "/sitemap.xml/route": "app/sitemap.xml/route.js",
+  "/apple-icon/route": "app/apple-icon/route.js",
+  "/opengraph-image/route": "app/opengraph-image/route.js",
+  "/create/page": "app/create/page.js",
+  "/discover/page": "app/discover/page.js",
+  "/market/[id]/page": "app/market/[id]/page.js",
+  "/negotiate/page": "app/negotiate/page.js",
+  "/page": "app/page.js",
+  "/receipt/page": "app/receipt/page.js",
+  "/profile/[handle]/page": "app/profile/[handle]/page.js",
+  "/resolve/page": "app/resolve/page.js",
+  "/wall/page": "app/wall/page.js"
+}

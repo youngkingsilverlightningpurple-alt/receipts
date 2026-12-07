@@ -4,6 +4,99 @@ All notable changes to Receipts. This project follows a sprint-based
 history: each phase was an audit-first pass where weaknesses were
 found, fixed and re-verified before the next phase began.
 
+## [0.7.0] — 2026-12-06 · RC-1 (hostile review + visual perfection pass)
+
+Panel-perspective review (Stripe/Vercel-grade engineering, Apple-grade
+interface review, protocol research, accessibility, security). Rule
+Zero held: every change below was reproduced, verified, fixed,
+rebuilt and retested.
+
+### Fixed
+- HIGH: a blank or whitespace-only argument minted a market — the
+  store silently substituted the canonical scenario for empty input.
+  The engine now rejects blank and >280-character claims with a typed
+  `MarketError` (tested in the engine suite §G0); the create form
+  surfaces an honest inline error, shows a live character counter
+  near the cap, and hard-caps the textarea. Nothing mints from
+  silence.
+- HIGH: profile meta row ("3.4K FOLLOWERS · 188 FOLLOWING") overflowed
+  the card on mobile (flex children cannot wrap); text now wraps
+  naturally. The Markets-created card now spans both mobile columns so
+  the accuracy ring never clips the neighboring stat.
+- LOW: hero eyebrow claimed "LIVE ON SOLANA" in a build whose default
+  adapter is a simulated ledger — now "BUILT ON SOLANA".
+
+### Claims softened (wording now true in demo *and* live modes)
+- Wall strip: "EVERY VERDICT ON-CHAIN" → "EVERY VERDICT SEALED & AUDITED".
+- Evidence badge: "VERIFIED ON-CHAIN" → "VERIFIED & ARCHIVED" (the
+  engine guard's own language); submission stage "ANCHORING ON-CHAIN…"
+  → "ANCHORING PROOF…".
+- Timeline node "Immutable · permanent · on-chain" → "proof-sealed";
+  evidence toast "verified on-chain" → "added to the record".
+- Receipt verify button and settlement layer line are network-aware:
+  on-chain wording appears only when the receipt is actually anchored
+  on devnet/mainnet; the simulated ledger says so.
+- Custom-market resolution rule: "archived on-chain" → "archived and
+  verifiable".
+
+### Typography & contrast (measured, not guessed)
+- WCAG math against `#050505`: white/45 = 4.46:1 (fails AA by a
+  hair), white/40 = 3.71:1. All informational text raised to a
+  /50 floor (5.30:1); reading copy and helper sentences to /55-/60
+  (6.3-7.3:1); future-stage labels, captions, guard details, footer
+  and toast metadata included. Pure decoration (separators, handles'
+  icons, placeholder hints) intentionally stays quiet. Hierarchy
+  remains four tiers: 88 / 75 / 60 / 50.
+
+### Visual system
+- **Avatar system rewritten**: letter-in-circle monograms replaced by
+  deterministic geometric identity seals — a mirrored 4×4 grid of
+  quarter-discs, discs and dots derived from the handle's hash (2
+  bits primitive + 2 bits orientation per cell, whole-seal rotation),
+  tinted by the locked OLED tone family with woven per-cell depth.
+  Same handle always wears the same mark, server and client render
+  identical output (pure hash math — hydration-safe), and no two
+  participants of a market look alike.
+
+### Documentation
+- Root `SECURITY.md` (GitHub security-policy convention) + README row.
+- `docs/SECURITY.md`: new "Replay, double settlement and expiry"
+  matrix (cites adapter-suite sections §D/§E/§J) and a security-model
+  diagram mapping each threat to its defense.
+- `docs/REFUND_INVARIANT.md`: challenge-protocol sequence diagram
+  (bond → open → upheld/dismissed → window guard).
+- `docs/DEPLOYMENT.md`: build-and-deploy pipeline diagram (counts
+  match the build output: 7 static content routes, 2 dynamic).
+- Docs now carry 27 Mermaid diagrams across 10 files; zero broken
+  relative links across README and `docs/`.
+
+### Verified (evidence, not assumption)
+- `tsc --noEmit` exit 0; production build exit 0; engine suite (now
+  with §G0 input-guard tests) and adapter suite all pass, including
+  the live devnet probe.
+- Route sweep: 200 on all real surfaces (static + dynamic), honest
+  404 elsewhere.
+- Browser matrix: empty input, whitespace-only, emoji and RTL
+  arguments (RTL renders and mints cleanly), corrupt `localStorage`
+  (re-seeds, zero errors), malformed guest-receipt link (honest empty
+  state), offline load and recovery, Reset Demo State (reseeds 44
+  receipts), full forge → mint path after the new guards.
+- Mobile walkthrough at 390×844 verified after the layout fixes.
+- Measured: FCP ≈ 272 ms, CLS = 0.0076, shared first-load JS 103 kB,
+  fonts `display: swap` with latin subsets, zero bitmap payloads,
+  zero `dangerouslySetInnerHTML`.
+- Wallet layer re-audited: 8 named injected providers + generic
+  `window.solana` fallback + Wallet-Standard registration event with
+  real listener cleanup — no provider is privileged.
+
+### Note on a false alarm worth keeping
+A production "GLITCH · CONTAINED" screen on `/profile/[handle]` was
+diagnosed (via an instrumented rebuild) as a stale-server artifact of
+this workspace: `next start` had failed with `EADDRINUSE`, leaving a
+pre-rebuild process serving old chunk manifests. The product was
+correct on a clean process; the incident is recorded because the
+error boundary handled it exactly as designed.
+
 ## [0.6.0] — 2026-12-06 · RC-0 (release-candidate zero)
 
 Release-manager pass: review from every stakeholder perspective

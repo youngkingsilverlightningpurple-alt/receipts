@@ -7,7 +7,7 @@
    E) guard ledger is explicit; illegal transitions throw
    F) receipt integrity: verify passes; tampering breaks the proof     */
 
-import { createMarket, createCustomMarket } from "../lib/engine/market";
+import { createMarket, createCustomMarket, MarketError } from "../lib/engine/market";
 import { CANONICAL_SCENARIO, QUARTERLY_SCENARIO, SCENARIOS } from "../lib/engine/scenarios";
 import type { Market, Scenario } from "../lib/engine/types";
 import {
@@ -218,6 +218,29 @@ console.log("\nF) Receipt integrity");
   check("resolution method recorded", receipt.resolutionMethod === "QUORUM_ATTESTED");
   check("timestamp is ISO", !Number.isNaN(Date.parse(receipt.timestamp)), receipt.timestamp);
   check("proof 44 chars", receipt.proof.length === 44, receipt.proof);
+}
+
+/* ── G0 · the front door rejects what it cannot settle ─────────────── */
+console.log("\nG0) Input guards — blank and oversized claims never mint");
+{
+  let threwBlank = false;
+  try {
+    createCustomMarket("   \n\t  ", { at: at(0) });
+  } catch (e) {
+    threwBlank = e instanceof MarketError;
+  }
+  check("blank argument throws MarketError", threwBlank);
+
+  let threwLong = false;
+  try {
+    createCustomMarket("A".repeat(281), { at: at(0) });
+  } catch (e) {
+    threwLong = e instanceof MarketError;
+  }
+  check("oversized argument (>280) throws MarketError", threwLong);
+
+  const edge = createCustomMarket("A".repeat(280), { at: at(0) }); // exactly at the cap
+  check("280-character claim mints cleanly", edge.status === "CREATED", edge.argument.length + " chars");
 }
 
 /* ── G · custom argument → honest refund, no guessing ─────────────── */

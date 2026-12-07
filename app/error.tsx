@@ -40,7 +40,7 @@ export default function RouteError({
             Back to the floor
           </GlowButton>
         </div>
-        <p className="mt-8 font-mono text-[10px] tracking-[0.3em] text-white/45">
+        <p className="mt-8 font-mono text-[10px] tracking-[0.3em] text-white/50">
           EVERY ARGUMENT LEAVES A RECEIPT · EVEN THE BROKEN ONES LEAVE A LESSON
         </p>
       </div>

@@ -6,10 +6,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import GlassCard from "@/components/ui/GlassCard";
 import GlowButton from "@/components/ui/GlowButton";
 import ResolutionStamp from "@/components/ui/ResolutionStamp";
-import { IconArrowRight } from "@/components/social/icons";
+import { IconArrowRight, IconCheck } from "@/components/social/icons";
 import { EASE } from "@/lib/motion";
 import { DEMO } from "@/lib/data";
 import { useMarket } from "@/lib/engine/store";
+import { MAX_ARGUMENT_LENGTH } from "@/lib/engine/market";
 import { QUARTERLY_SCENARIO } from "@/lib/engine/scenarios";
 
 /* ── ARGUMENT CREATION ───────────────────────────────────────────────
@@ -32,16 +33,37 @@ const EXAMPLES = [
 
 export default function CreatePage() {
   const [input, setInput] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>("idle");
   const { market, actions, chain } = useMarket();
 
   const forge = async (e?: FormEvent) => {
     e?.preventDefault();
     if (stage !== "idle") return;
+    const trimmed = input.trim();
+    if (!trimmed) {
+      setError("The engine mints nothing from silence — name the disagreement.");
+      return;
+    }
+    if (trimmed.length > MAX_ARGUMENT_LENGTH) {
+      setError(`Keep the claim under ${MAX_ARGUMENT_LENGTH} characters — this one runs ${trimmed.length}.`);
+      return;
+    }
+    setError(null);
     setStage("reading");
     // THE ENGINE MINTS · THE ADAPTER ANCHORS — resolves on success or
     // on a typed failure (local state stays valid either way).
-    await actions.forge(input);
+    try {
+      await actions.forge(trimmed);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "The engine could not mint this argument — rephrase it and try again.",
+      );
+      setStage("idle");
+      return;
+    }
     window.setTimeout(() => setStage("forged"), 500);
   };
 
@@ -99,7 +121,7 @@ export default function CreatePage() {
               <span className="h-2.5 w-2.5 rounded-full bg-white/90 shadow-[0_0_10px_2px_rgba(255,255,255,0.8)]" />
             </motion.span>
             <div>
-              <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">
+              <p className="font-mono text-[10px] tracking-[0.3em] text-white/50">
                 TRUTH ENGINE
               </p>
               <p className="font-display text-[14px] font-medium text-white/85">
@@ -115,20 +137,38 @@ export default function CreatePage() {
           <form onSubmit={forge} className="mt-7">
             <textarea
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                if (error) setError(null);
+              }}
               disabled={stage !== "idle"}
               rows={3}
+              maxLength={MAX_ARGUMENT_LENGTH}
               aria-label="Your argument"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "forge-error" : undefined}
               placeholder={DEMO.argument}
               className="w-full resize-none rounded-2xl bg-white/[0.04] px-5 py-4 font-display text-[18px] leading-relaxed tracking-tight text-white placeholder:text-white/30 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] transition-all duration-500 focus:bg-white/[0.06] focus:shadow-[inset_0_0_0_1px_rgba(167,139,250,0.55)] focus:outline-none disabled:opacity-70 sm:text-[20px]"
             />
+            {error && (
+              <p
+                id="forge-error"
+                role="status"
+                className="mt-3 font-mono text-[10px] tracking-[0.18em] text-danger-soft"
+              >
+                {error.toUpperCase()}
+              </p>
+            )}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap gap-2">
                 {EXAMPLES.map((x) => (
                   <button
                     key={x}
                     type="button"
-                    onClick={() => setInput(x)}
+                    onClick={() => {
+                      setInput(x);
+                      if (error) setError(null);
+                    }}
                     disabled={stage !== "idle"}
                     className="rounded-full bg-white/[0.045] px-3.5 py-1.5 font-mono text-[10px] tracking-wider text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white/85 disabled:opacity-50"
                   >
@@ -136,9 +176,21 @@ export default function CreatePage() {
                   </button>
                 ))}
               </div>
-              <GlowButton type="submit" onClick={() => forge()} disabled={stage !== "idle"}>
-                {stage === "idle" ? "Send it to the engine" : "Forging…"}
-              </GlowButton>
+              <div className="flex items-center gap-4">
+                {input.trim().length > 200 && (
+                  <span
+                    className={`tnum font-mono text-[10px] tracking-[0.18em] ${
+                      input.trim().length > MAX_ARGUMENT_LENGTH - 40 ? "text-danger-soft/90" : "text-white/50"
+                    }`}
+                    aria-hidden
+                  >
+                    {MAX_ARGUMENT_LENGTH - input.trim().length} LEFT
+                  </span>
+                )}
+                <GlowButton type="submit" onClick={() => forge()} disabled={stage !== "idle"}>
+                  {stage === "idle" ? "Send it to the engine" : "Forging…"}
+                </GlowButton>
+              </div>
             </div>
           </form>
 
@@ -215,7 +267,7 @@ export default function CreatePage() {
                             ) : anchorSig ? (
                               <span className="text-gold-soft/85">ANCHORED ON-CHAIN · {shortSig(anchorSig)}</span>
                             ) : (
-                              <span className="text-white/40">ANCHORING…</span>
+                              <span className="text-white/50">ANCHORING…</span>
                             )}
                           </div>
                         )}
@@ -249,7 +301,7 @@ export default function CreatePage() {
           </AnimatePresence>
         </GlassCard>
 
-        <p className="mt-6 text-center font-mono text-[10px] tracking-[0.26em] text-white/30">
+        <p className="mt-6 text-center font-mono text-[10px] tracking-[0.26em] text-white/50">
           OR BROWSE{" "}
           <Link href="/wall" className="text-violet-neon/80 transition-colors hover:text-violet-neon">
             THE WALL
@@ -286,9 +338,7 @@ function SequenceRow({
             : "bg-white/[0.07] text-white/50"
         }`}
       >
-        <svg viewBox="0 0 10 10" className="h-2 w-2" fill="none" aria-hidden>
-          <path d="M1.5 5.2 4 7.5 8.5 2.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <IconCheck className="h-2.5 w-2.5" />
       </span>
       {children}
     </motion.li>

@@ -110,7 +110,7 @@ export default function WallPage() {
               className={`rounded-full px-4 py-1.5 font-mono text-[10px] tracking-[0.22em] uppercase transition-all duration-500 ${
                 active
                   ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
-                  : "bg-white/[0.03] text-white/40 hover:bg-white/[0.05] hover:text-white/75"
+                  : "bg-white/[0.03] text-white/50 hover:bg-white/[0.05] hover:text-white/75"
               }`}
             >
               {f}
@@ -173,8 +173,8 @@ export default function WallPage() {
         <p className="font-display text-[clamp(1.3rem,3.5vw,1.9rem)] font-medium tracking-tight text-white/70">
           The internet's memory.
         </p>
-        <p className="mt-3 font-mono text-[10px] tracking-[0.3em] text-white/30">
-          {settled} RECEIPTS SETTLED · 0 WRONGFUL PAYOUTS · EVERY VERDICT ON-CHAIN
+        <p className="mt-3 font-mono text-[10px] tracking-[0.3em] text-white/50">
+          {settled} RECEIPTS SETTLED · 0 WRONGFUL PAYOUTS · EVERY VERDICT SEALED &amp; AUDITED
         </p>
       </motion.div>
     </div>

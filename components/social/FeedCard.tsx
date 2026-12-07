@@ -31,7 +31,7 @@ function Participants({ participants, fmtStake }: { participants: Array<{ name: 
           <Avatar handle={p.handle} name={p.name} size="sm" />
           <span className="min-w-0 leading-tight">
             <span className="block truncate font-mono text-[10px] text-white/60">{p.handle}</span>
-            <span className={`block font-mono text-[9px] tracking-[0.16em] ${p.side === "YES" ? "text-violet-neon/80" : "text-white/45"}`}>
+            <span className={`block font-mono text-[9px] tracking-[0.16em] ${p.side === "YES" ? "text-violet-neon/80" : "text-white/50"}`}>
               {p.side} · {fmtStake(p.stakeSOL)} SOL
             </span>
           </span>
@@ -103,11 +103,11 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
             <AvatarStack people={m.crowd.slice(0, 6)} max={5} extra={Math.max(0, joinsOf(m) - 7)} size="xs" />
-            <span className="tnum flex items-center gap-1 font-mono text-[10px] text-white/45">
+            <span className="tnum flex items-center gap-1 font-mono text-[10px] text-white/50">
               <IconUsers className="h-3 w-3 text-white/35" />
               {joinsOf(m)}
             </span>
-            <span className="tnum flex items-center gap-1 font-mono text-[10px] text-white/45">
+            <span className="tnum flex items-center gap-1 font-mono text-[10px] text-white/50">
               <IconChat className="h-3 w-3 text-white/35" />
               {m.discussion.length}
             </span>
@@ -120,14 +120,14 @@ function FeedCardInner({ m, now }: { m: FeedMarket; now: number }) {
           </span>
           <span className="flex items-baseline gap-1.5">
             <span className="tnum font-mono text-[13px] font-medium text-white/85">{fmtSOL(m.poolSOL)}</span>
-            <span className="font-mono text-[9px] tracking-[0.18em] text-white/45">SOL POOL</span>
+            <span className="font-mono text-[9px] tracking-[0.18em] text-white/50">SOL POOL</span>
           </span>
         </div>
 
         {/* footer — clock + last breath */}
         <div className="rule-dashed mt-3.5 flex items-center justify-between gap-3 pt-3">
           <CountdownChip endsAt={m.endsAt} now={now} resolved={settled} />
-          <span className="min-w-0 truncate font-mono text-[9px] tracking-[0.14em] text-white/45">
+          <span className="min-w-0 truncate font-mono text-[9px] tracking-[0.14em] text-white/50">
             {recent
               ? `${recent.handle} joined · ${relTime(recent.joinedAt, now)}`
               : `forged ${stampOf(m.createdAt).slice(0, 6).toLowerCase()}`}

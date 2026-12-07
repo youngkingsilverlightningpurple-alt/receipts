@@ -116,6 +116,7 @@ Every subsystem is documented, with diagrams, in [`docs/`](docs/):
 | [Adapter Layer](docs/ADAPTER_LAYER.md) | Demo ↔ pm-AMM, typed errors, verification pipeline |
 | [Social Engine](docs/SOCIAL_ENGINE.md) | Crowd world, evidence cards, toasts, share images |
 | [Security](docs/SECURITY.md) | Threat model, receipt integrity, demo key honesty |
+| [Security Policy](SECURITY.md) | How to report a vulnerability, scope, the no-warranty model |
 | [Performance](docs/PERFORMANCE.md) | Budgets, one-writer engine, canvas sleeping, bundle |
 | [Accessibility](docs/ACCESSIBILITY.md) | Keyboard paths, ARIA, reduced motion, touch targets |
 | [Testing](docs/TESTING.md) | Test suites, QA matrix, how to run everything |

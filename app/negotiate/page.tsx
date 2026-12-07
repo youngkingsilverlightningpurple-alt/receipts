@@ -173,7 +173,7 @@ export default function NegotiatePage() {
                         ? "text-gold-soft"
                         : agree
                         ? "text-gold-soft/90"
-                        : "text-white/40"
+                        : "text-white/50"
                     }`}
                   >
                     {locked
@@ -228,7 +228,7 @@ export default function NegotiatePage() {
                       <GlowButton onClick={() => actions.fallback()} variant="primary" size="md">
                         Let the engine seed it — {m?.seededOdds ?? 55}% take-it-or-leave-it
                       </GlowButton>
-                      <p className="font-mono text-[10px] tracking-[0.24em] text-white/40">
+                      <p className="font-mono text-[10px] tracking-[0.24em] text-white/50">
                         COUNTER OFFERS EXHAUSTED · THE MARKET STILL IS BORN
                       </p>
                     </motion.div>
@@ -283,7 +283,7 @@ export default function NegotiatePage() {
                       <GlowButton onClick={() => void actions.retryChain()} variant="primary" size="md" disabled={chain.busy}>
                         {chain.busy ? "Working…" : "Retry publication"}
                       </GlowButton>
-                      <p className="font-mono text-[10px] tracking-[0.22em] text-white/40">
+                      <p className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                         {chain.progress.error?.hint?.toUpperCase() ?? "THE MARKET STAYS LOCKED AND FUNDED — NOTHING WAS CORRUPTED"}
                       </p>
                     </motion.div>
@@ -323,7 +323,7 @@ export default function NegotiatePage() {
                 const p = m?.participants.find((x) => x.id === o.participantId);
                 return (
                   <li key={i} className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[11px] tracking-wider">
-                    <span className="text-white/45">
+                    <span className="text-white/50">
                       <span className={o.kind === "OPENING" ? "text-violet-neon/80" : "text-white/50"}>
                         {o.kind}
                       </span>
@@ -332,7 +332,7 @@ export default function NegotiatePage() {
                       {" → "}
                       <span className="tnum text-white/90">{o.probability}%</span>
                     </span>
-                    <span className="tnum text-white/45">
+                    <span className="tnum text-white/50">
                       {new Date(o.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                     </span>
                   </li>
@@ -345,7 +345,7 @@ export default function NegotiatePage() {
                     {" → "}
                     <span className="tnum">{lockedOdds}%</span>
                   </span>
-                  <span className="text-white/45">
+                  <span className="text-white/50">
                     {mode === "FALLBACK_SEEDED" ? "TAKE-IT-OR-LEAVE-IT" : "LOCKED"}
                   </span>
                 </li>
@@ -368,7 +368,7 @@ export default function NegotiatePage() {
                     ? "bg-white/[0.07] text-white/70"
                     : state === "now"
                     ? "bg-violet-electric/15 text-violet-neon shadow-[inset_0_0_0_1px_rgba(167,139,250,0.35)]"
-                    : "bg-white/[0.03] text-white/30"
+                    : "bg-white/[0.03] text-white/50"
                 }`}
               >
                 {state === "done" ? "✓" : state === "now" ? "●" : "○"} {s}
@@ -483,7 +483,7 @@ function ArenaSide({
           >
             {value}
           </span>
-          <span className="font-mono text-[18px] text-white/45">%</span>
+          <span className="font-mono text-[18px] text-white/50">%</span>
         </div>
         <div
           className={`mt-4 max-w-[300px] ${align === "right" ? "lg:ml-auto" : ""}`}
@@ -497,7 +497,7 @@ function ArenaSide({
         {typeof countersLeft === "number" && !disabled && (
           <p
             className={`mt-2 font-mono text-[9px] tracking-[0.24em] ${
-              countersLeft === 0 ? "text-danger-soft/80" : "text-white/45"
+              countersLeft === 0 ? "text-danger-soft/80" : "text-white/50"
             } ${align === "right" ? "lg:text-right" : ""}`}
           >
             {countersLeft === 0

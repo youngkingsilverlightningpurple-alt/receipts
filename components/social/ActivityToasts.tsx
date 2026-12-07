@@ -78,14 +78,14 @@ export default function ActivityToasts() {
                   )}
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
-                  <span className="flex items-center gap-1 font-mono text-[9px] tracking-[0.14em] text-white/30">
+                  <span className="flex items-center gap-1 font-mono text-[9px] tracking-[0.14em] text-white/50">
                     <IconClock className="h-3 w-3" />
                     {age === 0 ? "now" : `${age}s`}
                   </span>
                   <button
                     type="button"
                     onClick={() => dismissToast(ev.id)}
-                    className="-m-1.5 rounded-md p-2.5 text-white/30 transition-colors duration-300 hover:text-white/70"
+                    className="-m-1.5 rounded-md p-2.5 text-white/45 transition-colors duration-300 hover:text-white/70"
                     aria-label="Dismiss notification"
                   >
                     <IconXSmall className="h-3 w-3" />
@@ -114,7 +114,7 @@ export function ActivityTicker({ className = "" }: { className?: string }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -6 }}
         transition={{ duration: 0.45, ease: EASE }}
-        className={`flex items-center gap-2 font-mono text-[10px] tracking-[0.12em] text-white/45 ${className}`}
+        className={`flex items-center gap-2 font-mono text-[10px] tracking-[0.12em] text-white/50 ${className}`}
       >
         <ic.el className={`h-3.5 w-3.5 ${ic.tint}`} />
         <span className="truncate">{last.lead}</span>

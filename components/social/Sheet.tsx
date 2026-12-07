@@ -175,7 +175,7 @@ export function EmptyState({
         {variant === "search" && (
           <>
             <motion.span
-              className="absolute left-[22%] top-[46%] text-white/40"
+              className="absolute left-[22%] top-[46%] text-white/50"
               animate={snap.reducedMotion ? undefined : { y: [0, -10, 0] }}
               transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 1 }}
             >

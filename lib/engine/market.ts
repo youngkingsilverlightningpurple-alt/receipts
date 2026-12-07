@@ -6,6 +6,17 @@ import type { Market, Participant, Scenario } from "./types";
 import { transition } from "./stateMachine";
 import { signatureLike } from "./hash";
 
+/** The longest claim the engine accepts — beyond this the argument is a
+ *  manifesto, not a market. Enforced at the front door, not in the UI. */
+export const MAX_ARGUMENT_LENGTH = 280;
+
+export class MarketError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MarketError";
+  }
+}
+
 export interface CreateOpts {
   /** Receipt number — the next open slot on the wall. Assigned by the store. */
   no?: string;
@@ -66,6 +77,15 @@ export function createMarket(scenario: Scenario, opts: CreateOpts = {}): Market 
  * instead of guessing. The invariant starts at the front door.
  */
 export function createCustomMarket(argument: string, opts: CreateOpts = {}): Market {
+  const trimmed = argument.trim();
+  if (!trimmed) {
+    throw new MarketError("The engine mints nothing from silence — name the disagreement.");
+  }
+  if (trimmed.length > MAX_ARGUMENT_LENGTH) {
+    throw new MarketError(
+      `A claim must fit in ${MAX_ARGUMENT_LENGTH} characters — this one is ${trimmed.length}.`,
+    );
+  }
   const at = opts.at ?? Date.now();
   const participants = [
     {
@@ -73,7 +93,7 @@ export function createCustomMarket(argument: string, opts: CreateOpts = {}): Mar
       name: "You",
       handle: "@you",
       side: "YES" as const,
-      claim: argument.replace(/\.$/, ""),
+      claim: trimmed.replace(/\.$/, ""),
       openOdds: 62,
       stake: 0.05,
     },
@@ -89,9 +109,9 @@ export function createCustomMarket(argument: string, opts: CreateOpts = {}): Mar
   ] as [Participant, Participant];
 
   const draft: Market = {
-    id: `MKT-${signatureLike(`custom:${argument}:${at}`).slice(0, 10)}`,
+    id: `MKT-${signatureLike(`custom:${trimmed}:${at}`).slice(0, 10)}`,
     no: opts.no ?? "0042",
-    argument,
+    argument: trimmed,
     category: "OPEN",
     creator: "@you",
     participants,
@@ -103,7 +123,7 @@ export function createCustomMarket(argument: string, opts: CreateOpts = {}): Mar
     finalOdds: null,
     status: "DRAFT",
     rules:
-      "Resolve YES if the claim is verified by two independent public sources archived on-chain before expiry. If no source can verify the claim, the protocol refunds — it can fail to pay; it can never wrongfully pay.",
+      "Resolve YES if the claim is verified by two independent public sources archived and verifiable before expiry. If no source can verify the claim, the protocol refunds — it can fail to pay; it can never wrongfully pay.",
     negotiation: {
       mode: null,
       offers: [],

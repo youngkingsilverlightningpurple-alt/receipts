@@ -174,7 +174,7 @@ export default function ReceiptPage() {
                     RECEIPT Nº {shared.no}
                   </span>
                 </span>
-                <span className="font-mono text-[9px] tracking-[0.26em] text-white/45">
+                <span className="font-mono text-[9px] tracking-[0.26em] text-white/50">
                   TRUTH ENGINE · SOLANA
                 </span>
               </div>
@@ -213,7 +213,7 @@ export default function ReceiptPage() {
                 )}
               </div>
 
-              <p className="mt-8 text-center font-mono text-[9px] leading-relaxed tracking-[0.2em] text-white/35">
+              <p className="mt-8 text-center font-mono text-[9px] leading-relaxed tracking-[0.2em] text-white/50">
                 THIS COPY TRAVELED INSIDE THE LINK ITSELF · NO SERVER, NO DATABASE —
                 THE PROOF HASH IS THE ARTIFACT
               </p>
@@ -341,7 +341,7 @@ export default function ReceiptPage() {
                   RECEIPT Nº {receipt.no}
                 </span>
               </span>
-              <span className="font-mono text-[9px] tracking-[0.26em] text-white/45">
+              <span className="font-mono text-[9px] tracking-[0.26em] text-white/50">
                 TRUTH ENGINE · SOLANA
               </span>
             </motion.div>
@@ -430,7 +430,7 @@ export default function ReceiptPage() {
                     <div>
                       <p className="font-mono text-[9px] tracking-[0.28em] text-gold-soft/70">WINNER</p>
                       <p className="mt-1 font-display text-[15px] font-medium text-gold-soft">
-                        {receipt.outcome.winner.name} <span className="text-white/40">· {receipt.outcome.winner.handle}</span>
+                        {receipt.outcome.winner.name} <span className="text-white/50">· {receipt.outcome.winner.handle}</span>
                       </p>
                     </div>
                     <p className="tnum font-mono text-[13px] text-gold-soft/90">
@@ -441,7 +441,7 @@ export default function ReceiptPage() {
                   {/* loser — honored, never humiliated */}
                   <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl bg-white/[0.03] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
                     <div>
-                      <p className="font-mono text-[9px] tracking-[0.28em] text-white/40">PAID THE TRUTH TAX</p>
+                      <p className="font-mono text-[9px] tracking-[0.28em] text-white/50">PAID THE TRUTH TAX</p>
                       <p className="mt-1 font-display text-[15px] font-medium text-white/75">
                         {receipt.outcome.loser.name} <span className="text-white/35">· {receipt.outcome.loser.handle}</span>
                       </p>
@@ -467,7 +467,7 @@ export default function ReceiptPage() {
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl bg-white/[0.03] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
                     <div>
-                      <p className="font-mono text-[9px] tracking-[0.28em] text-white/40">BOTH PARTICIPANTS</p>
+                      <p className="font-mono text-[9px] tracking-[0.28em] text-white/50">BOTH PARTICIPANTS</p>
                       <p className="mt-1 font-display text-[15px] font-medium text-white/75">
                         {p0.name} & {p1.name}
                       </p>
@@ -486,7 +486,7 @@ export default function ReceiptPage() {
                 ) : (
                   <ResolutionStamp text="REFUNDED" tone="violet" delay={2.0} />
                 )}
-                <span className="font-mono text-[9px] tracking-[0.26em] text-white/45">
+                <span className="font-mono text-[9px] tracking-[0.26em] text-white/50">
                   IMMUTABLE · PERMANENT
                 </span>
               </div>
@@ -499,7 +499,7 @@ export default function ReceiptPage() {
                   disabled={chain.proof.checking}
                   className="rounded-full bg-white/[0.05] px-4 py-2 font-mono text-[10px] tracking-[0.24em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white disabled:opacity-60"
                 >
-                  {chain.proof.checking ? "VERIFYING…" : proofCheck ? "RE-VERIFY" : "VERIFY PROOF ON-CHAIN"}
+                  {chain.proof.checking ? "VERIFYING…" : proofCheck ? "RE-VERIFY" : rc && rc.network !== "development" ? "VERIFY PROOF ON-CHAIN" : "VERIFY PROOF"}
                 </button>
                 <div className="text-right">
                   {proofCheck && (
@@ -511,13 +511,17 @@ export default function ReceiptPage() {
                   )}
                   {proofCheck && (
                     <div className="mt-1.5 space-y-0.5 font-mono text-[9px] leading-relaxed tracking-[0.16em]">
-                      <p className={proofCheck.receiptHashOk ? "text-white/45" : "text-danger-soft/80"}>
+                      <p className={proofCheck.receiptHashOk ? "text-white/50" : "text-danger-soft/80"}>
                         {proofCheck.receiptHashOk ? "✓ HASH MATCHES CONTENT" : "✗ HASH MISMATCH — RECEIPT TAMPERED"}
                       </p>
-                      <p className={proofCheck.txOk ? "text-white/45" : "text-danger-soft/80"}>
-                        {proofCheck.txOk ? "✓ SETTLEMENT TRANSACTION ON-CHAIN" : "✗ SETTLEMENT TRANSACTION UNCONFIRMED"}
+                      <p className={proofCheck.txOk ? "text-white/50" : "text-danger-soft/80"}>
+                        {proofCheck.txOk
+                          ? rc?.network === "development"
+                            ? "✓ SETTLEMENT SEALED · SIMULATED LEDGER"
+                            : "✓ SETTLEMENT TRANSACTION ON-CHAIN"
+                          : "✗ SETTLEMENT TRANSACTION UNCONFIRMED"}
                       </p>
-                      <p className={proofCheck.marketOk ? "text-white/45" : "text-danger-soft/80"}>
+                      <p className={proofCheck.marketOk ? "text-white/50" : "text-danger-soft/80"}>
                         {proofCheck.marketOk ? "✓ MARKET IDENTITY MATCHED" : "✗ MARKET IDENTITY UNMATCHED"}
                       </p>
                       {!proofCheck.ok &&

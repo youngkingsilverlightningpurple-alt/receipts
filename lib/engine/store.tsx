@@ -540,7 +540,9 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   const forgeInternal = useCallback(
     async (argument: string) => {
-      const text = argument.trim() || CANONICAL_SCENARIO.argument;
+      // No silent fallback: a blank or oversized claim is rejected by the
+      // engine itself (MarketError) — the UI surfaces it, nothing mints.
+      const text = argument.trim();
       const s = matchScenario(text);
       const no = nextReceiptNo();
 

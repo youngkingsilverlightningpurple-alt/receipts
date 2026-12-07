@@ -57,7 +57,7 @@ export default function SiteFooter() {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="touch-target flex items-center font-mono text-[9px] tracking-[0.3em] text-white/45 transition-colors duration-500 hover:text-violet-neon/70"
+          className="touch-target flex items-center font-mono text-[9px] tracking-[0.3em] text-white/50 transition-colors duration-500 hover:text-violet-neon/70"
         >
           RESET DEMO STATE
         </button>
@@ -69,7 +69,7 @@ export default function SiteFooter() {
           This clears the engine market, the social floor and the wallet session from this browser.
           Every receipt on the Wall is re-seeded; anything you forged goes back to the very first page.
         </p>
-        <p className="mt-3 font-mono text-[10px] tracking-[0.18em] text-white/40">
+        <p className="mt-3 font-mono text-[10px] tracking-[0.18em] text-white/55">
           NO CHAIN STATE IS TOUCHED · THIS CANNOT BE UNDONE
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">

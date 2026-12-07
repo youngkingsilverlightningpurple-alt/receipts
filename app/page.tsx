@@ -51,7 +51,7 @@ export default function Landing() {
         >
           <span className="flex items-center gap-2 rounded-full bg-white/[0.05] px-3.5 py-1.5 font-mono text-[10px] tracking-[0.3em] text-white/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
             <span className="h-1.5 w-1.5 rounded-full bg-violet-neon shadow-[0_0_10px_2px_rgba(167,139,250,0.7)]" />
-            THE TRUTH ENGINE · LIVE ON SOLANA
+            THE TRUTH ENGINE · BUILT ON SOLANA
           </span>
         </motion.div>
 
@@ -119,7 +119,7 @@ export default function Landing() {
                 className={`rounded-md px-2.5 py-1 font-mono text-[10px] tracking-[0.22em] uppercase ${
                   s === "Truth" || s === "Memory"
                     ? "bg-gold-soft/[0.08] text-gold-soft/80"
-                    : "bg-white/[0.045] text-white/45"
+                    : "bg-white/[0.045] text-white/50"
                 }`}
               >
                 {s}
@@ -162,7 +162,7 @@ export default function Landing() {
           {
             k: "03",
             t: "Permanent proof",
-            d: "Every verdict leaves an on-chain artifact. The internet's memory, kept.",
+            d: "Every verdict leaves a sealed, auditable receipt. The internet's memory, kept.",
           },
         ].map((v, i) => (
           <motion.div

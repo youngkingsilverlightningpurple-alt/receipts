@@ -189,7 +189,7 @@ export function LiveFeedSection() {
             <div className="h-[1.9rem]">
               {world ? <StatValue kind={c.key} world={world} now={now} /> : <span className="font-display text-[1.5rem] text-white/20">—</span>}
             </div>
-            <p className="label-micro mt-1.5 text-white/35">{c.label}</p>
+            <p className="label-micro mt-1.5 text-white/50">{c.label}</p>
           </div>
         ))}
       </motion.div>
@@ -222,7 +222,7 @@ export function LiveFeedSection() {
         whileInView={{ opacity: 1 }}
         viewport={{ once: true }}
         transition={{ duration: 1, delay: 0.2 }}
-        className="mt-8 text-center font-mono text-[10px] tracking-[0.3em] text-white/30"
+        className="mt-8 text-center font-mono text-[10px] tracking-[0.3em] text-white/50"
       >
         ODDS MOVE WHEN PEOPLE MOVE · THE FLOOR NEVER SLEEPS
       </motion.p>

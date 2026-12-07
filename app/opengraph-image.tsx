@@ -135,7 +135,7 @@ export default function OpengraphImage() {
                 boxShadow: "0 0 14px 3px rgba(167,139,250,0.7)",
               }}
             />
-            THE TRUTH ENGINE · LIVE ON SOLANA
+            THE TRUTH ENGINE · BUILT ON SOLANA
           </div>
         </div>
       </div>

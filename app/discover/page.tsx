@@ -66,7 +66,7 @@ export default function DiscoverPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.3 }}
-          className="flex items-center gap-2.5 font-mono text-[10px] tracking-[0.24em] text-white/45"
+          className="flex items-center gap-2.5 font-mono text-[10px] tracking-[0.24em] text-white/50"
         >
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-neon opacity-50" />
@@ -119,7 +119,7 @@ export default function DiscoverPage() {
         whileInView={{ opacity: 1 }}
         viewport={{ once: true }}
         transition={{ duration: 1 }}
-        className="mt-16 text-center font-mono text-[10px] tracking-[0.3em] text-white/30"
+        className="mt-16 text-center font-mono text-[10px] tracking-[0.3em] text-white/50"
       >
         EVERY CATEGORY · EVERY ARGUMENT · EVERY VERDICT ON THE RECORD
       </motion.p>

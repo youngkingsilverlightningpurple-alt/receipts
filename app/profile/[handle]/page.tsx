@@ -55,7 +55,7 @@ function AccuracyRing({ pct, size = 116 }: { pct: number; size?: number }) {
       </svg>
       <span className="absolute text-center">
         <span className="tnum block font-display text-[26px] font-semibold leading-none text-white">{pct}%</span>
-        <span className="mt-1 block font-mono text-[8px] tracking-[0.3em] text-white/40">ACCURACY</span>
+        <span className="mt-1 block font-mono text-[8px] tracking-[0.3em] text-white/50">ACCURACY</span>
       </span>
     </span>
   );
@@ -89,11 +89,11 @@ function StatCard({
         boxShadow: `inset 0 0 0 1px ${accent}`,
       }}
     >
-      <p className="label-micro text-white/35">{label}</p>
+      <p className="label-micro text-white/50">{label}</p>
       <p className={`tnum mt-2 font-display text-[24px] font-semibold tracking-tight ${tone === "gold" ? "text-gold-soft" : tone === "violet" ? "text-violet-neon" : "text-white"}`}>
         {value}
       </p>
-      {sub && <p className="mt-1 font-mono text-[9px] tracking-[0.16em] text-white/35">{sub.toUpperCase()}</p>}
+      {sub && <p className="mt-1 font-mono text-[9px] tracking-[0.16em] text-white/50">{sub.toUpperCase()}</p>}
     </motion.div>
   );
 }
@@ -234,15 +234,17 @@ export default function ProfilePage() {
               <p className="mt-1 font-mono text-[12px] tracking-[0.1em] text-violet-neon/85">{profile.handle}</p>
               <p className="mt-3 max-w-md text-[14px] leading-relaxed text-white/55">{profile.bio}</p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-[0.16em] text-white/40">
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-[0.16em] text-white/50">
                 <span className="flex items-center gap-2">
                   <IconWallet className="h-3.5 w-3.5 text-white/35" />
                   {profile.wallet.toUpperCase()}
                 </span>
                 <span className="flex items-center gap-2">
                   <IconUsers className="h-3.5 w-3.5 text-white/35" />
-                  <span className="tnum">{compact(profile.followers)}</span> FOLLOWERS ·
-                  <span className="tnum">{compact(profile.following)}</span> FOLLOWING
+                  <span>
+                    <span className="tnum">{compact(profile.followers)}</span> FOLLOWERS ·{" "}
+                    <span className="tnum">{compact(profile.following)}</span> FOLLOWING
+                  </span>
                 </span>
                 <span>JOINED {profile.joinedLabel}</span>
               </div>
@@ -266,11 +268,11 @@ export default function ProfilePage() {
 
       {/* ── stats band ── */}
       <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, ease: EASE }} className="glass flex items-center justify-between gap-4 rounded-2xl px-5 py-4 lg:col-span-2">
+        <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, ease: EASE }} className="glass col-span-2 flex items-center justify-between gap-4 rounded-2xl px-5 py-4 lg:col-span-2">
           <div>
-            <p className="label-micro text-white/35">Markets created</p>
+            <p className="label-micro text-white/50">Markets created</p>
             <p className="tnum mt-2 font-display text-[24px] font-semibold text-white">{profile.marketsCreated}</p>
-            <p className="mt-1 font-mono text-[9px] tracking-[0.16em] text-white/35">{liveNow.length} LIVE RIGHT NOW</p>
+            <p className="mt-1 font-mono text-[9px] tracking-[0.16em] text-white/50">{liveNow.length} LIVE RIGHT NOW</p>
           </div>
           <AccuracyRing pct={accuracy} />
         </motion.div>
@@ -316,7 +318,7 @@ export default function ProfilePage() {
                     }}
                   />
                 </span>
-                <span className="tnum w-10 text-right font-mono text-[10px] text-white/45">{pct}%</span>
+                <span className="tnum w-10 text-right font-mono text-[10px] text-white/50">{pct}%</span>
               </div>
             );
           })}
@@ -349,7 +351,7 @@ export default function ProfilePage() {
                 <Link href={`/market/${m.id}`} className="group block rounded-3xl">
                   <div className="glass rounded-3xl p-5 transition-all duration-500 group-hover:-translate-y-1">
                     <p className="flex items-center justify-between font-mono text-[9px] tracking-[0.22em]">
-                      <span className="text-white/45">{m.category.toUpperCase()}</span>
+                      <span className="text-white/50">{m.category.toUpperCase()}</span>
                       <span className={m.status === "LIVE" ? "text-violet-neon/90" : "text-gold-soft/80"}>
                         {m.status === "LIVE" ? "LIVE" : "NEGOTIATING"}
                       </span>
@@ -376,7 +378,7 @@ export default function ProfilePage() {
               {profile.name}'s receipts.
             </h2>
           </div>
-          <span className="font-mono text-[10px] tracking-[0.22em] text-white/35">
+          <span className="font-mono text-[10px] tracking-[0.22em] text-white/50">
             {receipts.length} ON THE WALL · COLLECTIBLE
           </span>
         </div>
@@ -417,7 +419,7 @@ export default function ProfilePage() {
                 <Avatar handle={p.handle} name={p.name} size="sm" />
                 <span className="leading-tight">
                   <span className="block font-display text-[13px] font-medium text-white/85">{p.name}</span>
-                  <span className="block font-mono text-[9px] text-white/40">REP {p.reputation} · {compact(p.followers)} FOLLOWERS</span>
+                  <span className="block font-mono text-[9px] text-white/50">REP {p.reputation} · {compact(p.followers)} FOLLOWERS</span>
                 </span>
               </Link>
             ))}

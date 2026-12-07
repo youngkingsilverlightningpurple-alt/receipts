@@ -219,7 +219,7 @@ export function timelineOf(m: FeedMarket, now: number): TimelineNode[] {
       label: "Receipt",
       title: m.resolved ? `Receipt Nº ${m.resolved.receiptNo} minted` : "Receipt pending truth",
       detail: m.resolved
-        ? "Immutable · permanent · on-chain"
+        ? "Immutable · permanent · proof-sealed"
         : "Mints only when truth settles",
       at: resolvedAt !== null ? resolvedAt + 60_000 : null,
       state: m.status === "RESOLVED" ? "done" : "future",

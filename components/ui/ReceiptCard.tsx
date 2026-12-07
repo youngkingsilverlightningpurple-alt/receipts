@@ -33,7 +33,7 @@ export default function ReceiptCard({
       >
         {/* header row */}
         <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.24em] text-white/45">
+          <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.24em] text-white/50">
             <ReceiptGlyph className="h-3.5 w-3.5 text-violet-neon/80" />
             Nº {r.no}
           </span>
@@ -58,7 +58,7 @@ export default function ReceiptCard({
               >
                 {p.name.charAt(0)}
               </span>
-              <span className="font-mono text-[10px] text-white/45">{p.handle}</span>
+              <span className="font-mono text-[10px] text-white/50">{p.handle}</span>
             </span>
           ))}
         </div>
@@ -70,7 +70,7 @@ export default function ReceiptCard({
               <span className="font-mono text-[11px] tracking-wider text-gold-soft/90">
                 {r.winner} was right
               </span>
-              <span className="tnum font-mono text-[11px] text-white/45">
+              <span className="tnum font-mono text-[11px] text-white/50">
                 {r.confidence}% conf
               </span>
             </div>
@@ -79,7 +79,7 @@ export default function ReceiptCard({
               <span className="font-mono text-[11px] tracking-wider text-violet-neon/90">
                 In the arena
               </span>
-              <span className="tnum font-mono text-[11px] text-white/45">
+              <span className="tnum font-mono text-[11px] text-white/50">
                 {r.confidence}% locked
               </span>
             </div>
@@ -88,7 +88,7 @@ export default function ReceiptCard({
               <span className="font-mono text-[11px] tracking-wider text-danger-soft/85">
                 Challenge window open
               </span>
-              <span className="tnum font-mono text-[11px] text-white/45">
+              <span className="tnum font-mono text-[11px] text-white/50">
                 {r.confidence}% locked
               </span>
             </div>
@@ -107,15 +107,15 @@ export default function ReceiptCard({
             />
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <span className="font-mono text-[9px] tracking-[0.28em] text-white/45">
+            <span className="font-mono text-[9px] tracking-[0.28em] text-white/50">
               {r.date}
             </span>
             {href ? (
-              <span className="font-mono text-[9px] tracking-[0.28em] text-white/45 transition-colors duration-500 group-hover:text-violet-neon/80">
+              <span className="font-mono text-[9px] tracking-[0.28em] text-white/50 transition-colors duration-500 group-hover:text-violet-neon/80">
                 OPEN →
               </span>
             ) : (
-              <span className="font-mono text-[9px] tracking-[0.28em] text-white/45">ARCHIVED</span>
+              <span className="font-mono text-[9px] tracking-[0.28em] text-white/50">ARCHIVED</span>
             )}
           </div>
         </div>

@@ -334,7 +334,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       });
       const w = worldRef.current;
       const m = w?.markets.find((x) => x.id === marketId);
-      pushEvent("EVIDENCE", "Evidence anchored — verified on-chain", m?.argument ?? "", marketId);
+      pushEvent("EVIDENCE", "Evidence verified — added to the record", m?.argument ?? "", marketId);
     },
     [pushEvent],
   );

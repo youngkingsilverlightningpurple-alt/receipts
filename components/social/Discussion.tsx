@@ -37,7 +37,7 @@ function ReactionPills({
           onClick={() => onReact(k)}
           title={label}
           aria-label={`${label} — ${counts[k]}`}
-          className="touch-target group flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-white/45 transition-all duration-300 hover:bg-white/[0.05] hover:text-white/80"
+          className="touch-target group flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-white/50 transition-all duration-300 hover:bg-white/[0.05] hover:text-white/80"
           style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}
         >
           <Icon className={`h-3 w-3 transition-colors duration-300 ${counts[k] > 4 ? tint : ""}`} />
@@ -45,7 +45,7 @@ function ReactionPills({
         </button>
       ))}
       {!compact && counts.insight + counts.shield + counts.flame > 12 && (
-        <span className="font-mono text-[9px] tracking-[0.2em] text-white/40">HOT THREAD</span>
+        <span className="font-mono text-[9px] tracking-[0.2em] text-white/50">HOT THREAD</span>
       )}
     </div>
   );
@@ -122,11 +122,11 @@ function ThreadCard({
             <span className="min-w-0 leading-tight">
               <span className="flex items-center gap-2">
                 <span className="truncate font-display text-[13px] font-medium text-white/85">{t.name}</span>
-                <span className="truncate font-mono text-[10px] text-white/40">{t.handle}</span>
+                <span className="truncate font-mono text-[10px] text-white/50">{t.handle}</span>
               </span>
             </span>
           </span>
-          <span className="shrink-0 font-mono text-[9px] tracking-[0.14em] text-white/45">{relTime(t.time, now)}</span>
+          <span className="shrink-0 font-mono text-[9px] tracking-[0.14em] text-white/50">{relTime(t.time, now)}</span>
         </div>
 
         <p className="mt-2.5 text-[14px] leading-relaxed text-white/70">{t.body}</p>
@@ -135,7 +135,7 @@ function ThreadCard({
 
         <div className="mt-3 flex items-center justify-between gap-3">
           <ReactionPills counts={t.reactions} onReact={(k) => onReact(t.id, k)} />
-          <span className="font-mono text-[9px] tracking-[0.2em] text-white/40">
+          <span className="font-mono text-[9px] tracking-[0.2em] text-white/50">
             {t.replies.length > 0 ? `${t.replies.length} REPL${t.replies.length > 1 ? "IES" : "Y"}` : ""}
           </span>
         </div>
@@ -159,9 +159,9 @@ function ThreadCard({
                     <span className="flex min-w-0 items-center gap-2">
                       <Avatar handle={r.handle} name={r.name} size="xs" />
                       <span className="truncate font-display text-[12px] font-medium text-white/80">{r.name}</span>
-                      <span className="truncate font-mono text-[9px] text-white/40">{r.handle}</span>
+                      <span className="truncate font-mono text-[9px] text-white/50">{r.handle}</span>
                     </span>
-                    <span className="shrink-0 font-mono text-[9px] text-white/45">{relTime(r.time, now)}</span>
+                    <span className="shrink-0 font-mono text-[9px] text-white/50">{relTime(r.time, now)}</span>
                   </div>
                   <p className="mt-2 text-[13px] leading-relaxed text-white/65">{r.body}</p>
                   {rq && <EvidenceQuote card={rq} onClick={() => onQuoteClick(rq.id)} />}
@@ -263,7 +263,7 @@ export default function Discussion({
             <span className="font-mono text-[9px] tracking-[0.18em] text-violet-neon/80">
               QUOTING EVIDENCE · {evidence.find((e) => e.id === quote)?.title ?? ""}
             </span>
-            <button type="button" onClick={() => setQuote(null)} className="font-mono text-[9px] tracking-[0.18em] text-white/40 hover:text-white">
+            <button type="button" onClick={() => setQuote(null)} className="font-mono text-[9px] tracking-[0.18em] text-white/50 hover:text-white">
               REMOVE
             </button>
           </div>

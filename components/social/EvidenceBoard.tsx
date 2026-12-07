@@ -79,10 +79,10 @@ function EvidenceCardView({ card }: { card: EvidenceCard }) {
               className="flex items-center gap-1.5 rounded-full bg-gold-soft/[0.08] px-2.5 py-1 font-mono text-[9px] tracking-[0.22em] text-gold-soft/90"
             >
               <IconShieldCheck className="h-3 w-3" />
-              VERIFIED ON-CHAIN
+              VERIFIED &amp; ARCHIVED
             </motion.span>
           ) : (
-            <span className="flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-1 font-mono text-[9px] tracking-[0.22em] text-white/45">
+            <span className="flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-1 font-mono text-[9px] tracking-[0.22em] text-white/50">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-neon" />
               PENDING
             </span>
@@ -97,15 +97,15 @@ function EvidenceCardView({ card }: { card: EvidenceCard }) {
 
       <div className="rule-dashed mt-3.5 space-y-1.5 pt-3 font-mono text-[9px] tracking-[0.14em]">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-white/40">{card.source.toUpperCase()}</span>
-          <span className="tnum text-white/45">{stampOf(card.time)}</span>
+          <span className="text-white/50">{card.source.toUpperCase()}</span>
+          <span className="tnum text-white/50">{stampOf(card.time)}</span>
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-violet-neon/70">
             <IconAnchor className="h-3 w-3" />
             ANCHOR
           </span>
-          <span className="tnum text-white/45">{card.anchor}</span>
+          <span className="tnum text-white/50">{card.anchor}</span>
         </div>
       </div>
     </motion.div>
@@ -223,7 +223,7 @@ function AttachSheet({
           <p className="mt-3 font-display text-[15px] font-medium text-white/85">
             {over ? "Release to anchor" : "Drop screenshots, documents, anything true"}
           </p>
-          <p className="mt-1.5 font-mono text-[9px] tracking-[0.22em] text-white/45">
+          <p className="mt-1.5 font-mono text-[9px] tracking-[0.22em] text-white/50">
             IMAGES · TWEETS · LINKS · DOCUMENTS · PDFS
           </p>
         </motion.div>
@@ -279,8 +279,8 @@ function AttachSheet({
             <EvidenceGlyph kind={s.kind} className="h-4 w-4 text-violet-neon/80" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] text-white/80">{s.title}</span>
-              <span className="block font-mono text-[9px] tracking-[0.18em] text-white/40">
-                {s.stage === "hashing" ? "HASHING CONTENT…" : s.stage === "anchoring" ? "ANCHORING ON-CHAIN…" : "VERIFIED — ADDING TO THE RECORD"}
+              <span className="block font-mono text-[9px] tracking-[0.18em] text-white/50">
+                {s.stage === "hashing" ? "HASHING CONTENT…" : s.stage === "anchoring" ? "ANCHORING PROOF…" : "VERIFIED — ADDING TO THE RECORD"}
               </span>
             </span>
             <span className="relative h-1 w-16 overflow-hidden rounded-full bg-white/10">
@@ -295,7 +295,7 @@ function AttachSheet({
         ))}
       </AnimatePresence>
 
-      <p className="mt-4 text-center font-mono text-[9px] leading-relaxed tracking-[0.2em] text-white/45">
+      <p className="mt-4 text-center font-mono text-[9px] leading-relaxed tracking-[0.2em] text-white/50">
         EVIDENCE IS ANCHORED, NEVER EDITED · FALSE CLAIMS COST BONDS
       </p>
     </BottomSheet>

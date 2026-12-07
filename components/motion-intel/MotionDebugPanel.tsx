@@ -69,7 +69,7 @@ export default function MotionDebugPanel() {
 
   const Row = ({ k, v, tone }: { k: string; v: string; tone?: string }) => (
     <div className="flex items-baseline justify-between gap-4">
-      <span className="font-mono text-[9px] tracking-[0.18em] text-white/40">{k}</span>
+      <span className="font-mono text-[9px] tracking-[0.18em] text-white/50">{k}</span>
       <span className={`font-mono text-[11px] ${tone ?? "text-white/80"}`}>{v}</span>
     </div>
   );

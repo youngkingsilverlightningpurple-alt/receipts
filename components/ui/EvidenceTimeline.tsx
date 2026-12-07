@@ -55,7 +55,7 @@ export default function EvidenceTimeline({
             </span>
             <div className="min-w-0 pb-1">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="font-mono text-[10px] tracking-[0.22em] text-white/40">
+                <span className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                   {e.time}
                 </span>
                 <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[9px] tracking-[0.18em] text-white/55">

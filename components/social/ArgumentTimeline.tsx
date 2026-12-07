@@ -30,7 +30,7 @@ function toneOfNode(n: TimelineNode): { dot: string; text: string; glow: string 
     return { dot: "bg-gold-soft", text: "text-gold-soft", glow: "rgba(239,201,138,0.55)" };
   if (n.state === "current") return { dot: "bg-violet-neon", text: "text-violet-neon", glow: "rgba(167,139,250,0.55)" };
   if (n.state === "done") return { dot: "bg-white/50", text: "text-white/70", glow: "rgba(255,255,255,0.12)" };
-  return { dot: "bg-white/15", text: "text-white/40", glow: "rgba(255,255,255,0.04)" };
+  return { dot: "bg-white/15", text: "text-white/50", glow: "rgba(255,255,255,0.04)" };
 }
 
 export default function ArgumentTimeline({ nodes }: { nodes: TimelineNode[] }) {
@@ -105,14 +105,14 @@ export default function ArgumentTimeline({ nodes }: { nodes: TimelineNode[] }) {
                   <p className={`font-mono text-[10px] tracking-[0.28em] uppercase ${tone.text}`}>
                     {n.label}
                   </p>
-                  <p className="tnum font-mono text-[9px] tracking-[0.16em] text-white/45">
+                  <p className="tnum font-mono text-[9px] tracking-[0.16em] text-white/50">
                     {n.at ? stampOf(n.at) : future ? "PENDING" : ""}
                   </p>
                 </div>
-                <p className={`mt-1.5 font-display text-[15px] font-medium leading-snug tracking-tight ${future ? "text-white/45" : "text-white/88"}`}>
+                <p className={`mt-1.5 font-display text-[15px] font-medium leading-snug tracking-tight ${future ? "text-white/50" : "text-white/88"}`}>
                   {n.title}
                 </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-white/45">{n.detail}</p>
+                <p className="mt-1 text-[12px] leading-relaxed text-white/60">{n.detail}</p>
                 {n.key === "RECEIPT" && n.state === "done" && (
                   <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-soft/[0.08] px-2.5 py-1 font-mono text-[9px] tracking-[0.24em] text-gold-soft/90">
                     <IconShieldCheck className="h-3 w-3" />

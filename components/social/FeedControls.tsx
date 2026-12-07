@@ -21,7 +21,7 @@ export function SearchInput({
 }) {
   return (
     <label className="group relative flex h-12 w-full items-center rounded-2xl px-4 transition-all duration-500 focus-within:bg-white/[0.07] bg-white/[0.04] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:shadow-[inset_0_0_0_1px_rgba(167,139,250,0.35)]">
-      <IconSearch className="h-4 w-4 shrink-0 text-white/40 transition-colors duration-300 group-focus-within:text-violet-neon" />
+      <IconSearch className="h-4 w-4 shrink-0 text-white/50 transition-colors duration-300 group-focus-within:text-violet-neon" />
       <input
         type="text"
         value={value}
@@ -34,7 +34,7 @@ export function SearchInput({
         <button
           type="button"
           onClick={() => onChange("")}
-          className="-mr-1.5 grid h-9 w-9 place-items-center rounded-full text-white/40 transition-colors duration-300 hover:text-white"
+          className="-mr-1.5 grid h-9 w-9 place-items-center rounded-full text-white/50 transition-colors duration-300 hover:text-white"
           aria-label="Clear search"
         >
           <IconClose className="h-3.5 w-3.5" />
@@ -76,7 +76,7 @@ export function SortTabs({ value, onChange }: { value: SortKey; onChange: (v: So
                 className="absolute inset-0 rounded-full bg-white/[0.08] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]"
               />
             )}
-            <span className={`relative ${active ? "text-white" : "text-white/40 hover:text-white/75"}`}>{s.label}</span>
+            <span className={`relative ${active ? "text-white" : "text-white/50 hover:text-white/75"}`}>{s.label}</span>
           </button>
         );
       })}
@@ -108,7 +108,7 @@ export function CategoryChips({
             className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[10px] tracking-[0.18em] uppercase transition-all duration-400 ${
               active
                 ? "bg-violet-electric/20 text-violet-neon shadow-[inset_0_0_0_1px_rgba(167,139,250,0.45)]"
-                : "bg-white/[0.03] text-white/45 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:text-white/80"
+                : "bg-white/[0.03] text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:text-white/80"
             }`}
           >
             {c === "All" ? "All" : c}

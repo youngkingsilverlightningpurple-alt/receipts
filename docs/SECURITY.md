@@ -115,6 +115,46 @@ guarded. No wallet's stack trace ever reaches the UI.
 - Every user-visible failure names what happened, what it means, and
   the next step.
 
+## Replay, double settlement and expiry
+
+| Attack | Defense | Verified by |
+|---|---|---|
+| Replaying a settlement submission | submissions are idempotent — a duplicate replays the existing state, it never re-burns a second settlement | adapter suite §E ("duplicate submission replays, never re-burns") |
+| Settling twice through a retry storm | a failed publish leaves state valid; the retry lands on the same market id, guarded by identity checks (a market forged mid-settlement is untouched) | adapter suite §D + the engine's identity-guarded anchor path |
+| Stale blockhash on a slow or restored tab | blockhash expiry is a typed failure (`BLOCKHASH_EXPIRED`) with a retry path — never a silent fake | adapter suite §J |
+| Network switched mid-flight | the adapter is resolved from configuration on each operation; a config swap reloads the app rather than desyncing in-memory state | config pill behavior, [ADAPTER_LAYER.md](ADAPTER_LAYER.md) |
+| Hydration drift between server HTML and client state | market state is session-local; static pages render identical markup on both passes and the market surface hydrates from the same engine snapshot | browser verification, [TESTING.md](TESTING.md) |
+
+## Security model in one picture
+
+```mermaid
+flowchart TB
+    subgraph T["Threats"]
+        T1["Tampered receipt"]
+        T2["Wrongful payout"]
+        T3["Premature payout"]
+        T4["Replay / double settle"]
+        T5["Input abuse"]
+        T6["Wallet-layer abuse"]
+    end
+
+    subgraph D["Defenses"]
+        D1["Canonical content +<br/>recomputable proof + freeze"]
+        D2["Four named guards,<br/>no pay-anyway branch"]
+        D3["Real challenge window +<br/>quorum attestation"]
+        D4["Idempotent submissions,<br/>typed BLOCKHASH_EXPIRED"]
+        D5["Strict parsing, no innerHTML,<br/>validated storage, encoded URLs"]
+        D6["Typed issues, hung-popup<br/>sentinel, real listener cleanup"]
+    end
+
+    T1 --> D1
+    T2 --> D2
+    T3 --> D3
+    T4 --> D4
+    T5 --> D5
+    T6 --> D6
+```
+
 ## What is explicitly out of scope (this build)
 
 - Server-side rate limiting, CAPTCHAs, or sybil resistance — the demo

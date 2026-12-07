@@ -230,7 +230,7 @@ export default function ResolvePage() {
                         ? "bg-violet-electric/15 text-violet-neon shadow-[inset_0_0_0_1px_rgba(167,139,250,0.4)]"
                         : state === "now"
                         ? "bg-white/[0.045] text-white/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]"
-                        : "bg-white/[0.03] text-white/30"
+                        : "bg-white/[0.03] text-white/50"
                     }`}
                   >
                     {state === "done" ? "✓" : active || demo.running ? "●" : "○"} {s}
@@ -265,9 +265,9 @@ export default function ResolvePage() {
                       <span className={l.label.includes("FAILED") ? "text-danger-soft/90" : "text-violet-neon/85"}>
                         {l.label}
                       </span>
-                      {l.detail ? <span className="text-white/45"> · {l.detail}</span> : null}
+                      {l.detail ? <span className="text-white/50"> · {l.detail}</span> : null}
                     </span>
-                    <span className="tnum text-white/45">
+                    <span className="tnum text-white/50">
                       {new Date(l.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                     </span>
                   </motion.li>
@@ -345,7 +345,7 @@ export default function ResolvePage() {
         <GlassCard className="p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="label-micro">Evidence Timeline</p>
-            <span className="tnum font-mono text-[10px] tracking-[0.2em] text-white/40">
+            <span className="tnum font-mono text-[10px] tracking-[0.2em] text-white/50">
               {m?.evidence.length ?? 0} ENTRIES · ALL ANCHORED
             </span>
           </div>
@@ -396,7 +396,7 @@ export default function ResolvePage() {
                   >
                     {fmt(windowLeft)}
                   </p>
-                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/40">
+                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/50">
                     APPEAL CLOSES · CHALLENGER BOND 0.02 SOL · POSTED BY @DEXSCEPTIC
                   </p>
                 </>
@@ -405,7 +405,7 @@ export default function ResolvePage() {
                   <p className="mt-2 font-display text-[clamp(1.5rem,4vw,2.1rem)] font-semibold tracking-tight text-gold-soft">
                     Window closed.
                   </p>
-                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/40">
+                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/50">
                     {m?.challenges.length
                       ? `CHALLENGES: ${m.challenges.map((c) => `${c.challenger} ${c.status}`).join(" · ")}`
                       : "NO CHALLENGES POSTED · QUORUM DECIDED"}
@@ -416,7 +416,7 @@ export default function ResolvePage() {
                   <p className="mt-2 font-display text-[clamp(1.5rem,4vw,2.1rem)] font-semibold tracking-tight text-white/80">
                     Opens on resolution.
                   </p>
-                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/40">
+                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.2em] text-white/50">
                     CHALLENGER BOND 0.02 SOL · NOISE HAS A PRICE
                   </p>
                 </>
@@ -426,9 +426,9 @@ export default function ResolvePage() {
               <p className="label-micro">Arbiter Quorum</p>
               <p className="tnum mt-2 font-display text-[26px] font-semibold text-white">
                 {m?.quorum.attested ?? 0}
-                <span className="text-white/35">/{m?.quorum.required ?? 7}</span>
+                <span className="text-white/50">/{m?.quorum.required ?? 7}</span>
               </p>
-              <p className="mt-1 font-mono text-[10px] tracking-[0.2em] text-white/40">
+              <p className="mt-1 font-mono text-[10px] tracking-[0.2em] text-white/50">
                 SIGNERS VERIFIED · REPUTATION LAYER: ROADMAP
               </p>
             </div>
@@ -449,7 +449,7 @@ export default function ResolvePage() {
             <GlassCard className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="label-micro">Guard Ledger · Evaluated Before Any Payout</p>
-                <span className="font-mono text-[10px] tracking-[0.22em] text-white/45">
+                <span className="font-mono text-[10px] tracking-[0.22em] text-white/50">
                   THE REFUND INVARIANT
                 </span>
               </div>
@@ -469,7 +469,7 @@ export default function ResolvePage() {
                       {" · "}
                       {g.label}
                     </span>
-                    <span className="text-white/35">{g.detail}</span>
+                    <span className="text-white/50">{g.detail}</span>
                   </motion.li>
                 ))}
               </ul>

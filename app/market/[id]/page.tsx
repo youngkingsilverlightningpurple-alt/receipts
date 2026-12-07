@@ -126,7 +126,7 @@ export default function MarketPage() {
             <span className="text-violet-neon">”</span>
           </h1>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[10px] tracking-[0.16em] text-white/40">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[10px] tracking-[0.16em] text-white/50">
             <span>
               FORGED BY{" "}
               <Link href={`/profile/${m.creatorHandle.replace("@", "")}`} className="text-violet-neon/85 transition-colors hover:text-violet-neon">
@@ -187,7 +187,7 @@ export default function MarketPage() {
                           </span>
                         )}
                       </span>
-                      <span className="mt-0.5 block truncate font-mono text-[10px] text-white/45">
+                      <span className="mt-0.5 block truncate font-mono text-[10px] text-white/50">
                         {p.handle}
                         {prof ? ` · REP ${prof.reputation}` : ""}
                       </span>
@@ -217,7 +217,7 @@ export default function MarketPage() {
                 <div>
                   <p className="label-micro">POOL</p>
                   <p className="tnum mt-1.5 font-display text-[19px] font-semibold text-white">
-                    {fmtSOL(m.poolSOL)} <span className="font-mono text-[10px] font-normal text-white/40">SOL</span>
+                    {fmtSOL(m.poolSOL)} <span className="font-mono text-[10px] font-normal text-white/50">SOL</span>
                   </p>
                 </div>
                 <div>
@@ -239,7 +239,7 @@ export default function MarketPage() {
           </div>
 
           {/* social proof strip */}
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 font-mono text-[10px] tracking-[0.16em] text-white/40">
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 font-mono text-[10px] tracking-[0.16em] text-white/50">
             {top && (
               <span className="flex items-center gap-2">
                 <IconSpark className="h-3.5 w-3.5 text-gold-soft/80" />
@@ -306,7 +306,7 @@ export default function MarketPage() {
               border: m.resolved.kind === "PAYOUT" ? "1px solid rgba(239,201,138,0.3)" : "1px solid rgba(167,139,250,0.35)",
             }}
           >
-            <p className="font-mono text-[10px] tracking-[0.3em] text-white/45">
+            <p className="font-mono text-[10px] tracking-[0.3em] text-white/50">
               {m.resolved.kind === "PAYOUT" ? "RESOLUTION — PAID THE TRUTH TAX" : "RESOLUTION — REFUND INVARIANT HELD"}
             </p>
             <p
@@ -331,14 +331,14 @@ export default function MarketPage() {
                 <Link href={`/profile/${m.resolved.loserHandle.replace("@", "")}`} className="flex items-center gap-3 rounded-2xl bg-white/[0.03] px-4 py-2.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-transform duration-500 hover:-translate-y-0.5">
                   <Avatar handle={m.resolved.loserHandle} name={m.resolved.loserName ?? ""} size="sm" />
                   <span className="leading-tight">
-                    <span className="block font-mono text-[9px] tracking-[0.24em] text-white/40">PAID THE TRUTH TAX</span>
+                    <span className="block font-mono text-[9px] tracking-[0.24em] text-white/50">PAID THE TRUTH TAX</span>
                     <span className="block font-display text-[14px] font-medium text-white/75">
                       {m.resolved.loserName} · RESPECT EARNED
                     </span>
                   </span>
                 </Link>
               )}
-              <span className="font-mono text-[9px] tracking-[0.22em] text-white/35">
+              <span className="font-mono text-[9px] tracking-[0.22em] text-white/50">
                 {m.resolved.method.replace(/_/g, " ")} · RECEIPT Nº {m.resolved.receiptNo}
               </span>
             </div>
@@ -436,7 +436,7 @@ function SectionHead({ kicker, title, note }: { kicker: string; title: string; n
           {title}
         </h2>
       </div>
-      {note && <span className="font-mono text-[10px] tracking-[0.22em] text-white/35">{note.toUpperCase()}</span>}
+      {note && <span className="font-mono text-[10px] tracking-[0.22em] text-white/50">{note.toUpperCase()}</span>}
     </motion.div>
   );
 }
@@ -462,7 +462,7 @@ function JoinSheet({
       <p className="font-display text-[16px] font-medium leading-snug tracking-tight text-white/90">
         “{argument}”
       </p>
-      <div className="mt-4 flex items-center gap-5 font-mono text-[10px] tracking-[0.16em] text-white/45">
+      <div className="mt-4 flex items-center gap-5 font-mono text-[10px] tracking-[0.16em] text-white/50">
         <span>POOL {fmtSOL(poolSOL)} SOL</span>
         <span>YES {Math.round(yesProb)}%</span>
         <span>NO {100 - Math.round(yesProb)}%</span>
@@ -490,7 +490,7 @@ function JoinSheet({
               <span className={`font-display text-[22px] font-semibold ${active ? (s === "YES" ? "text-violet-neon" : "text-white") : "text-white/50"}`}>
                 {s}
               </span>
-              <span className="mt-1 block font-mono text-[9px] tracking-[0.2em] text-white/40">
+              <span className="mt-1 block font-mono text-[9px] tracking-[0.2em] text-white/50">
                 {s === "YES" ? `${Math.round(yesProb)}% TODAY` : `${100 - Math.round(yesProb)}% TODAY`}
               </span>
             </button>
@@ -499,11 +499,11 @@ function JoinSheet({
       </div>
 
       <div className="mt-5 rounded-2xl bg-white/[0.02] px-4 py-3.5" style={{ boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.07)" }}>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.18em] text-white/45">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.18em] text-white/50">
           <span>DEMO STAKE</span>
           <span className="tnum text-white/75">0.10 SOL</span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.18em] text-white/45">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.18em] text-white/50">
           <span>SETTLEMENT</span>
           <span className="text-right text-white/75">COMMITMENT VAULT · REFUND INVARIANT</span>
         </div>
@@ -513,7 +513,7 @@ function JoinSheet({
         <GlowButton onClick={() => onJoin(side)} variant={side === "YES" ? "primary" : "ghost"} size="lg" className="w-full">
           Stake 0.10 SOL on {side}
         </GlowButton>
-        <p className="mt-3 text-center font-mono text-[9px] tracking-[0.22em] text-white/30">
+        <p className="mt-3 text-center font-mono text-[9px] tracking-[0.22em] text-white/50">
           DEMO POOL · NO REAL FUNDS MOVE
         </p>
       </div>

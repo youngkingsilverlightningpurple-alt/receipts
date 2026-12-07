@@ -1,12 +1,16 @@
 "use client";
 
 /* ── Receipts · Social layer · Avatar system ─────────────────────────
-   Deterministic identity: the same handle always wears the same
-   gradient, everywhere in the product. Same glass language as the
-   ParticipantBadge from Phase 1 — this is an extension, not a new
-   design.                                                             */
+   Identity marks, not initials. Every handle derives a unique
+   geometric seal — a mirrored 4×4 grid of quarter-discs, discs and
+   dots, rotated as a whole — so the same person always wears the same
+   mark, everywhere in the product, on both server and client render
+   (pure hash math: no randomness, no time, no hydration drift).
 
-import { memo } from "react";
+   The palette is the locked OLED tone family; the glass ring and
+   depth shadow match the ParticipantBadge from Phase 1.             */
+
+import { memo, useId, type ReactElement } from "react";
 import { hashStr } from "@/lib/social/world";
 
 /* gradient pairs anchored in the OLED palette */
@@ -26,15 +30,68 @@ export function toneOf(handle: string): number {
 }
 
 export const SIZES = {
-  xs: { box: "h-6 w-6", text: "text-[9px]", ring: true },
-  sm: { box: "h-7 w-7", text: "text-[10px]", ring: true },
-  md: { box: "h-9 w-9", text: "text-[12px]", ring: true },
-  lg: { box: "h-12 w-12", text: "text-[16px]", ring: true },
-  xl: { box: "h-16 w-16", text: "text-[22px]", ring: false },
-  hero: { box: "h-24 w-24", text: "text-[34px]", ring: false },
+  xs: { box: "h-6 w-6" },
+  sm: { box: "h-7 w-7" },
+  md: { box: "h-9 w-9" },
+  lg: { box: "h-12 w-12" },
+  xl: { box: "h-16 w-16" },
+  hero: { box: "h-24 w-24" },
 } as const;
 
 export type AvatarSize = keyof typeof SIZES;
+
+/* ── The mark: mirrored quarter-circle identicon ──────────────────────
+   One 32-bit hash drives everything: per cell, 2 bits pick the
+   primitive (empty · quarter-disc · disc · dot) and 2 more pick its
+   orientation; the top 2 bits rotate the whole seal in 90° steps.
+   Columns mirror for the symmetry that makes generated marks feel
+   designed rather than scattered.                                     */
+
+function cellShape(cell: number, x: number, y: number, s: number): ReactElement | null {
+  const value = cell & 3;
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  if (value === 0) return null;
+  /* woven depth: alternate cell opacity gives the seal rhythm */
+  const opacity = (Math.floor(x / s) + Math.floor(y / s)) % 2 ? 0.72 : 1;
+  const common = { key: `${x}-${y}`, fillOpacity: opacity };
+  if (value === 2)
+    return <circle {...common} cx={cx} cy={cy} r={s * 0.44} />;
+  if (value === 3)
+    return <circle {...common} cx={cx} cy={cy} r={s * 0.22} />;
+  // value 1 — quarter disc, anchored top-left, rotated in 90° steps
+  const rot = ((cell >>> 2) & 3) * 90;
+  const d = `M ${x} ${y} L ${x + s} ${y} A ${s} ${s} 0 0 1 ${x} ${y + s} Z`;
+  return (
+    <path
+      {...common}
+      d={d}
+      transform={rot ? `rotate(${rot} ${cx} ${cy})` : undefined}
+    />
+  );
+}
+
+function IdentityMark({ handle }: { handle: string }) {
+  const h = hashStr(handle) >>> 0;
+  const cells: Array<[number, number, number]> = []; // [value, x, y] for cols 0-1
+  for (let i = 0; i < 8; i++) {
+    const bits = (h >>> (i * 4)) & 0xf;
+    const x = (i % 2) * 16;
+    const y = Math.floor(i / 2) * 16;
+    cells.push([bits, x, y]);
+  }
+  const groupRot = ((h >>> 30) & 3) * 90;
+  const left = cells
+    .map(([v, x, y]) => cellShape(v, x, y, 16))
+    .filter(Boolean);
+  return (
+    <g transform={groupRot ? `rotate(${groupRot} 32 32)` : undefined}>
+      <g>{left}</g>
+      {/* mirrored columns — the designed symmetry */}
+      <g transform="translate(64 0) scale(-1 1)">{left}</g>
+    </g>
+  );
+}
 
 export const Avatar = memo(function Avatar({
   handle,
@@ -50,20 +107,31 @@ export const Avatar = memo(function Avatar({
   className?: string;
 }) {
   const s = SIZES[size];
-  const [c1, c2] = TONES[toneOf(handle)];
-  const label = (name ?? handle.replace("@", "")).charAt(0).toUpperCase();
+  const tone = toneOf(handle);
+  const [c1, c2] = TONES[tone];
+  const gradientId = useId();
   return (
     <span
       aria-hidden
-      className={`${s.box} relative grid shrink-0 select-none place-items-center rounded-full font-display font-semibold text-white/90 ${className}`}
+      className={`${s.box} relative shrink-0 select-none overflow-hidden rounded-full ${className}`}
       style={{
-        background: `linear-gradient(150deg, ${c1}, ${c2})`,
+        background: `linear-gradient(150deg, ${c1.replace(/0\.\d+\)/, "0.16)")}, rgba(8,7,12,0.9))`,
         boxShadow: glow
           ? `inset 0 0 0 1px rgba(167,139,250,0.55), 0 0 18px 2px rgba(124,92,255,0.4)`
           : "inset 0 0 0 1px rgba(255,255,255,0.16), 0 6px 16px -8px rgba(0,0,0,0.8)",
       }}
     >
-      {label}
+      <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden focusable="false">
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={c1} />
+            <stop offset="1" stopColor={c2} />
+          </linearGradient>
+        </defs>
+        <g fill={`url(#${gradientId})`}>
+          <IdentityMark handle={handle} />
+        </g>
+      </svg>
     </span>
   );
 });

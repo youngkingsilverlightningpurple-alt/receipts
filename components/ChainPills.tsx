@@ -85,7 +85,7 @@ export default function ChainPills() {
       >
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${netDot}`} />
         <span className="hidden sm:inline">{live ? "PM-AMM" : "DEMO"}</span>
-        <span className="hidden text-white/40 min-[430px]:inline">{wallet.networkLabel}</span>
+        <span className="hidden text-white/50 min-[430px]:inline">{wallet.networkLabel}</span>
       </button>
 
       {/* ── Wallet pill ── */}
@@ -140,7 +140,7 @@ export default function ChainPills() {
             aria-label="Choose a wallet"
             className="absolute right-0 top-12 z-[65] w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
-            <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">CONNECT · CHOOSE A WALLET</p>
+            <p className="font-mono text-[9px] tracking-[0.3em] text-white/50">CONNECT · CHOOSE A WALLET</p>
             <div className="mt-3 space-y-1.5">
               {wallet.detected.map((w) => (
                 <button
@@ -157,7 +157,7 @@ export default function ChainPills() {
                 </button>
               ))}
             </div>
-            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/45">
+            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/55">
               DETECTED FROM YOUR BROWSER · ANY WALLET-STANDARD PROVIDER WORKS.
             </p>
           </motion.div>
@@ -175,7 +175,7 @@ export default function ChainPills() {
             aria-label="Market layer configuration"
             className="absolute right-0 top-12 z-[65] w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
-            <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">MARKET LAYER · CONFIGURATION</p>
+            <p className="font-mono text-[9px] tracking-[0.3em] text-white/50">MARKET LAYER · CONFIGURATION</p>
             <div className="mt-3 space-y-1.5">
               {[
                 { adapter: "demo" as const, network: "development" as const, label: "SIMULATED LEDGER", sub: "no wallet · no fees · instant" },
@@ -201,12 +201,12 @@ export default function ChainPills() {
                     <span className={`font-mono text-[10px] tracking-[0.22em] ${active ? "text-violet-neon" : "text-white/75"}`}>
                       {opt.label}
                     </span>
-                    <span className="block font-mono text-[9px] tracking-[0.18em] text-white/45">{opt.sub}</span>
+                    <span className="block font-mono text-[9px] tracking-[0.18em] text-white/50">{opt.sub}</span>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/45">
+            <p className="mt-3 font-mono text-[9px] leading-relaxed tracking-[0.14em] text-white/55">
               SWAPPING RELOADS THE APP. THE UI NEVER CHANGES — ONLY THE ENGINE BELOW IT.
             </p>
           </motion.div>
@@ -224,12 +224,12 @@ export default function ChainPills() {
             aria-label="Wallet details"
             className="absolute right-0 top-12 z-[65] w-[280px] rounded-2xl bg-obsidian/95 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           >
-            <p className="font-mono text-[9px] tracking-[0.3em] text-white/40">{(wallet.walletName ?? "WALLET").toUpperCase()}</p>
+            <p className="font-mono text-[9px] tracking-[0.3em] text-white/50">{(wallet.walletName ?? "WALLET").toUpperCase()}</p>
             <p className="tnum mt-2 break-all font-mono text-[11px] leading-relaxed text-white/80">{wallet.address}</p>
             <p className="tnum mt-1 font-mono text-[10px] tracking-[0.2em] text-gold-soft/90">
               {wallet.balanceSOL !== null ? `${wallet.balanceSOL.toFixed(4)} SOL` : "BALANCE SYNCING…"}
             </p>
-            <p className="mt-2 font-mono text-[9px] tracking-[0.2em] text-white/45">
+            <p className="mt-2 font-mono text-[9px] tracking-[0.2em] text-white/50">
               NETWORK · {wallet.networkLabel} · {wallet.networkStatus.toUpperCase()}
             </p>
             {wallet.networkLabel === "DEVNET" && (
@@ -270,7 +270,7 @@ export default function ChainPills() {
             <p className="font-mono text-[9px] tracking-[0.3em] text-danger-soft/80">WALLET</p>
             <p className="mt-2 text-[13px] leading-relaxed text-white/80">{wallet.issue.userMessage}</p>
             {wallet.issue.hint && (
-              <p className="mt-1.5 text-[11px] leading-relaxed text-white/45">{wallet.issue.hint}</p>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-white/60">{wallet.issue.hint}</p>
             )}
             <div className="mt-3 flex gap-2">
               {wallet.issue.retryable !== false && (
@@ -285,7 +285,7 @@ export default function ChainPills() {
               <button
                 type="button"
                 onClick={() => wallet.actions.clearIssue()}
-                className="flex-1 rounded-xl bg-white/[0.03] px-3 py-2 font-mono text-[10px] tracking-[0.22em] text-white/45 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:text-white/70"
+                className="flex-1 rounded-xl bg-white/[0.03] px-3 py-2 font-mono text-[10px] tracking-[0.22em] text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:text-white/70"
               >
                 DISMISS
               </button>

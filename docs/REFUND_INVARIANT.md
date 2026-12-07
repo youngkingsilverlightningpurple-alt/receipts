@@ -50,6 +50,38 @@ Three properties make these real rather than decorative:
    path); it trips `SOURCE_VERIFIABLE` and is labeled as a simulation
    in the ledger, not hidden.
 
+### The challenge protocol
+
+Challengers post a bond (`postChallenge`), the arbiter closes it
+(`closeChallenge`: `UPHELD` = the challenge stands, `DISMISSED` =
+the evidence held), and the window guard reads the result — a payout
+requires every challenge settled, or the full window elapsed, with
+quorum attested:
+
+```mermaid
+sequenceDiagram
+    participant C as Challenger
+    participant R as Resolution chamber
+    participant E as Truth Engine
+    participant G as Window guard
+
+    C->>R: posts challenge + bond (bondSOL)
+    R->>E: postChallenge() — status OPEN, appended + timestamped
+    Note over E: challenges accumulate while RESOLVING
+    R->>E: closeChallenge(UPHELD | DISMISSED)
+    E->>G: evaluateGuards() reads every challenge
+    alt any challenge OPEN
+        G-->>E: CHALLENGE_WINDOW_CLOSED fails → refund
+    else all settled AND quorum attested
+        G-->>E: window may close early
+    else window elapsed
+        G-->>E: window closed by time
+    end
+```
+
+Bonds make noise expensive: a challenge is a commitment, not a
+comment.
+
 ## The decision
 
 ```mermaid
