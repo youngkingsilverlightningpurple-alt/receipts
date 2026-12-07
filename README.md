@@ -16,6 +16,10 @@
   Bounty track: <strong>PREDICT / pm-AMM</strong>
 </p>
 
+<p align="center">
+  <img src="assets/hero.png" alt="Receipts — disagreement becomes verifiable truth" width="880" />
+</p>
+
 ---
 
 ## Why this exists
@@ -81,6 +85,15 @@ single UI change. See [`docs/ADAPTER_LAYER.md`](docs/ADAPTER_LAYER.md).
 | `/market/[id]` | A living market — join, watch, discuss |
 | `/profile/[handle]` | A trader's record — receipts, streaks, positions |
 
+<p align="center">
+  <img src="assets/thumbs/arena.jpg" alt="The Arena — odds negotiation" width="420" />&nbsp;
+  <img src="assets/thumbs/chamber.jpg" alt="The resolution chamber — guards and the refund invariant" width="420" />
+</p>
+<p align="center">
+  <img src="assets/thumbs/receipt.jpg" alt="The receipt — verify proof on-chain" width="420" />&nbsp;
+  <img src="assets/thumbs/wall.jpg" alt="The receipt wall" width="420" />
+</p>
+
 ## Architecture in one paragraph
 
 React 19 + Next 15 (App Router, static-first) render a UI that talks
@@ -103,7 +116,10 @@ The five-minute version: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Documentation
 
-Every subsystem is documented, with diagrams, in [`docs/`](docs/):
+Every subsystem is documented, with diagrams, in [`docs/`](docs/).
+Judges: start with the [cheat sheet](docs/JUDGE_CHEAT_SHEET.md) and
+the [FAQ](docs/JUDGE_FAQ.md) — or just run the demo and try to forge
+a receipt.
 
 | Document | Contents |
 |---|---|
@@ -122,6 +138,14 @@ Every subsystem is documented, with diagrams, in [`docs/`](docs/):
 | [Testing](docs/TESTING.md) | Test suites, QA matrix, how to run everything |
 | [Deployment](docs/DEPLOYMENT.md) | Env vars, static output, config switching |
 | [Judge Demo](docs/DEMO_GUIDE.md) | The 3-minute walkthrough judges should take |
+| [Judge Demo — timed](docs/JUDGE_DEMO_180S.md) | The official 180-second walkthrough: every click, page, sentence, emotion |
+| [90-Second Demo Script](docs/DEMO_SCRIPT_90S.md) | A TED-style demo, every click timed |
+| [Judge Cheat Sheet](docs/JUDGE_CHEAT_SHEET.md) | Everything a judge needs, one printable page |
+| [Judge FAQ](docs/JUDGE_FAQ.md) | The ten hardest questions, each answered in under sixty seconds |
+| [Elevator Pitches](docs/PITCH.md) | 15s · 30s · 60s — one spine, three lengths |
+| [Architecture One Pager](docs/ARCHITECTURE_ONE_PAGER.md) | The protocol in twenty seconds |
+| [Why Receipts](WHY_RECEIPTS.md) | The timeless essay — why this exists, why now |
+| [Presentation Deck](docs/DECK.md) | Twelve slides, one idea each |
 | [Developer Guide](docs/DEVELOPER_GUIDE.md) | Repo layout, conventions, how to extend safely |
 | [Known Limitations](docs/KNOWN_LIMITATIONS.md) | Honest list of what this build does not do |
 | [Contributing](CONTRIBUTING.md) | How to propose changes; the house rules |

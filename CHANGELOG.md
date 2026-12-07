@@ -42,6 +42,23 @@ and every change below was verified against the running pipeline.
   runtime-configurable — a static CSP could break custom RPC.
 - `package.json` version promoted `0.1.0 → 1.0.0`.
 
+### Judge experience package (launch rehearsal, FINAL ASCENSION)
+- `WHY_RECEIPTS.md`: the timeless essay — why disagreement needs a
+  trustworthy ending, and why negotiation, evidence, receipts,
+  Solana, now.
+- Judge package in `docs/`: the 90-second demo script, the timed
+  180-second judge walkthrough, the architecture one pager, the
+  printable judge cheat sheet, the ten-question judge FAQ, the
+  15/30/60-second elevator pitches, and the deck narration
+  (`docs/DECK.md`).
+- Launch assets in `assets/`: GitHub social preview (1280×640),
+  static OG preview (1200×630), README hero, feature comparison,
+  architecture diagram, four route thumbnails from the running
+  production build, and twelve rendered deck slides — one OLED
+  visual language, gold reserved for truth and proof.
+- README: hero image, production screenshot strip, judge-package
+  documentation rows, and a "start here for judges" pointer.
+
 ### Verified (evidence, not assumption)
 - `tsc --noEmit` exit 0; engine suite and adapter suite pass,
   including the live devnet RPC probe (`solana-core 4.5.0-rc.1`).
