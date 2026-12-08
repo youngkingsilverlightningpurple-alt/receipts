@@ -136,15 +136,17 @@ the failure case first."
 
 ### 2:00 – 2:25 · The receipt (`/receipt`)
 
-**DO:** open the receipt. **CLICK:** `VERIFY PROOF ON-CHAIN` →
+**DO:** open the receipt. **CLICK:** `VERIFY PROOF` →
 `PROOF VERIFIED · HASH + CHAIN + IDENTITY`.
 
 **Say:**
 > "The receipt is canonical, content-hashed data. The proof
-> recomputes from the content — the transaction confirms on Solana —
-> and the commitment names this exact market."
+> recomputes from the content — the settlement anchors to the ledger
+> (simulated in demo, real on devnet) — and the commitment names this
+> exact market."
 
-**CLICK:** forge a copy, change the verdict → **verification fails**.
+**CLICK:** `FORGE A COPY` — one field alters → **verification
+fails**.
 
 **Say:**
 > "And when someone forges a receipt — we invite the attack — the
@@ -208,8 +210,8 @@ public record.
 | 4 | 1:04 | slider + commit + LOCK | `/negotiate` | mutual consent |
 | 5 | 1:22 | evidence anchor + bond | `/resolve` | truth-finding phase |
 | 6 | 1:44 | guard-failure simulation | `/resolve` | the refund invariant |
-| 7 | 2:02 | VERIFY PROOF ON-CHAIN | `/receipt` | trustless ending |
-| 8 | 2:12 | tamper → fail | `/receipt` | the artifact defends itself |
+| 7 | 2:02 | VERIFY PROOF | `/receipt` | trustless ending |
+| 8 | 2:12 | FORGE A COPY → HASH MISMATCH | `/receipt` | the artifact defends itself |
 | 9 | 2:25 | adapter popover | header | demo ↔ devnet, zero UI change |
 | 10 | 2:40 | open Wall | `/wall` | the memory layer |
 | 11 | 2:52 | share card | `/receipt` | proof that travels |

@@ -84,15 +84,17 @@ challenger posts a bond; quorum attests.
 timeline.
 
 > "And the ending mints as a receipt. Canonical content. A proof that
-> recomputes from the content itself. On-chain settlement facts."
+> recomputes from the content itself — settlement facts sealed in."
 
-**CLICK 1:04** — **VERIFY PROOF ON-CHAIN**.
+**CLICK 1:04** — **VERIFY PROOF** (demo runs on the simulated ledger;
+under the pm-AMM adapter the button reads VERIFY PROOF ON-CHAIN).
 
-> "Three layers: the hash recomputes, the transaction is confirmed on
-> the network, the commitment names this exact market."
+> "Three layers: the hash recomputes, the settlement anchors to the
+> ledger — simulated here, real on devnet — and the commitment names
+> this exact market."
 
-**CLICK 1:10** — forge a copy, change the verdict → verification
-fails, visibly.
+**CLICK 1:10** — **FORGE A COPY** — one field alters, the verdict
+flips → `✗ HASH MISMATCH — RECEIPT TAMPERED`, visibly.
 
 > "Try to cheat it. We invite the attack, because we win it."
 
@@ -129,8 +131,8 @@ fails, visibly.
 | 0:43 | commit → LOCK | `/negotiate` |
 | 0:48 | evidence anchor + bond | `/resolve` |
 | 0:53 | guards pass → verdict | `/resolve` |
-| 1:04 | VERIFY PROOF ON-CHAIN | `/receipt` |
-| 1:10 | tamper → fail | `/receipt` |
+| 1:04 | VERIFY PROOF | `/receipt` |
+| 1:10 | FORGE A COPY → HASH MISMATCH | `/receipt` |
 | 1:15 | the Wall | `/wall` |
 | 1:24 | share card | `/receipt` |
 | 1:28 | final frame | `/wall` |

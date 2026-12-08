@@ -2,12 +2,11 @@
 
 *Twelve slides. One idea per slide. Minimal text, maximum clarity.*
 
-The master deck ships as [`Receipts_Judge_Deck.pptx`](../download/Receipts_Judge_Deck.pptx)
-alongside this repository's launch package; the rendered slides live in
-[`assets/deck/`](../assets/deck/) so they can be viewed without
-PowerPoint. Every slide uses the product's own design language: OLED
-true-black, violet for the living market, **gold reserved for truth
-and proof**.
+The master deck is the rendered slide sequence in
+[`assets/deck/`](../assets/deck/) — cover, twelve slides, close —
+viewable inline below, no PowerPoint required. Every slide uses the
+product's own design language: OLED true-black, violet for the living
+market, **gold reserved for truth and proof**.
 
 ## Structure
 

@@ -28,7 +28,7 @@ flowchart TD
     V --> R["4 · Resolution chamber — /resolve<br/>evidence · challenge · quorum · GUARDS"]
     R -->|"guards pass"| P["5 · Truth settles — PAYOUT receipt"]
     R -->|"a guard fails"| RF["5 · Refund invariant — stakes return in full<br/>'the protocol can fail to pay · never wrongfully pay'"]
-    P --> RC["6 · The receipt — /receipt<br/>VERIFY PROOF ON-CHAIN · hash + chain + identity"]
+    P --> RC["6 · The receipt — /receipt<br/>VERIFY PROOF · hash + chain + identity"]
     RF --> RC
     RC --> SH["7 · Make it social currency<br/>share link · proof · 1200x630 card"]
     SH --> W["8 · The Wall — museum of settled arguments"]
@@ -71,10 +71,10 @@ This is the heart of the product:
 The artifact assembles — proof, evidence, verdict, hash, signatures,
 timeline. Then the trust moment:
 
-> **VERIFY PROOF ON-CHAIN** → `PROOF VERIFIED · HASH + CHAIN +
+> **VERIFY PROOF** → `PROOF VERIFIED · HASH + CHAIN +
 > IDENTITY` — three layers: the content hash recomputes, the
-> settlement transaction is confirmed on the network, and the
-> on-chain commitment names this exact market.
+> settlement anchors to the ledger (simulated in demo, real on
+> devnet), and the commitment names this exact market.
 
 Then try to cheat: forge a copy of the receipt, change the verdict —
 verification fails. The product invites the attack because it wins
@@ -92,7 +92,7 @@ proof the internet can keep.
 ## The 30-second version (if time is short)
 
 Landing → feed → arena (lock) → resolution chamber (refund
-invariant) → receipt (VERIFY PROOF ON-CHAIN) → forge it → watch it
+invariant) → receipt (VERIFY PROOF) → forge it → watch it
 fail → share. That is the whole thesis in one breath.
 
 ## The demo-reset button
