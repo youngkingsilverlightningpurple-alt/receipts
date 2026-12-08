@@ -9,6 +9,7 @@ import ShareReceipt from "@/components/social/ShareReceipt";
 import { ReceiptGlyph } from "@/components/social/icons";
 import { EASE } from "@/lib/motion";
 import { useMarket } from "@/lib/engine/store";
+import { verifyReceipt } from "@/lib/engine/receipt";
 import { useReceiptAssembly } from "@/lib/motion-intel/engine";
 import { shortProof } from "@/lib/engine/hash";
 
@@ -113,6 +114,38 @@ export default function ReceiptPage() {
   const receipt = m?.receipt ?? null;
   const rc = receipt?.chain ?? null;
   const proofCheck = chain.proof.result;
+
+  /* Tamper evidence, demonstrated live. The FORGE A COPY affordance
+     alters one field of the receipt content — flipping the verdict —
+     and keeps the original proof, exactly like a forger would. The
+     engine then recomputes the proof from the altered content and the
+     mismatch is mathematical, not theatrical. Nothing is mocked. */
+  const [forged, setForged] = useState<{ proof: string; expected: string } | null>(null);
+
+  const forge = () => {
+    if (!receipt) return;
+    try {
+      const o = JSON.parse(receipt.content) as {
+        resolution?: { kind?: string; winnerId?: string | null };
+        participants?: Array<{ id?: string }>;
+      };
+      const res = o.resolution;
+      if (res) {
+        if (res.kind === "PAYOUT") {
+          res.kind = "REFUND";
+          res.winnerId = null;
+        } else {
+          res.kind = "PAYOUT";
+          res.winnerId = o.participants?.[0]?.id ?? null;
+        }
+      }
+      const altered = JSON.stringify(o);
+      const check = verifyReceipt({ ...receipt, content: altered });
+      if (!check.ok) setForged({ proof: receipt.proof, expected: check.expected });
+    } catch {
+      setForged(null);
+    }
+  };
 
   // a receipt that arrived inside a share link, if any
   const [shared, setShared] = useState<SharedReceipt | null>(null);
@@ -531,6 +564,33 @@ export default function ReceiptPage() {
                     </div>
                   )}
                 </div>
+              </div>
+
+              {/* tamper evidence — forge a copy, watch the proof break */}
+              <div className="mt-4 rounded-xl bg-white/[0.02] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="font-mono text-[9px] tracking-[0.3em] text-white/50">
+                    TAMPER EVIDENCE · ALTER THE CONTENT, THE PROOF BREAKS
+                  </p>
+                  <button
+                    type="button"
+                    onClick={forged ? () => setForged(null) : forge}
+                    className="rounded-full bg-white/[0.05] px-4 py-2 font-mono text-[10px] tracking-[0.22em] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-400 hover:bg-white/[0.09] hover:text-white"
+                  >
+                    {forged ? "RESTORE ORIGINAL" : "FORGE A COPY"}
+                  </button>
+                </div>
+                {forged && (
+                  <div className="tnum mt-3 space-y-1 font-mono text-[9px] leading-relaxed tracking-[0.16em]">
+                    <p className="text-white/60">
+                      A FORGER FLIPPED THE VERDICT · PAYOUT ⇄ REFUND · ONE FIELD ALTERED
+                    </p>
+                    <p className="text-white/50">
+                      COMMITTED {short(forged.proof)} · RECOMPUTED {short(forged.expected)}
+                    </p>
+                    <p className="text-danger-soft">✗ HASH MISMATCH — RECEIPT TAMPERED</p>
+                  </div>
+                )}
               </div>
 
               {/* barcode — the last mark of permanence */}

@@ -53,7 +53,7 @@ export default function SiteFooter() {
           ))}
         </nav>
         <p className="label-micro">
-          Receipts · Truth Engine v0.2 · Built on Solana · pm-AMM
+          Receipts · Truth Engine v1.0.0 · Built on Solana · pm-AMM
         </p>
         <button
           type="button"

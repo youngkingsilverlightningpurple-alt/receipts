@@ -167,7 +167,7 @@ export default function NegotiatePage() {
                         : "0 0 26px rgba(124,92,255,0.35)",
                     }}
                   >
-                    {locked ? `${lockedOdds}%` : `${gap} pts apart`}
+                    {locked ? `${lockedOdds}%` : gap === 1 ? "1 pt apart" : `${gap} pts apart`}
                   </span>
                   <span
                     className={`font-mono text-[9px] tracking-[0.3em] uppercase transition-colors duration-700 ${
@@ -254,8 +254,9 @@ export default function NegotiatePage() {
                     LOCKED
                   </span>
                   <p className="tnum font-mono text-[12px] tracking-[0.3em] text-gold-soft">
-                    {lockedOdds}% · 0.05 SOL EACH · WITNESSED ON SOLANA
-                    {m?.chain?.signatures.lock ? ` · TX ${shortSig(m.chain.signatures.lock)}` : ""}
+                    {chain.isLiveChain
+                      ? `${lockedOdds}% · 0.05 SOL EACH · WITNESSED ON SOLANA${m?.chain?.signatures.lock ? ` · TX ${shortSig(m.chain.signatures.lock)}` : ""}`
+                      : `${lockedOdds}% · 0.05 SOL EACH · SIMULATED LEDGER · DEMO TRANSACTION`}
                   </p>
                   <motion.p
                     initial={{ opacity: 0 }}
